@@ -40,6 +40,10 @@ suspend fun runPlan(state: AppState, context: Context) {
             state.busyText = "Gerçek yol ve rakım alınıyor…"
             refreshRoute(state, context)
         }
+        if (!state.stationTried || stationsStale(context)) {
+            state.busyText = "İstasyon verisi güncelleniyor…"
+            refreshStations(state, context)
+        }
         state.busyText = "Duraklar hesaplanıyor…"
         // Yeni plan: yolda yapilan dislama ve kalibrasyon sifirlanir
         state.excludedIds.clear()
@@ -50,8 +54,9 @@ suspend fun runPlan(state: AppState, context: Context) {
         val vehicle = state.vehicle
         val params = state.params()
         val route = state.route
+        val stations = state.stations
         val r = withContext(Dispatchers.Default) {
-            val sites = Site.build(route, AppData.stations, Site.Filter())
+            val sites = Site.build(route, stations, Site.Filter())
             Planner(route, sites, vehicle).planWithFallback(params)
         }
         state.result = r
@@ -64,6 +69,30 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.busy = false
         state.busyText = ""
     }
+}
+
+private fun stationsStale(context: Context): Boolean {
+    val age = StationRepository.cacheAgeMs(context) ?: return true
+    return age > StationRepository.REFRESH_AFTER_MS
+}
+
+/** Turkiye geneli istasyon verisini indirir; basarisizsa eldeki veriyle devam eder. */
+suspend fun refreshStations(state: AppState, context: Context) {
+    state.stationTried = true
+    try {
+        val loaded = withContext(Dispatchers.IO) { StationRepository.fetch(context) }
+        applyStations(state, loaded)
+        state.stationMessage = null
+    } catch (e: Exception) {
+        state.stationMessage = "İstasyon verisi güncellenemedi (${e.message ?: e.javaClass.simpleName}). " +
+            if (state.stationSource == StationSource.EPDK) "Önceki EPDK verisi kullanılıyor." else "Gömülü koridor verisi kullanılıyor."
+    }
+}
+
+fun applyStations(state: AppState, loaded: StationRepository.Loaded) {
+    state.stations = loaded.stations
+    state.stationSource = StationSource.EPDK
+    state.stationGeneratedAt = loaded.generatedAt
 }
 
 /** Gercek yolu agdan alir; basarisizsa mevcut rotayi korur ve nedenini kaydeder. */
@@ -99,8 +128,9 @@ suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
         val vehicle = state.vehicle
         val route = state.route
         val excluded = state.excludedIds.toSet()
+        val stations = state.stations
         val rp = withContext(Dispatchers.Default) {
-            Replanner.planFrom(route, AppData.stations, excluded, vehicle, params, fullKm, socNow, Site.Filter())
+            Replanner.planFrom(route, stations, excluded, vehicle, params, fullKm, socNow, Site.Filter())
         }
         state.checkIns.add(CheckIn(fullKm, cal?.predictedSoc, socNow, cal?.ratio, System.currentTimeMillis(), cal?.message))
         state.result = rp.result

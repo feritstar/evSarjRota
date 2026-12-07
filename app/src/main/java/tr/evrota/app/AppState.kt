@@ -43,6 +43,12 @@ enum class Screen(val title: String, val icon: ImageVector) {
     DATA("Veri ve kaynaklar", Icons.Filled.Info)
 }
 
+/** Istasyon verisinin nereden geldigi. */
+enum class StationSource(val label: String) {
+    EMBEDDED("Gömülü koridor verisi (OpenChargeMap/OSM, Ankara–Avsallar)"),
+    EPDK("EPDK Serbest Erişim Platformu (Türkiye geneli)")
+}
+
 /** Rota geometrisinin nereden geldigi. */
 enum class RouteSource(val label: String) {
     EMBEDDED("Yaklaşık rota (uygulamaya gömülü, rota motoru yok)"),
@@ -85,6 +91,13 @@ class AppState(context: Context) {
     var startSoc by mutableFloatStateOf(90f)
     val autoSeason: EnergyModel.Season = EnergyModel.Season.now()
     var season by mutableStateOf(autoSeason)
+
+    /** Planlamada kullanilan istasyonlar: EPDK (Turkiye geneli) ya da gomulu koridor verisi. */
+    var stations: List<Station> by mutableStateOf(AppData.stations)
+    var stationSource by mutableStateOf(StationSource.EMBEDDED)
+    var stationGeneratedAt: String? by mutableStateOf(null)
+    var stationMessage: String? by mutableStateOf(null)
+    var stationTried by mutableStateOf(false)
 
     var route: Route by mutableStateOf(AppData.route)
     var routeSource by mutableStateOf(RouteSource.EMBEDDED)

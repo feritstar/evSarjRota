@@ -1,8 +1,15 @@
 # EV Rota
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.3.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.4.
 
 **Şu anki kapsam:** Sabit tek rota (Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Alanya Avsallar), 13 markadan 33 araç versiyonu, 44 DC istasyon kaydı.
+
+## 0.4'te yenilenenler
+
+- **Türkiye geneli istasyon verisi (EPDK):** `.github/workflows/epdk.yml` her gece 04:17'de EPDK Serbest Erişim Platformu'na tek istek atar ve halka açık, DC soketi olan istasyonları `data/epdk/stations_dc.json` dosyasına yazar. İlk çalıştırmada ~8.100 istasyon geldi. Uygulama bu dosyayı günde en fazla bir kez indirir, telefonlar EPDK'ya doğrudan bağlanmaz. İndirme başarısız olursa önbellekteki veri, o da yoksa gömülü koridor verisi kullanılır.
+- Gizlilik: EPDK'nın kişi adı içerebilen `sarjIstasyonuIsletmecisi` alanı hiç okunmaz.
+- Koruma: Görev şüpheli yanıtları yayınlamaz (3.000'den az DC istasyon ya da bir günde %10'dan fazla düşüş). Veri 4 günden eskiyse görev başarısız olur ve GitHub e-posta ile bildirir.
+- Motor 8 bin istasyonla da hızlı çalışıyor: kutu ön elemesi, kümulatif rakım hesabı ve 5 km'lik pencerelerde en iyi 3 şarj noktasıyla seyreltme.
 
 ## 0.3'te yenilenenler
 
@@ -38,6 +45,8 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 | `engine/src/main/resources/tr/evrota/data/` | `vehicles.json`, `stations_corridor.json`, `route_ankara_avsallar.json` |
 | `app/` | Android uygulaması (Kotlin, Jetpack Compose, osmdroid/OpenStreetMap harita) |
 | `.github/workflows/android.yml` | Her `main` push'unda test, APK derleme ve indirilebilir sürüm yayınlama |
+| `.github/workflows/epdk.yml`, `tools/epdk/` | Gece EPDK verisi indirme görevi ve testleri |
+| `data/epdk/` | Görevin ürettiği istasyon verisi (elle düzenlenmez) |
 
 ## Telefona kurulum
 

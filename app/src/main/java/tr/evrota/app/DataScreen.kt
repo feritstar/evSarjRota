@@ -25,8 +25,8 @@ import tr.evrota.engine.Site
 fun DataScreen(state: AppState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val stations = AppData.stations
-    val sites = remember(state.route) { Site.build(state.route, stations, Site.Filter()) }
+    val stations = state.stations
+    val sites = remember(state.route, stations) { Site.build(state.route, stations, Site.Filter()) }
     val dates = stations.map { it.retrieved }.filter { it.isNotBlank() }.sorted()
 
     Column(
@@ -49,11 +49,20 @@ fun DataScreen(state: AppState) {
         }
 
         InfoCard("Şarj istasyonları") {
-            Text("${stations.size} DC istasyon kaydı, bu rotada ${sites.size} şarj noktası (aynı yerdeki istasyonlar birleştirildi).",
+            Text(state.stationSource.label, style = MaterialTheme.typography.bodyMedium)
+            Text("${stations.size} DC istasyon · bu rotada ${sites.size} şarj noktası (aynı yerdekiler birleştirildi, yoğun bölgeler seyreltildi)",
                 style = MaterialTheme.typography.bodySmall)
-            if (dates.isNotEmpty()) Text("Kayıt tarihleri: ${dates.first()} – ${dates.last()}", style = MaterialTheme.typography.bodySmall)
-            Text("Anlık doluluk ve arıza bilgisi yok. kW bilgisi olmayan istasyonlarda en düşük DC gücü (50 kW) varsayılır.",
+            state.stationGeneratedAt?.let { Text("Veri tarihi (UTC): $it", style = MaterialTheme.typography.bodySmall) }
+            if (state.stationSource == StationSource.EMBEDDED && dates.isNotEmpty())
+                Text("Kayıt tarihleri: ${dates.first()} – ${dates.last()}", style = MaterialTheme.typography.bodySmall)
+            state.stationMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text("Anlık doluluk, arıza ve fiyat bilgisi yok. kW bilgisi olmayan istasyonlarda 50 kW varsayılır.",
                 style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(
+                onClick = { scope.launch { state.busy = true; refreshStations(state, context); state.busy = false; state.result = null } },
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (state.busy) "Alınıyor…" else "İstasyon verisini güncelle") }
         }
 
         InfoCard("Araç kataloğu") {
@@ -65,7 +74,8 @@ fun DataScreen(state: AppState) {
         InfoCard("Veri kaynakları ve lisanslar") {
             listOf(
                 "Harita: © OpenStreetMap katkıcıları (ODbL)" to "https://www.openstreetmap.org/copyright",
-                "İstasyon konumları: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
+                "Türkiye geneli istasyonlar: EPDK Serbest Erişim Platformu (Şarj@TR)" to "https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisimplatformu--sarj@tr",
+                "Gömülü koridor verisi: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
                 "Yol geometrisi: OSRM (FOSSGIS sunucusu, OpenStreetMap verisi)" to "https://routing.openstreetmap.de/about.html",
                 "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
                 "Araç verileri: EV Database" to "https://ev-database.org"
@@ -74,7 +84,7 @@ fun DataScreen(state: AppState) {
                 androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
             }
         }
-        Text("EV Rota 0.3 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+        Text("EV Rota 0.4 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
     }
 }
 

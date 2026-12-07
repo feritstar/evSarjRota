@@ -71,6 +71,8 @@ fun AppRoot(state: AppState) {
 
     // Acilista onbellekteki gercek yol rotasini yukle
     LaunchedEffect(Unit) {
+        val st = withContext(Dispatchers.IO) { StationRepository.loadCached(context) }
+        if (st != null) applyStations(state, st)
         val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context) }
         if (cached != null) {
             state.route = cached.route

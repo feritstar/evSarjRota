@@ -153,7 +153,7 @@ fun OnRoadScreen(state: AppState) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Kullanılmayacak istasyonlar", fontWeight = FontWeight.Bold)
                     state.excludedIds.toList().forEach { id ->
-                        val st = AppData.stations.firstOrNull { it.id == id }
+                        val st = state.stations.firstOrNull { it.id == id } ?: AppData.stations.firstOrNull { it.id == id }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("• ${st?.name ?: id}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = { state.excludedIds.remove(id) }) { Text("Geri al") }

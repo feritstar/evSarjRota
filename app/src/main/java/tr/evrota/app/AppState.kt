@@ -1,0 +1,132 @@
+package tr.evrota.app
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+import tr.evrota.engine.DataLoader
+import tr.evrota.engine.EnergyModel
+import tr.evrota.engine.PlanParams
+import tr.evrota.engine.PlanResult
+import tr.evrota.engine.Route
+import tr.evrota.engine.Station
+import tr.evrota.engine.Vehicle
+
+/** Uygulamaya gomulu veri: arac katalogu, koridor istasyonlari, sabit rota. */
+object AppData {
+    val vehicles: List<Vehicle> by lazy { DataLoader.defaultVehicles() }
+    val stations: List<Station> by lazy { DataLoader.defaultStations() }
+    val route: Route by lazy { DataLoader.defaultRoute() }
+
+    fun vehicle(id: String): Vehicle = vehicles.firstOrNull { it.id == id } ?: vehicles.first()
+}
+
+enum class Screen(val title: String, val icon: ImageVector) {
+    PLAN("Rota planla", Icons.Filled.Place),
+    RESULT("Son plan", Icons.Filled.List),
+    PROFILE("Profil ve araç", Icons.Filled.Person),
+    SETTINGS("Planlama ayarları", Icons.Filled.Settings),
+    DATA("Veri ve kaynaklar", Icons.Filled.Info)
+}
+
+/** Rota geometrisinin nereden geldigi. */
+enum class RouteSource(val label: String) {
+    EMBEDDED("Yaklaşık rota (uygulamaya gömülü, rota motoru yok)"),
+    NETWORK("Gerçek yol (OSRM) + rakım (Open-Meteo)"),
+    CACHE("Gerçek yol (önbellekten)")
+}
+
+/**
+ * Uygulama durumu. Profil ve ayarlar SharedPreferences'ta kalici tutulur; plan sonucu oturumluktur.
+ */
+class AppState(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("evrota", Context.MODE_PRIVATE)
+
+    // ---- kalici: profil ----
+    var userName: String by stringPref("userName", "")
+    var vehicleId: String by stringPref("vehicleId", "hyundai-ioniq5-84-rwd")
+
+    // ---- kalici: planlama ayarlari ----
+    var reserve: Float by floatPref("reserve", 12f)
+    var reserveDest: Float by floatPref("reserveDest", 15f)
+    var maxCharge: Float by floatPref("maxCharge", 80f)
+    var breaksOn: Boolean by boolPref("breaksOn", true)
+    var breakMin: Float by floatPref("breakMin", 120f)
+    var minStopMin: Float by floatPref("minStopMin", 15f)
+    var requireBackup: Boolean by boolPref("requireBackup", true)
+    var bufferPct: Float by floatPref("bufferPct", 10f)
+
+    // ---- oturum ----
+    var screen by mutableStateOf(Screen.PLAN)
+    var startSoc by mutableFloatStateOf(90f)
+    val autoSeason: EnergyModel.Season = EnergyModel.Season.now()
+    var season by mutableStateOf(autoSeason)
+
+    var route: Route by mutableStateOf(AppData.route)
+    var routeSource by mutableStateOf(RouteSource.EMBEDDED)
+    var routeAvgSpeedKmh: Double? by mutableStateOf(null)
+    var routeFetchedAt: Long? by mutableStateOf(null)
+    var routeMessage: String? by mutableStateOf(null)
+    var networkTried by mutableStateOf(false)
+
+    var result: PlanResult? by mutableStateOf(null)
+    var resultRouteSource by mutableStateOf(RouteSource.EMBEDDED)
+    var busy by mutableStateOf(false)
+    var busyText by mutableStateOf("")
+
+    val vehicle: Vehicle get() = AppData.vehicle(vehicleId)
+
+    fun params(): PlanParams {
+        val p = PlanParams()
+        p.startSocPct = startSoc.toDouble()
+        p.season = season
+        p.reserveAtStationPct = reserve.toDouble()
+        p.reserveAtDestinationPct = reserveDest.toDouble()
+        p.maxChargePct = maxCharge.toDouble()
+        p.maxDriveMin = if (breaksOn) breakMin.toDouble() else 0.0
+        p.minStopMin = minStopMin.toDouble()
+        p.requireBackup = requireBackup
+        p.consumptionBufferPct = bufferPct.toDouble()
+        routeAvgSpeedKmh?.let { p.avgSpeedKmh = it }
+        return p
+    }
+
+    // ---- SharedPreferences destekli Compose durumu ----
+    private fun floatPref(key: String, def: Float) = object : ReadWriteProperty<Any?, Float> {
+        val st = mutableFloatStateOf(prefs.getFloat(key, def))
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Float = st.floatValue
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Float) {
+            st.floatValue = value
+            prefs.edit().putFloat(key, value).apply()
+        }
+    }
+
+    private fun boolPref(key: String, def: Boolean) = object : ReadWriteProperty<Any?, Boolean> {
+        val st = mutableStateOf(prefs.getBoolean(key, def))
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Boolean = st.value
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) {
+            st.value = value
+            prefs.edit().putBoolean(key, value).apply()
+        }
+    }
+
+    private fun stringPref(key: String, def: String) = object : ReadWriteProperty<Any?, String> {
+        val st = mutableStateOf(prefs.getString(key, def) ?: def)
+        override fun getValue(thisRef: Any?, property: KProperty<*>): String = st.value
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
+            st.value = value
+            prefs.edit().putString(key, value).apply()
+        }
+    }
+}

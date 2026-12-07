@@ -1,0 +1,89 @@
+package tr.evrota.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import tr.evrota.engine.Site
+
+@Composable
+fun DataScreen(state: AppState) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val stations = AppData.stations
+    val sites = remember(state.route) { Site.build(state.route, stations, Site.Filter()) }
+    val dates = stations.map { it.retrieved }.filter { it.isNotBlank() }.sorted()
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        InfoCard("Rota") {
+            Text(state.routeSource.label, style = MaterialTheme.typography.bodyMedium)
+            Text("${num(state.route.totalKm())} km · ${state.route.vertices.size} nokta", style = MaterialTheme.typography.bodySmall)
+            state.routeAvgSpeedKmh?.let {
+                Text("Rota motorunun ortalama hızı: ${num(it)} km/h (süre hesabında kullanılır)", style = MaterialTheme.typography.bodySmall)
+            }
+            state.routeFetchedAt?.let { Text("Alındı: ${dateText(it)}", style = MaterialTheme.typography.bodySmall) }
+            state.routeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(
+                onClick = { scope.launch { state.busy = true; refreshRoute(state, context); state.busy = false; state.result = null } },
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (state.busy) "Alınıyor…" else "Gerçek yolu yeniden al") }
+        }
+
+        InfoCard("Şarj istasyonları") {
+            Text("${stations.size} DC istasyon kaydı, bu rotada ${sites.size} şarj noktası (aynı yerdeki istasyonlar birleştirildi).",
+                style = MaterialTheme.typography.bodySmall)
+            if (dates.isNotEmpty()) Text("Kayıt tarihleri: ${dates.first()} – ${dates.last()}", style = MaterialTheme.typography.bodySmall)
+            Text("Anlık doluluk ve arıza bilgisi yok. kW bilgisi olmayan istasyonlarda en düşük DC gücü (50 kW) varsayılır.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+
+        InfoCard("Araç kataloğu") {
+            val brands = AppData.vehicles.map { it.brand }.distinct().size
+            Text("${AppData.vehicles.size} versiyon, $brands marka. Değerler EV Database'in otoyol (110 km/h) tahminleri.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+
+        InfoCard("Veri kaynakları ve lisanslar") {
+            listOf(
+                "Harita: © OpenStreetMap katkıcıları (ODbL)" to "https://www.openstreetmap.org/copyright",
+                "İstasyon konumları: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
+                "Yol geometrisi: OSRM (FOSSGIS sunucusu, OpenStreetMap verisi)" to "https://routing.openstreetmap.de/about.html",
+                "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
+                "Araç verileri: EV Database" to "https://ev-database.org"
+            ).forEach { (text, url) ->
+                Text("• $text", style = MaterialTheme.typography.bodySmall)
+                androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
+            }
+        }
+        Text("EV Rota 0.2 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}

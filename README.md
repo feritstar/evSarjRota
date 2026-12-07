@@ -1,8 +1,15 @@
 # EV Rota
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.1.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.2.
 
-**Şu anki kapsam:** Sabit tek rota (Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Alanya Avsallar), 8 araç varyantı, 32 DC şarj noktası (44 istasyon kaydı).
+**Şu anki kapsam:** Sabit tek rota (Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Alanya Avsallar), 13 markadan 33 araç versiyonu, 44 DC istasyon kaydı.
+
+## 0.2'de yenilenenler
+
+- **Hamburger menü:** Rota planla, Son plan, Profil ve araç, Planlama ayarları, Veri ve kaynaklar.
+- **Profil ve araç:** Araç marka → model → versiyon sırasıyla seçilir. Profil ve ayarlar telefonda saklanır.
+- **Gerçek yol:** Uygulama ilk planda yol geometrisini, mesafeyi ve süreyi OSRM'den, rakımı Open-Meteo'dan alır ve önbelleğe kaydeder. Ağ yoksa uygulamaya gömülü yaklaşık rota kullanılır.
+- **kW bilgisi olmayan istasyonlar:** En düşük DC gücü (50 kW) varsayılır. Daha yüksek bir varsayım şarj süresini olduğundan kısa gösterir.
 
 ## Ne yapar
 
@@ -43,7 +50,8 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 ## Bilinen sınırlar
 
 - Anlık istasyon durumu (doluluk, arıza) **yok**.
-- Rota bir rota motoruyla çizilmedi. Bölüm km'leri kaynaklı veya tahmini; ara noktalar yaklaşık. Gerçek yol mesafeleri Google Maps'le doğrulanmalı.
+- Gerçek yol alınamadığında gömülü rota kullanılır. Bu rotanın bölüm km'leri kaynaklı veya tahmini, ara noktaları yaklaşıktır.
+- OSRM'nin genel sunucusu bir demo hizmetidir: garanti yoktur ve yoğun kullanım yasaktır. Rota bu yüzden her planda değil, rota başına bir kez alınır.
 - İstasyon verisi topluluk kaynaklı (OpenChargeMap/OSM) ve Ekim–Aralık 2026 tarihli. Eksik istasyonlar var. Örneğin Afyon Tesla Supercharger'ın koordinatı bulunamadığı için eklenmedi.
 - Kütle ve bazı şarj değerleri tahmindir. Araç verisinde `estimated` alanında listelenir.
 

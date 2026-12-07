@@ -36,8 +36,11 @@ public final class DataLoader {
             List<String> est = new ArrayList<>();
             Object e = m.get("estimated");
             if (e != null) for (Object x : MiniJson.arr(e)) est.add((String) x);
+            String brand = MiniJson.str(m, "brand", "");
+            String model = MiniJson.str(m, "model", "");
+            String variant = MiniJson.str(m, "variant", MiniJson.str(m, "name", ""));
             out.add(new Vehicle(
-                    MiniJson.str(m, "id", ""), MiniJson.str(m, "name", ""),
+                    MiniJson.str(m, "id", ""), brand, model, variant,
                     MiniJson.num(m, "usableKwh", 0), MiniJson.num(m, "whKmMild", 0), MiniJson.num(m, "whKmCold", 0),
                     MiniJson.num(m, "dcMaxKw", 0), MiniJson.num(m, "dcAvgKw10to80", 0), MiniJson.num(m, "massKg", 2200),
                     est, MiniJson.str(m, "source", "")));
@@ -52,9 +55,11 @@ public final class DataLoader {
             boolean kwEst = false;
             Object e = m.get("estimated");
             if (e != null) kwEst = MiniJson.arr(e).contains("kw");
+            double kw = MiniJson.num(m, "kw", -1);
+            if (kw <= 0) { kw = Station.UNKNOWN_KW_ASSUMED; kwEst = true; }
             out.add(new Station(
                     MiniJson.str(m, "id", ""), MiniJson.str(m, "name", ""), MiniJson.str(m, "operator", "?"),
-                    MiniJson.num(m, "kw", 0), (int) MiniJson.num(m, "sockets", 1), MiniJson.str(m, "connectors", ""),
+                    kw, (int) MiniJson.num(m, "sockets", 1), MiniJson.str(m, "connectors", ""),
                     MiniJson.num(m, "lat", 0), MiniJson.num(m, "lon", 0),
                     MiniJson.str(m, "src", ""), MiniJson.str(m, "retrieved", ""),
                     MiniJson.bool(m, "restArea"), MiniJson.bool(m, "hotel"), kwEst, MiniJson.str(m, "note", null)));

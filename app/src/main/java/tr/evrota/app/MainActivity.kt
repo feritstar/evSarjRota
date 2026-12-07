@@ -2,41 +2,140 @@ package tr.evrota.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
 import java.io.File
-import tr.evrota.engine.DataLoader
-import tr.evrota.engine.Route
-import tr.evrota.engine.Station
-import tr.evrota.engine.Vehicle
-
-/** Uygulamaya gomulu veri: arac katalogu, koridor istasyonlari, sabit rota. */
-object AppData {
-    val vehicles: List<Vehicle> by lazy { DataLoader.defaultVehicles() }
-    val stations: List<Station> by lazy { DataLoader.defaultStations() }
-    val route: Route by lazy { DataLoader.defaultRoute() }
-}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // osmdroid: OSM karo sunucusu kullanici ajani ister; onbellek uygulama klasorunde tutulur (izin gerekmez).
+        // osmdroid: OSM karo sunucusu kullanici ajani ister; onbellek uygulama klasorunde (izin gerekmez).
         val cfg = Configuration.getInstance()
         cfg.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
         cfg.setUserAgentValue(packageName)
         cfg.setOsmdroidBasePath(File(cacheDir, "osmdroid"))
         cfg.setOsmdroidTileCache(File(cacheDir, "osmdroid/tiles"))
 
+        val state = AppState(applicationContext)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme()) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    PlannerScreen()
+                    AppRoot(state)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(state: AppState) {
+    val context = LocalContext.current
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    // Acilista onbellekteki gercek yol rotasini yukle
+    LaunchedEffect(Unit) {
+        val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context) }
+        if (cached != null) {
+            state.route = cached.route
+            state.routeSource = RouteSource.CACHE
+            state.routeAvgSpeedKmh = cached.avgSpeedKmh
+            state.routeFetchedAt = cached.fetchedAt
+            state.routeMessage = cached.elevationNote
+            state.networkTried = true
+        }
+    }
+
+    BackHandler(enabled = drawerState.isOpen || state.screen != Screen.PLAN) {
+        if (drawerState.isOpen) scope.launch { drawerState.close() } else state.screen = Screen.PLAN
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        // Harita kaydirma ile cakismamasi icin menu yalnizca butonla acilir
+        gesturesEnabled = drawerState.isOpen,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(Modifier.padding(20.dp)) {
+                    Text("EV Rota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (state.userName.isBlank()) "Profil adı girilmedi" else state.userName,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(state.vehicle.name, style = MaterialTheme.typography.bodySmall)
+                }
+                HorizontalDivider()
+                Screen.values().forEach { s ->
+                    if (s == Screen.RESULT && state.result == null) return@forEach
+                    NavigationDrawerItem(
+                        label = { Text(s.title) },
+                        icon = { Icon(s.icon, contentDescription = null) },
+                        selected = state.screen == s,
+                        onClick = {
+                            state.screen = s
+                            scope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+                    )
+                }
+            }
+        }
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(state.screen.title) },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Filled.Menu, contentDescription = "Menü")
+                        }
+                    }
+                )
+            }
+        ) { pad ->
+            Box(Modifier.padding(pad).fillMaxSize()) {
+                when (state.screen) {
+                    Screen.PLAN -> PlanScreen(state)
+                    Screen.RESULT -> ResultScreen(state)
+                    Screen.PROFILE -> ProfileScreen(state)
+                    Screen.SETTINGS -> SettingsScreen(state)
+                    Screen.DATA -> DataScreen(state)
                 }
             }
         }

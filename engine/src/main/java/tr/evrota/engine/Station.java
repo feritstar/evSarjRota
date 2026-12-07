@@ -2,6 +2,12 @@ package tr.evrota.engine;
 
 /** Tek bir sarj cihazi/kaydi. */
 public final class Station {
+    /**
+     * Kaynakta kW bilgisi olmayan istasyon icin varsayilan guc: planlamaya alinan en dusuk DC gucu.
+     * Iyimser bir deger (ornegin 120 kW) sarj suresini kisa gosterip plani gercekte uzatabilir; en kotu durumu varsayariz.
+     */
+    public static final double UNKNOWN_KW_ASSUMED = 50;
+
     public final String id;
     public final String name;
     public final String operator;

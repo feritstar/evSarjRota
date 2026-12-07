@@ -34,7 +34,7 @@
 
     {"id":"trugo-kecibolu","name":"Trugo - Afyon-Burdur Yolu (Keçiborlu)","operator":"Trugo","kw":180,"sockets":1,"connectors":"CCS","lat":37.9123946,"lon":30.3079978,"src":"araclo/isparta","retrieved":"2026-10-24"},
 
-    {"id":"enyakit-sonmez-bucak","name":"En Yakıt - Sönmez Dinlenme Tesisi (Bucak)","operator":"Enyakıt","kw":120,"sockets":2,"connectors":"CCS","lat":37.4089864,"lon":30.5432639,"src":"araclo/burdur + plugshare","retrieved":"2026-10-12","restArea":true,"estimated":["kw"]},
+    {"id":"enyakit-sonmez-bucak","name":"En Yakıt - Sönmez Dinlenme Tesisi (Bucak)","operator":"Enyakıt","sockets":2,"connectors":"CCS","lat":37.4089864,"lon":30.5432639,"src":"araclo/burdur + plugshare","retrieved":"2026-10-12","restArea":true,"note":"Kaynakta kW bilgisi yok."},
     {"id":"otopriz-golpark-bucak","name":"OtoPriz - Gölpark Restaurant (Bucak)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":37.3181039,"lon":30.8140302,"src":"araclo/burdur","retrieved":"2026-10-12"},
 
     {"id":"cv-cmc-petrol","name":"CV Charging - CMC Petrol (Döşemealtı)","operator":"CV Charging","kw":120,"sockets":1,"connectors":"CCS","lat":37.0866035,"lon":30.6200723,"src":"araclo/antalya","retrieved":"2026-10-15"},

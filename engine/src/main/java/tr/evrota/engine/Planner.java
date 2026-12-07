@@ -196,7 +196,7 @@ public final class Planner {
         for (PlanResult.Stop s : stops) {
             if (s.site.dcSockets() <= 1) w.add(s.site.name + ": tek DC soket görünüyor; doluysa/arızalıysa yedek durağa geç.");
             if (s.site.onlyHotels()) w.add(s.site.name + ": otel istasyonu; misafir dışına kapalı olabilir, önceden ara.");
-            if (s.site.anyKwEstimated()) w.add(s.site.name + ": kW bilgisi kaynakta yok, tahmin kullanıldı.");
+            if (s.site.anyKwEstimated()) w.add(String.format("%s: kW bilgisi kaynakta yok; en düşük DC gücü (%.0f kW) varsayıldı. Gerçek güç daha yüksekse şarj daha kısa sürer.", s.site.name, Station.UNKNOWN_KW_ASSUMED));
             if (s.site.lateralKm > 0) w.add(String.format("%s: rotadan yaklaşık %.1f km sapma.", s.site.name, s.site.lateralKm));
             if (!p.requireBackup && s.critical(0)) w.add("KRİTİK: " + s.site.name + " çalışmazsa sonraki istasyona yetmeyebilir.");
         }

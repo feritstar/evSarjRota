@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "note": "Tuketim degerleri EV Database 'Highway' (110 km/h sabit hiz) tahminleridir. mild = 23C klimasiz, cold = -10C isitmali. massKg yolcu/yuk dahil tahmindir.",
+  "vehicles": [
+    {
+      "id": "hyundai-ioniq5-84-rwd",
+      "name": "Hyundai IONIQ 5 84 kWh RWD (2024+)",
+      "usableKwh": 80.0,
+      "whKmMild": 193,
+      "whKmCold": 250,
+      "dcMaxKw": 260,
+      "dcAvgKw10to80": 196,
+      "massKg": 2250,
+      "estimated": ["dcMaxKw", "massKg"],
+      "source": "https://ev-database.org/car/2236/Hyundai-IONIQ-5-84-kWh-RWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "hyundai-ioniq5-84-awd",
+      "name": "Hyundai IONIQ 5 84 kWh AWD (2024+)",
+      "usableKwh": 80.0,
+      "whKmMild": 195,
+      "whKmCold": 254,
+      "dcMaxKw": 260,
+      "dcAvgKw10to80": 196,
+      "massKg": 2350,
+      "estimated": ["dcMaxKw", "dcAvgKw10to80", "massKg"],
+      "source": "https://ev-database.org/car/2237/Hyundai-IONIQ-5-84-kWh-AWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "hyundai-ioniq5-774-rwd",
+      "name": "Hyundai IONIQ 5 77.4 kWh RWD (2022-2024)",
+      "usableKwh": 74.0,
+      "whKmMild": 208,
+      "whKmCold": 264,
+      "dcMaxKw": 233,
+      "dcAvgKw10to80": 196,
+      "massKg": 2200,
+      "estimated": ["massKg"],
+      "source": "https://ev-database.org/car/1662/Hyundai-IONIQ-5-Long-Range-2WD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "hyundai-ioniq5-774-awd",
+      "name": "Hyundai IONIQ 5 77.4 kWh AWD (2022-2024)",
+      "usableKwh": 74.0,
+      "whKmMild": 214,
+      "whKmCold": 270,
+      "dcMaxKw": 233,
+      "dcAvgKw10to80": 196,
+      "massKg": 2300,
+      "estimated": ["dcMaxKw", "massKg"],
+      "source": "https://ev-database.org/car/1663/Hyundai-IONIQ-5-Long-Range-AWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "togg-t10x-lr-rwd",
+      "name": "Togg T10X Uzun Menzil RWD",
+      "usableKwh": 85.0,
+      "whKmMild": 213,
+      "whKmCold": 270,
+      "dcMaxKw": 180,
+      "dcAvgKw10to80": 115,
+      "massKg": 2300,
+      "estimated": ["massKg"],
+      "source": "https://ev-database.org/car/3302/TOGG-T10X-Long-Range-RWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "togg-t10x-lr-awd",
+      "name": "Togg T10X Uzun Menzil AWD",
+      "usableKwh": 85.0,
+      "whKmMild": 224,
+      "whKmCold": 283,
+      "dcMaxKw": 180,
+      "dcAvgKw10to80": 115,
+      "massKg": 2400,
+      "estimated": ["massKg"],
+      "source": "https://ev-database.org/car/3303/TOGG-T10X-Long-Range-AWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "togg-t10x-sr-rwd",
+      "name": "Togg T10X Standart Menzil RWD",
+      "usableKwh": 50.0,
+      "whKmMild": 208,
+      "whKmCold": 270,
+      "dcMaxKw": 180,
+      "dcAvgKw10to80": 100,
+      "massKg": 2100,
+      "estimated": ["dcAvgKw10to80", "massKg"],
+      "source": "https://ev-database.org/car/3301/TOGG-T10X-Standard-Range-RWD",
+      "retrieved": "2026-12-07"
+    },
+    {
+      "id": "tesla-model-y-lr-rwd-2025",
+      "name": "Tesla Model Y Long Range RWD (2025+)",
+      "usableKwh": 77.0,
+      "whKmMild": 167,
+      "whKmCold": 220,
+      "dcMaxKw": 250,
+      "dcAvgKw10to80": 165,
+      "massKg": 2150,
+      "estimated": ["dcMaxKw", "dcAvgKw10to80", "massKg"],
+      "source": "https://ev-database.org/car/3417/Tesla-Model-Y-Long-Range-RWD",
+      "retrieved": "2026-12-07"
+    }
+  ]
+}

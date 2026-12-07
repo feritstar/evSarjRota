@@ -1,0 +1,234 @@
+package tr.evrota.engine;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Sarj duragi planlayici. Durum uzayi (dugum, varis SoC %) uzerinde ileri yonlu dinamik programlama:
+ * her dugumde (rota basi, siteler, varis) varis sarji tamsayi % olarak tutulur, her sitede
+ * ayrilis sarji 1% adimlarla denenir. Kisitlar: varis rezervleri, azami surus suresi, yedek istasyon.
+ * Amac: toplam sure (surus + sarj + durak sabit suresi) + site tercih cezasi.
+ */
+public final class Planner {
+
+    private final Route route;
+    private final List<Site> sites;
+    private final Vehicle vehicle;
+
+    public Planner(Route route, List<Site> sites, Vehicle vehicle) {
+        this.route = route;
+        this.sites = new ArrayList<>(sites);
+        this.vehicle = vehicle;
+    }
+
+    /** Kisitlari sirayla gevseterek plan dener; gevsetilen her kisit uyari olarak raporlanir. */
+    public PlanResult planWithFallback(PlanParams params) {
+        PlanResult r = plan(params);
+        if (r.feasible) return r;
+        PlanParams p = params.copy();
+        List<String> relaxed = new ArrayList<>();
+        if (p.maxDriveMin > 0) {
+            p.maxDriveMin = 0;
+            relaxed.add(String.format("%.0f dakikada bir mola kuralı bu rotada sağlanamadı; daha uzun bacaklar var.", params.maxDriveMin));
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
+        if (p.requireBackup) {
+            p.requireBackup = false;
+            relaxed.add("DİKKAT: Yedek istasyon şartı sağlanamadı. 'KRİTİK' işaretli durak çalışmazsa bir sonraki istasyona yetmeyebilir.");
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
+        List<String> w = new ArrayList<>(relaxed);
+        w.add(diagnoseInfeasible(params));
+        return PlanResult.infeasible(route.totalKm(), whKm(params), w, params);
+    }
+
+    private PlanResult withExtraWarnings(PlanResult r, List<String> extra) {
+        List<String> w = new ArrayList<>(extra);
+        w.addAll(r.warnings);
+        return new PlanResult(r.feasible, r.stops, r.totalKm, r.driveMin, r.chargeMin, r.totalMin, r.arriveDestSocPct,
+                r.lastLegKm, r.lastLegDriveMin, r.whPerKmUsed, w, r.paramsUsed);
+    }
+
+    double whKm(PlanParams p) {
+        return EnergyModel.whPerKm(vehicle, p.tempC(), p.acPenaltyAt30);
+    }
+
+    // ---- dugum yardimcilari: 0 = baslangic, 1..n = siteler, n+1 = varis ----
+    private int n() { return sites.size(); }
+
+    /** j calismazsa gidilecek dugum: j'den sonraki, yalnizca otellerden olusmayan ilk site; yoksa varis. */
+    int backupNode(int j) {
+        for (int k = j + 1; k <= n(); k++) if (!sites.get(k - 1).onlyHotels()) return k;
+        return n() + 1;
+    }
+    private double nodeKm(int i) { return i == 0 ? 0 : i == n() + 1 ? route.totalKm() : sites.get(i - 1).routeKm; }
+    private double nodeDetour(int i) { return (i == 0 || i == n() + 1) ? 0 : sites.get(i - 1).detourKm; }
+
+    /** i'den j'ye (i<j) enerji, batarya yuzdesi olarak. */
+    double legPct(int i, int j, PlanParams p) {
+        double buf = 1 + p.consumptionBufferPct / 100.0;
+        double whKm = whKm(p);
+        double flatKm = Math.max(0, nodeKm(j) - nodeKm(i)) + (nodeDetour(i) + nodeDetour(j)) / 2;
+        double flat = flatKm * whKm / 1000.0 * buf;
+        double elev = route.elevationEnergyKwh(nodeKm(i), nodeKm(j), vehicle.massKg);
+        elev = elev > 0 ? elev * buf : elev * (1 - p.consumptionBufferPct / 100.0);
+        double kwh = Math.max(0, flat + elev);
+        return kwh / vehicle.usableKwh * 100.0;
+    }
+
+    double driveMin(int i, int j, PlanParams p) {
+        double main = Math.max(0, nodeKm(j) - nodeKm(i)) / p.avgSpeedKmh * 60.0;
+        double det = (nodeDetour(i) + nodeDetour(j)) / 2 / p.detourSpeedKmh * 60.0;
+        return main + det;
+    }
+
+    public PlanResult plan(PlanParams p) {
+        int n = n();
+        int nodes = n + 2;
+        double whKm = whKm(p);
+        int maxC = (int) Math.floor(p.maxChargePct);
+        int start = (int) Math.floor(p.startSocPct);
+
+        // Her site icin 0..100% kumulatif sarj suresi tablosu (dk)
+        double[][] cum = new double[n][101];
+        EnergyModel.ChargeCurve curve = new EnergyModel.ChargeCurve(vehicle);
+        for (int s = 0; s < n; s++) {
+            double kw = sites.get(s).maxKw();
+            for (int q = 1; q <= 100; q++) cum[s][q] = cum[s][q - 1] + curve.minutes(q - 1, q, kw);
+        }
+        // Bacak enerji/sure tablolari
+        double[][] e = new double[nodes][nodes];
+        double[][] t = new double[nodes][nodes];
+        for (int i = 0; i < nodes; i++)
+            for (int j = i + 1; j < nodes; j++) { e[i][j] = legPct(i, j, p); t[i][j] = driveMin(i, j, p); }
+
+        double inf = Double.MAX_VALUE / 4;
+        double[][] best = new double[nodes][101];
+        int[][] pNode = new int[nodes][101], pArr = new int[nodes][101], pDep = new int[nodes][101];
+        for (double[] row : best) Arrays.fill(row, inf);
+        best[0][start] = 0;
+
+        for (int i = 0; i <= n; i++) {
+            for (int a = 0; a <= 100; a++) {
+                if (best[i][a] >= inf) continue;
+                int dFrom, dTo;
+                if (i == 0) { dFrom = a; dTo = a; }
+                else { if (a >= maxC) continue; dFrom = a + 1; dTo = maxC; }
+                for (int d = dFrom; d <= dTo; d++) {
+                    double stopCost = 0;
+                    if (i > 0) {
+                        Site si = sites.get(i - 1);
+                        stopCost = cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin + si.preferencePenaltyMin();
+                    }
+                    for (int j = i + 1; j <= n + 1; j++) {
+                        boolean dest = j == n + 1;
+                        double arrive = d - e[i][j];
+                        double reserve = dest ? p.reserveAtDestinationPct : p.reserveAtStationPct;
+                        if (arrive < reserve) continue;
+                        if (p.maxDriveMin > 0 && t[i][j] > p.maxDriveMin) continue;
+                        if (p.requireBackup && !dest) {
+                            int k = backupNode(j);
+                            if (d - e[i][k] < p.backupFloorPct) continue;
+                        }
+                        int ai = (int) Math.floor(arrive);
+                        double c = best[i][a] + stopCost + t[i][j];
+                        if (c < best[j][ai]) {
+                            best[j][ai] = c; pNode[j][ai] = i; pArr[j][ai] = a; pDep[j][ai] = d;
+                        }
+                    }
+                }
+            }
+        }
+
+        int bestA = -1; double bestC = inf;
+        for (int a = 0; a <= 100; a++) if (best[n + 1][a] < bestC) { bestC = best[n + 1][a]; bestA = a; }
+        if (bestA < 0) {
+            List<String> w = new ArrayList<>();
+            w.add(diagnoseInfeasible(p));
+            return PlanResult.infeasible(route.totalKm(), whKm, w, p);
+        }
+
+        // Geriye dogru iz surme: (dugum, varis, ayrilis)
+        List<int[]> chain = new ArrayList<>();
+        int node = n + 1, arr = bestA;
+        while (node != 0) {
+            int pi = pNode[node][arr], pa = pArr[node][arr], pd = pDep[node][arr];
+            chain.add(new int[]{pi, pa, pd, node});
+            node = pi; arr = pa;
+        }
+        Collections.reverse(chain);
+
+        List<PlanResult.Stop> stops = new ArrayList<>();
+        double drive = 0, charge = 0;
+        double prevDepart = start;
+        int prevNode = 0;
+        for (int idx = 0; idx < chain.size(); idx++) {
+            int[] c = chain.get(idx);
+            int from = c[0], to = c[3];
+            double legDrive = t[from][to];
+            drive += legDrive;
+            if (to == n + 1) break;
+            // to = site; ayrilis bir sonraki zincir elemaninda
+            int depart = chain.get(idx + 1)[2];
+            int arriveInt = chain.get(idx + 1)[1];
+            Site s = sites.get(to - 1);
+            double chMin = cum[to - 1][depart] - cum[to - 1][arriveInt];
+            charge += chMin + p.stopOverheadMin;
+            int k = backupNode(to);
+            double backupArrive = prevDepart - e[prevNode][k];
+            Site backup = k <= n ? sites.get(k - 1) : null;
+            stops.add(new PlanResult.Stop(s, s.routeKm, s.routeKm - nodeKm(from), legDrive,
+                    prevDepart - e[from][to], depart, chMin, backup, backupArrive));
+            prevDepart = depart;
+            prevNode = to;
+        }
+        int[] last = chain.get(chain.size() - 1);
+        double lastLegKm = route.totalKm() - nodeKm(last[0]);
+        double arriveDest = last[2] - e[last[0]][n + 1];
+
+        List<String> w = new ArrayList<>();
+        for (PlanResult.Stop s : stops) {
+            if (s.site.dcSockets() <= 1) w.add(s.site.name + ": tek DC soket görünüyor; doluysa/arızalıysa yedek durağa geç.");
+            if (s.site.onlyHotels()) w.add(s.site.name + ": otel istasyonu; misafir dışına kapalı olabilir, önceden ara.");
+            if (s.site.anyKwEstimated()) w.add(s.site.name + ": kW bilgisi kaynakta yok, tahmin kullanıldı.");
+            if (s.site.lateralKm > 0) w.add(String.format("%s: rotadan yaklaşık %.1f km sapma.", s.site.name, s.site.lateralKm));
+            if (!p.requireBackup && s.critical(0)) w.add("KRİTİK: " + s.site.name + " çalışmazsa sonraki istasyona yetmeyebilir.");
+        }
+        if (!vehicle.estimatedFields.isEmpty())
+            w.add("Araç verisinde tahmini alanlar: " + vehicle.estimatedFields + ".");
+        return new PlanResult(true, stops, route.totalKm(), drive, charge, drive + charge, arriveDest,
+                lastLegKm, t[last[0]][n + 1], whKm, w, p);
+    }
+
+    /** Plan bulunamadiginda en buyuk enerji boslugunu raporlar. */
+    String diagnoseInfeasible(PlanParams p) {
+        int n = n();
+        double window = p.maxChargePct - p.reserveAtStationPct;
+        double firstLeg = legPct(0, Math.min(1, n + 1), p);
+        if (p.startSocPct - firstLeg < p.reserveAtStationPct && n > 0)
+            return String.format("Başlangıç şarjı (%%%.0f) ilk istasyona (%s, km %.0f) rezervle yetmiyor. Yola çıkmadan şarj et.",
+                    p.startSocPct, sites.get(0).name, sites.get(0).routeKm);
+        double worst = 0; int wi = 0;
+        for (int i = 1; i <= n; i++) {
+            double g = legPct(i, i + 1, p);
+            if (g > worst) { worst = g; wi = i; }
+        }
+        if (worst > window) {
+            String a = sites.get(wi - 1).name;
+            String b = wi + 1 <= n ? sites.get(wi).name : "varış noktası";
+            return String.format("%s → %s arası batarya penceresini aşıyor (gereken %%%.0f, kullanılabilir %%%.0f). Rezervi düşür, şarj üst sınırını yükselt ya da bu aralığa istasyon ekle.",
+                    a, b, worst, window);
+        }
+        return "Verilen kısıtlarla güvenli plan bulunamadı.";
+    }
+
+    public List<Site> sites() { return Collections.unmodifiableList(sites); }
+
+    public Route route() { return route; }
+
+    public Vehicle vehicle() { return vehicle; }
+}

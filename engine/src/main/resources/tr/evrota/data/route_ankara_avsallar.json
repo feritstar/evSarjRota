@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "ankara-avsallar",
+  "name": "Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Avsallar",
+  "note": "Rota motoru olmadan hazirlanmis kaba rota. Bolum km'leri kaynakli ya da tahmindir; ara noktalarin koordinat ve rakimlari tahmindir. Google Maps ile dogrulanmalidir.",
+  "sections": [
+    {"name":"Ankara → Polatlı","roadKm":80,"kmSource":"tahmin",
+     "points":[
+       {"name":"Ankara (Kızılay)","lat":39.9208,"lon":32.8541,"elev":890},
+       {"name":"Eskişehir Yolu (Ümitköy)","lat":39.8930,"lon":32.7000,"elev":900},
+       {"name":"Sincan","lat":39.9600,"lon":32.5600,"elev":830},
+       {"name":"Polatlı","lat":39.5800,"lon":32.1400,"elev":880}]},
+    {"name":"Polatlı → Sivrihisar","roadKm":62,"kmSource":"tahmin",
+     "points":[
+       {"name":"Polatlı","lat":39.5800,"lon":32.1400,"elev":880},
+       {"name":"ROTA Dinlenme Tesisi","lat":39.5359,"lon":31.6527,"elev":900},
+       {"name":"Sivrihisar (Kurşunlu kavşağı)","lat":39.4449,"lon":31.5686,"elev":980}]},
+    {"name":"Sivrihisar → Afyon","roadKm":124,"kmSource":"e-sehir.com",
+     "points":[
+       {"name":"Sivrihisar (Kurşunlu kavşağı)","lat":39.4449,"lon":31.5686,"elev":980},
+       {"name":"Emirdağ yolu (ara nokta)","lat":39.1500,"lon":31.2000,"elev":1000},
+       {"name":"Bayat","lat":38.9800,"lon":30.9300,"elev":1150},
+       {"name":"İscehisar","lat":38.8600,"lon":30.7500,"elev":1050},
+       {"name":"Afyon","lat":38.7600,"lon":30.5400,"elev":1020}]},
+    {"name":"Afyon → Dinar","roadKm":84,"kmSource":"busbud.com",
+     "points":[
+       {"name":"Afyon","lat":38.7600,"lon":30.5400,"elev":1020},
+       {"name":"Sandıklı","lat":38.4650,"lon":30.2700,"elev":1080},
+       {"name":"Dinar","lat":38.0650,"lon":30.1600,"elev":860}]},
+    {"name":"Dinar → Burdur","roadKm":61.5,"kmSource":"e-sehir.com",
+     "points":[
+       {"name":"Dinar","lat":38.0650,"lon":30.1600,"elev":860},
+       {"name":"Keçiborlu","lat":37.9400,"lon":30.3000,"elev":1000},
+       {"name":"Burdur","lat":37.7200,"lon":30.2900,"elev":960}]},
+    {"name":"Burdur → Bucak","roadKm":44,"kmSource":"Wikipedia D.650",
+     "points":[
+       {"name":"Burdur","lat":37.7200,"lon":30.2900,"elev":960},
+       {"name":"Bucak","lat":37.4590,"lon":30.5950,"elev":800}]},
+    {"name":"Bucak → Antalya","roadKm":81,"kmSource":"Wikipedia D.650",
+     "points":[
+       {"name":"Bucak","lat":37.4590,"lon":30.5950,"elev":800},
+       {"name":"Sönmez Dinlenme Tesisi","lat":37.4090,"lon":30.5433,"elev":850},
+       {"name":"Çubuk Beli","lat":37.2000,"lon":30.5800,"elev":900},
+       {"name":"Döşemealtı","lat":37.0200,"lon":30.6000,"elev":300},
+       {"name":"Antalya (Kepez)","lat":36.9300,"lon":30.6800,"elev":60}]},
+    {"name":"Antalya → Avsallar","roadKm":115,"kmSource":"tahmin",
+     "points":[
+       {"name":"Antalya (Kepez)","lat":36.9300,"lon":30.6800,"elev":60},
+       {"name":"Aksu","lat":36.9450,"lon":30.8400,"elev":40},
+       {"name":"Serik","lat":36.9170,"lon":31.1000,"elev":40},
+       {"name":"Manavgat","lat":36.7870,"lon":31.4430,"elev":20},
+       {"name":"Alanya Avsallar","lat":36.6200,"lon":31.7650,"elev":20}]}
+  ]
+}

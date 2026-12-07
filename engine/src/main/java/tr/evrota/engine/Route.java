@@ -1,0 +1,145 @@
+package tr.evrota.engine;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Bolumlerden olusan kaba rota. Her bolumun yol km'si bilinir; bolum icindeki ara noktalara
+ * km, duz cizgi mesafesine oranla dagitilir. Rakim, noktalar arasinda dogrusal kabul edilir.
+ */
+public final class Route {
+
+    public static final class Point {
+        public final String name;
+        public final double lat, lon, elevM;
+        public Point(String name, double lat, double lon, double elevM) {
+            this.name = name; this.lat = lat; this.lon = lon; this.elevM = elevM;
+        }
+    }
+
+    public static final class Section {
+        public final String name;
+        public final double roadKm;
+        public final String kmSource;
+        public final List<Point> points;
+        public Section(String name, double roadKm, String kmSource, List<Point> points) {
+            if (points.size() < 2) throw new IllegalArgumentException("Bolumde en az 2 nokta olmali: " + name);
+            this.name = name; this.roadKm = roadKm; this.kmSource = kmSource; this.points = points;
+        }
+    }
+
+    /** Rotanin bir noktaya izdusumu. */
+    public static final class Projection {
+        public final double km;
+        public final double lateralKm;
+        Projection(double km, double lateralKm) { this.km = km; this.lateralKm = lateralKm; }
+    }
+
+    public final String id;
+    public final String name;
+    public final List<Section> sections;
+    /** Rota kose noktalari (tekrarsiz). */
+    public final List<Point> vertices;
+    /** Her kose noktasinin rota basindan yol km'si. */
+    public final double[] vertexKm;
+
+    public Route(String id, String name, List<Section> sections) {
+        this.id = id;
+        this.name = name;
+        this.sections = Collections.unmodifiableList(new ArrayList<>(sections));
+        List<Point> v = new ArrayList<>();
+        List<Double> km = new ArrayList<>();
+        double cum = 0;
+        for (int s = 0; s < sections.size(); s++) {
+            Section sec = sections.get(s);
+            double straight = 0;
+            for (int i = 1; i < sec.points.size(); i++) straight += Geo.distKm(sec.points.get(i - 1), sec.points.get(i));
+            double scale = straight > 0 ? sec.roadKm / straight : 1;
+            if (v.isEmpty()) { v.add(sec.points.get(0)); km.add(0.0); }
+            for (int i = 1; i < sec.points.size(); i++) {
+                cum += Geo.distKm(sec.points.get(i - 1), sec.points.get(i)) * scale;
+                v.add(sec.points.get(i));
+                km.add(cum);
+            }
+        }
+        this.vertices = Collections.unmodifiableList(v);
+        this.vertexKm = new double[km.size()];
+        for (int i = 0; i < km.size(); i++) vertexKm[i] = km.get(i);
+    }
+
+    public double totalKm() { return vertexKm[vertexKm.length - 1]; }
+
+    public Point start() { return vertices.get(0); }
+
+    public Point end() { return vertices.get(vertices.size() - 1); }
+
+    /** Noktanin rotaya en yakin izdusumu: rota km'si ve rotadan yanal uzaklik (duz cizgi). */
+    public Projection project(double lat, double lon) {
+        double bestD = Double.MAX_VALUE, bestKm = 0;
+        for (int i = 1; i < vertices.size(); i++) {
+            Point a = vertices.get(i - 1), b = vertices.get(i);
+            // Yerel duzlem (equirectangular) yaklasimi
+            double cosLat = Math.cos(Math.toRadians((a.lat + b.lat) / 2));
+            double ax = a.lon * cosLat, ay = a.lat, bx = b.lon * cosLat, by = b.lat;
+            double px = lon * cosLat, py = lat;
+            double dx = bx - ax, dy = by - ay;
+            double len2 = dx * dx + dy * dy;
+            double t = len2 == 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / len2;
+            t = Math.max(0, Math.min(1, t));
+            double qLat = ay + t * dy, qLon = (ax + t * dx) / cosLat;
+            double d = Geo.distKm(lat, lon, qLat, qLon);
+            if (d < bestD) {
+                bestD = d;
+                bestKm = vertexKm[i - 1] + t * (vertexKm[i] - vertexKm[i - 1]);
+            }
+        }
+        return new Projection(bestKm, bestD);
+    }
+
+    /** Verilen km'deki rakim (m). */
+    public double elevAt(double km) {
+        if (km <= 0) return vertices.get(0).elevM;
+        for (int i = 1; i < vertexKm.length; i++) {
+            if (km <= vertexKm[i]) {
+                double seg = vertexKm[i] - vertexKm[i - 1];
+                double t = seg <= 0 ? 0 : (km - vertexKm[i - 1]) / seg;
+                return vertices.get(i - 1).elevM + t * (vertices.get(i).elevM - vertices.get(i - 1).elevM);
+            }
+        }
+        return end().elevM;
+    }
+
+    /** Verilen km'deki koordinat. */
+    public double[] latLonAt(double km) {
+        if (km <= 0) return new double[]{start().lat, start().lon};
+        for (int i = 1; i < vertexKm.length; i++) {
+            if (km <= vertexKm[i]) {
+                double seg = vertexKm[i] - vertexKm[i - 1];
+                double t = seg <= 0 ? 0 : (km - vertexKm[i - 1]) / seg;
+                Point a = vertices.get(i - 1), b = vertices.get(i);
+                return new double[]{a.lat + t * (b.lat - a.lat), a.lon + t * (b.lon - a.lon)};
+            }
+        }
+        return new double[]{end().lat, end().lon};
+    }
+
+    /**
+     * km a'dan b'ye (a < b) rakim degisiminin enerji etkisi (kWh). Yokus: m*g*dh / 0.90 (motor verimi);
+     * inis: m*g*dh * 0.60 geri kazanim (negatif). Ara kose noktalarinda kirilarak hesaplanir.
+     */
+    public double elevationEnergyKwh(double a, double b, double massKg) {
+        if (b <= a) return 0;
+        List<Double> cuts = new ArrayList<>();
+        cuts.add(a);
+        for (double k : vertexKm) if (k > a && k < b) cuts.add(k);
+        cuts.add(b);
+        double e = 0;
+        for (int i = 1; i < cuts.size(); i++) {
+            double dh = elevAt(cuts.get(i)) - elevAt(cuts.get(i - 1));
+            double j = massKg * 9.81 * dh;
+            e += dh > 0 ? j / 0.90 : j * 0.60;
+        }
+        return e / 3.6e6;
+    }
+}

@@ -1,0 +1,56 @@
+package tr.evrota.engine;
+
+/** Planlama parametreleri. Varsayilanlar "mahsur kalmama" onceligine gore temkinlidir. */
+public final class PlanParams {
+    /** Yola cikis sarji (%). */
+    public double startSocPct = 90;
+    /** Sarj istasyonuna varista en az kalacak sarj (%). */
+    public double reserveAtStationPct = 12;
+    /** Varis noktasinda en az kalacak sarj (%). */
+    public double reserveAtDestinationPct = 15;
+    /** Yolculukta sarj edilecek ust sinir (%). 80 ustu DC sarj belirgin yavaslar. */
+    public double maxChargePct = 80;
+    /** Tuketime eklenen guven payi (%). */
+    public double consumptionBufferPct = 10;
+    /** Mevsim (sicaklik varsayilani buradan gelir). */
+    public EnergyModel.Season season = EnergyModel.Season.SUMMER;
+    /** Bos degilse mevsim varsayilani yerine kullanilir (C). */
+    public Double tempOverrideC = null;
+    /** 30 C'de klima nedeniyle tuketim artisi (oran). Tahmin. */
+    public double acPenaltyAt30 = 0.08;
+    /** Ortalama yolculuk hizi (km/h), sure hesabi icin. */
+    public double avgSpeedKmh = 90;
+    /** Rotadan sapma surusu ortalama hizi (km/h). */
+    public double detourSpeedKmh = 40;
+    /** Her sarj duragina eklenen sabit sure (park, kablo, odeme), dakika. */
+    public double stopOverheadMin = 6;
+    /** Iki durak arasi azami surus suresi (dk). 0 = kapali. */
+    public double maxDriveMin = 120;
+    /** Secilen istasyon calismazsa bir sonrakine yetecek sarj sarti. */
+    public boolean requireBackup = true;
+    /** Yedek istasyona varista en az kalacak sarj (%). */
+    public double backupFloorPct = 3;
+
+    public double tempC() {
+        return tempOverrideC != null ? tempOverrideC : season.defaultTempC;
+    }
+
+    public PlanParams copy() {
+        PlanParams p = new PlanParams();
+        p.startSocPct = startSocPct;
+        p.reserveAtStationPct = reserveAtStationPct;
+        p.reserveAtDestinationPct = reserveAtDestinationPct;
+        p.maxChargePct = maxChargePct;
+        p.consumptionBufferPct = consumptionBufferPct;
+        p.season = season;
+        p.tempOverrideC = tempOverrideC;
+        p.acPenaltyAt30 = acPenaltyAt30;
+        p.avgSpeedKmh = avgSpeedKmh;
+        p.detourSpeedKmh = detourSpeedKmh;
+        p.stopOverheadMin = stopOverheadMin;
+        p.maxDriveMin = maxDriveMin;
+        p.requireBackup = requireBackup;
+        p.backupFloorPct = backupFloorPct;
+        return p;
+    }
+}

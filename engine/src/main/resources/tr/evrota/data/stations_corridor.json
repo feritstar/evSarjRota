@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "note": "Ankara-Polatli-Sivrihisar-Afyon-Dinar-Burdur-Antalya-Avsallar koridoru, yalnizca 40 kW ve ustu DC (CCS). Anlik durum/ariza bilgisi YOKTUR. Kaynak: araclo.com il sayfalari (konum verisi OpenChargeMap/OpenStreetMap, ODbL).",
+  "license": "ODbL - (c) OpenChargeMap contributors, (c) OpenStreetMap contributors",
+  "stations": [
+    {"id":"zes-polatli-mcd","name":"ZES - Polatlı McDonald's","operator":"ZES","kw":180,"sockets":2,"connectors":"CCS","lat":39.5732653,"lon":32.1225316,"src":"araclo/ankara","retrieved":"2026-10-15"},
+    {"id":"zes-polatli-kartaltepe","name":"ZES - Kartaltepe AVM (Polatlı)","operator":"ZES","kw":180,"sockets":6,"connectors":"CCS","lat":39.5814856,"lon":32.1578051,"src":"araclo/ankara","retrieved":"2026-10-15"},
+
+    {"id":"enyakit-rota-dt","name":"En Yakıt - ROTA Dinlenme Tesisi","operator":"Enyakıt","kw":180,"sockets":2,"connectors":"CCS","lat":39.5359392,"lon":31.6526844,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"rst-rota-dt","name":"RST ChargePoint - ROTA Dinlenme Tesisi","operator":"RST","kw":120,"sockets":2,"connectors":"CCS","lat":39.5359561,"lon":31.6528903,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"rst-nasrettin-hoca-dt","name":"RST ChargePoint - Nasrettin Hoca Dinlenme Tesisi","operator":"RST","kw":120,"sockets":2,"connectors":"CCS","lat":39.5358099,"lon":31.6636492,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+
+    {"id":"astor-sivrihisar-ank-esk","name":"Astor - Ankara-Eskişehir Yolu (Sivrihisar)","operator":"Astor","kw":300,"sockets":2,"connectors":"CCS","lat":39.4449083,"lon":31.5685264,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"trugo-baskent-mola","name":"Trugo - Başkent Mola Tesisleri (Sivrihisar)","operator":"Trugo","kw":300,"sockets":1,"connectors":"CCS","lat":39.4449347,"lon":31.5685421,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"enyakit-baskent-mola","name":"Enyakıt - Başkent Mola Park (Sivrihisar)","operator":"Enyakıt","kw":180,"sockets":1,"connectors":"CCS","lat":39.4435887,"lon":31.5685619,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"tesla-sivrihisar","name":"Tesla Supercharger - Opet Candaş (Sivrihisar)","operator":"Tesla","kw":250,"sockets":8,"connectors":"CCS","lat":39.444937,"lon":31.568687,"src":"tesla.com/findus 28887 (plus code 8GFHCHV9+XF)","retrieved":"2026-12-07","restArea":true,"note":"Tesla disi CCS araclara acik; Tesla uygulamasi gerekir."},
+    {"id":"astor-can-osman-dt","name":"Astor - Can Osman Dinlenme Tesisi (Sivrihisar)","operator":"Astor","kw":180,"sockets":4,"connectors":"CCS","lat":39.4393406,"lon":31.5632568,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"zes-tsof-sivrihisar","name":"ZES - TŞOF Sivrihisar DC","operator":"ZES","kw":120,"sockets":5,"connectors":"CCS,CHAdeMO","lat":39.4369268,"lon":31.5582172,"src":"araclo/eskisehir","retrieved":"2026-10-25","restArea":true},
+    {"id":"rst-sivrihisar-bati","name":"RST ChargePoint (Sivrihisar batı)","operator":"RST","kw":120,"sockets":2,"connectors":"CCS","lat":39.4414841,"lon":31.513738,"src":"araclo/eskisehir","retrieved":"2026-10-25"},
+
+    {"id":"enyakit-afyon-lokumcusu","name":"En Yakıt - Afyon Çarşı Lokumcusu","operator":"Enyakıt","kw":180,"sockets":2,"connectors":"CCS","lat":38.7953967,"lon":30.3946083,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"astor-afium-avm","name":"Astor - Afium AVM (Afyon)","operator":"Astor","kw":360,"sockets":2,"connectors":"CCS","lat":38.7936912,"lon":30.459554,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"wat-afium-outlet","name":"WAT Mobilite - Afium Outlet (Afyon)","operator":"WAT","kw":180,"sockets":3,"connectors":"CCS","lat":38.7937499,"lon":30.4593867,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"gio-ozdilek-afyon","name":"GIO EV - Özdilek AVM (Afyon)","operator":"GIO EV","kw":300,"sockets":4,"connectors":"CCS","lat":38.7922623,"lon":30.4544913,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"zes-afyon-kolayli","name":"ZES - Afyon Kolaylı","operator":"ZES","kw":120,"sockets":3,"connectors":"CCS,CHAdeMO","lat":38.7898545,"lon":30.456815,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"trugo-afyon-to","name":"Trugo - Afyon Ticaret Odası","operator":"Trugo","kw":180,"sockets":2,"connectors":"CCS","lat":38.7884903,"lon":30.4585689,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"cv-jura-afyon","name":"CV Charging - Jura Hotels (Afyon)","operator":"CV Charging","kw":180,"sockets":2,"connectors":"CCS","lat":38.7844009,"lon":30.4767653,"src":"araclo/afyon","retrieved":"2026-12-07","hotel":true},
+    {"id":"esarj-ikbal-afyon","name":"Eşarj - İkbal Thermal Hotel (Afyon)","operator":"Eşarj","kw":45,"sockets":3,"connectors":"CCS,CHAdeMO","lat":38.793282,"lon":30.457851,"src":"araclo/afyon","retrieved":"2026-12-07","hotel":true},
+    {"id":"trugo-zafer-anitpark","name":"Trugo - Zafer Anıt Park (Afyon)","operator":"Trugo","kw":180,"sockets":2,"connectors":"CCS","lat":38.7578493,"lon":30.5367029,"src":"araclo/afyon","retrieved":"2026-12-07"},
+
+    {"id":"astor-iyas-dinar","name":"Astor - İyaş AVM Dinar","operator":"Astor","kw":300,"sockets":4,"connectors":"CCS","lat":38.0562633,"lon":30.1443361,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"neva-iyas-dinar","name":"Neva Şarj - İyaş AVM Dinar","operator":"Neva","kw":240,"sockets":4,"connectors":"CCS","lat":38.056459,"lon":30.1444125,"src":"araclo/afyon","retrieved":"2026-12-07"},
+    {"id":"powersarj-iyas-dinar","name":"PowerŞarj - İyaş AVM Dinar","operator":"PowerŞarj","kw":180,"sockets":1,"connectors":"CCS","lat":38.0566978,"lon":30.1446819,"src":"araclo/afyon","retrieved":"2026-12-07"},
+
+    {"id":"trugo-kecibolu","name":"Trugo - Afyon-Burdur Yolu (Keçiborlu)","operator":"Trugo","kw":180,"sockets":1,"connectors":"CCS","lat":37.9123946,"lon":30.3079978,"src":"araclo/isparta","retrieved":"2026-10-24"},
+
+    {"id":"enyakit-sonmez-bucak","name":"En Yakıt - Sönmez Dinlenme Tesisi (Bucak)","operator":"Enyakıt","kw":120,"sockets":2,"connectors":"CCS","lat":37.4089864,"lon":30.5432639,"src":"araclo/burdur + plugshare","retrieved":"2026-10-12","restArea":true,"estimated":["kw"]},
+    {"id":"otopriz-golpark-bucak","name":"OtoPriz - Gölpark Restaurant (Bucak)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":37.3181039,"lon":30.8140302,"src":"araclo/burdur","retrieved":"2026-10-12"},
+
+    {"id":"cv-cmc-petrol","name":"CV Charging - CMC Petrol (Döşemealtı)","operator":"CV Charging","kw":120,"sockets":1,"connectors":"CCS","lat":37.0866035,"lon":30.6200723,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"cw-fabrika","name":"PowerŞarj - CW Enerji Fabrika (Döşemealtı)","operator":"PowerŞarj","kw":120,"sockets":1,"connectors":"CCS","lat":37.0826869,"lon":30.6134352,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-termo-dosemealti","name":"OtoPriz - Termo Petrol (Döşemealtı)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":37.0359462,"lon":30.5557161,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"cv-hastalya","name":"CV Charging - Hastalya (Döşemealtı)","operator":"CV Charging","kw":120,"sockets":1,"connectors":"CCS","lat":37.003318,"lon":30.630068,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-suryapi-a","name":"OtoPriz - Sur Yapı A Ticari (Kepez)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":36.933305,"lon":30.63623,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-suryapi-d","name":"OtoPriz - Sur Yapı D Ticari (Kepez)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":36.935252,"lon":30.637725,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-mert-kepez","name":"OtoPriz - Mert Otomotiv (Kepez)","operator":"OtoPriz","kw":160,"sockets":2,"connectors":"CCS","lat":36.915493,"lon":30.6477703,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-saray-1","name":"OtoPriz - Saray DC 1 (Muratpaşa)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":36.893963,"lon":30.668776,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"otopriz-saray-2","name":"OtoPriz - Saray DC 2 (Muratpaşa)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":36.897757,"lon":30.668756,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"powersarj-ssangyong-antalya","name":"PowerŞarj - SsangYong Şahsuvaroğlu (Antalya)","operator":"PowerŞarj","kw":180,"sockets":1,"connectors":"CCS","lat":36.9100607,"lon":30.7435658,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"cv-banio","name":"CV Charging - Banio Yapı Market (Antalya)","operator":"CV Charging","kw":120,"sockets":1,"connectors":"CCS","lat":36.8875116,"lon":30.7458146,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"cv-anfas","name":"CV Charging - ANFAŞ (Aksu)","operator":"CV Charging","kw":180,"sockets":2,"connectors":"CCS","lat":36.9396406,"lon":30.8181187,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"powersarj-aksu-yedisu","name":"PowerŞarj - Aksu Yedisu","operator":"PowerŞarj","kw":120,"sockets":1,"connectors":"CCS","lat":36.94736,"lon":30.8389,"src":"araclo/antalya","retrieved":"2026-10-15"},
+
+    {"id":"powersarj-terrace-elite","name":"PowerŞarj - Terrace Elite Resort (Side)","operator":"PowerŞarj","kw":160,"sockets":1,"connectors":"CCS","lat":36.824841,"lon":31.2852083,"src":"araclo/antalya","retrieved":"2026-10-15","hotel":true},
+    {"id":"gio-antalya-bulvari-manavgat","name":"GIO EV - Antalya Bulvarı (Manavgat)","operator":"GIO EV","kw":300,"sockets":2,"connectors":"CCS","lat":36.8148856,"lon":31.3665117,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"powersarj-terrace-beach","name":"PowerŞarj - Terrace Beach Resort (Manavgat)","operator":"PowerŞarj","kw":160,"sockets":1,"connectors":"CCS","lat":36.7998585,"lon":31.3639185,"src":"araclo/antalya","retrieved":"2026-10-15","hotel":true},
+    {"id":"otopriz-basari-manavgat","name":"OtoPriz - Başarı Koleji (Manavgat)","operator":"OtoPriz","kw":120,"sockets":2,"connectors":"CCS","lat":36.7985,"lon":31.41059,"src":"araclo/antalya","retrieved":"2026-10-15"},
+    {"id":"cv-luna-blanca","name":"CV Charging - Luna Blanca Resort (Manavgat)","operator":"CV Charging","kw":120,"sockets":1,"connectors":"CCS","lat":36.7866292,"lon":31.4462776,"src":"araclo/antalya","retrieved":"2026-10-15","hotel":true}
+  ]
+}

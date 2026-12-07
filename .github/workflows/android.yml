@@ -1,0 +1,47 @@
+name: APK derle
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Motor testleri
+        run: ./gradlew :engine:test --stacktrace
+
+      - name: APK derle
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: APK'yi yeniden adlandir
+        run: cp app/build/outputs/apk/debug/app-debug.apk "ev-rota-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ev-rota-apk
+          path: ev-rota-${{ github.run_number }}.apk
+
+      # Telefondan kolay indirme icin her derleme bir on-surum (pre-release) olarak yayinlanir
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: EV Rota derleme ${{ github.run_number }}
+          prerelease: true
+          files: ev-rota-${{ github.run_number }}.apk
+          body: |
+            Test derlemesi (debug). Telefonda indirip yükle: Ayarlar > Bilinmeyen kaynaklardan yüklemeye izin ver.
+            Commit: ${{ github.sha }}

@@ -1,8 +1,14 @@
 # EV Rota
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.5.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.6.
 
-**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 13 markadan 33 araç versiyonu, EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 18 markadan 56 araç versiyonu, EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.6'da yenilenenler
+
+- Uygulama ikonu (uyarlanabilir ikon).
+- Araç kataloğu Türkiye'de satılan modellerle genişletildi (ODMD satış listelerinde öne çıkan sedan, hatchback ve SUV'ler): KGM Torres EVX, MINI Countryman E, Opel Frontera/Mokka, Citroën ë-C3 ve ë-C3 Aircross, BYD Dolphin/ATTO 2/SEAL, Hyundai INSTER, BMW iX3 (yeni), Mercedes CLA, Renault 5 ve Scenic, Skoda Elroq, Peugeot e-208, Fiat 600e ve Grande Panda, VW ID.7, Kia Niro EV ve EV9. Değerler EV Database'den alınır; ilan sitelerinden veri çekilmez.
+- Not: 44-45 kWh bataryalı küçük araçlar (ë-C3, ë-C3 Aircross 44, Frontera 44, ATTO 2 45) varsayılan ayarlarla (en fazla %80 şarj) uzun koridorda kışın plan üretemeyebilir; uygulama bunu açıkça söyler. Ayarlardan şarj üst sınırı artırılabilir.
 
 ## 0.5'te yenilenenler
 

@@ -43,6 +43,8 @@ public final class Route {
     public final List<Point> vertices;
     /** Her kose noktasinin rota basindan yol km'si. */
     public final double[] vertexKm;
+    /** Her bolumun ilk kose noktasinin vertices icindeki indeksi. */
+    private final int[] sectionStartIdx;
 
     public Route(String id, String name, List<Section> sections) {
         this.id = id;
@@ -51,8 +53,10 @@ public final class Route {
         List<Point> v = new ArrayList<>();
         List<Double> km = new ArrayList<>();
         double cum = 0;
+        this.sectionStartIdx = new int[sections.size()];
         for (int s = 0; s < sections.size(); s++) {
             Section sec = sections.get(s);
+            sectionStartIdx[s] = Math.max(0, v.size() - 1);
             double straight = 0;
             for (int i = 1; i < sec.points.size(); i++) straight += Geo.distKm(sec.points.get(i - 1), sec.points.get(i));
             double scale = straight > 0 ? sec.roadKm / straight : 1;
@@ -69,6 +73,33 @@ public final class Route {
     }
 
     public double totalKm() { return vertexKm[vertexKm.length - 1]; }
+
+    /**
+     * fromKm'den baslayan kalan rota. Bolum yapisi (ve bolum basina km olcegi) korunur;
+     * baslangic noktasi fromKm'de enterpolasyonla uretilir.
+     */
+    public Route subRoute(double fromKm, String startName) {
+        if (fromKm <= 1e-6) return this;
+        if (fromKm >= totalKm() - 0.05) throw new IllegalArgumentException("Rota sonuna cok yakin: " + fromKm);
+        double[] ll = latLonAt(fromKm);
+        Point start = new Point(startName, ll[0], ll[1], elevAt(fromKm));
+        List<Section> out = new ArrayList<>();
+        for (int s = 0; s < sections.size(); s++) {
+            Section sec = sections.get(s);
+            int first = sectionStartIdx[s];
+            int last = first + sec.points.size() - 1;
+            double secStart = vertexKm[first], secEnd = vertexKm[last];
+            if (secEnd <= fromKm + 1e-6) continue;
+            if (secStart >= fromKm - 1e-6) { out.add(sec); continue; }
+            List<Point> pts = new ArrayList<>();
+            pts.add(start);
+            for (int j = 1; j < sec.points.size(); j++) {
+                if (vertexKm[first + j] > fromKm + 1e-6) pts.add(sec.points.get(j));
+            }
+            out.add(new Section(sec.name, secEnd - fromKm, sec.kmSource, pts));
+        }
+        return new Route(id + "@" + Math.round(fromKm), name, out);
+    }
 
     public Point start() { return vertices.get(0); }
 

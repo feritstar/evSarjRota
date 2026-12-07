@@ -16,6 +16,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -49,6 +50,9 @@ fun ResultScreen(state: AppState) {
                     Text("Google Maps'te navigasyonu başlat")
                 }
             }
+            OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.fillMaxWidth()) {
+                Text("Yoldayım: şarjımı gir, kalan yolu güncelle")
+            }
         }
         TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
             Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text("Duraklar") })
@@ -56,7 +60,7 @@ fun ResultScreen(state: AppState) {
         }
         if (tab == 1) {
             Box(Modifier.fillMaxSize()) {
-                RouteMap(state.route, r, modifier = Modifier.fillMaxSize())
+                RouteMap(state.planRoute, r, modifier = Modifier.fillMaxSize())
                 // Sekme cubugu gorunmese bile listeye donus yolu
                 ExtendedFloatingActionButton(
                     onClick = { state.resultTab = 0 },
@@ -70,11 +74,11 @@ fun ResultScreen(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (r.feasible) {
-                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context) }
+                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state) }
                     item {
                         Text(
                             String.format(TR, "Son bacak: %.0f km, ~%s → %s, varışta %s",
-                                r.lastLegKm, PlanResult.hm(r.lastLegDriveMin), AppData.route.end().name,
+                                r.lastLegKm, PlanResult.hm(r.lastLegDriveMin), state.planRoute.end().name,
                                 pct(r.arriveDestSocPct)),
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -106,9 +110,15 @@ private fun SummaryCard(state: AppState, r: PlanResult) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            if (state.planOffsetKm > 0) {
+                Text(
+                    String.format(TR, "Kalan yol planı: rota km %.0f'den itibaren, %s şarjla", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
+                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
+                )
+            }
             Text(
-                String.format(TR, "%s · %.0f Wh/km · rota: %s",
-                    r.paramsUsed.season.label, r.whPerKmUsed, state.resultRouteSource.label),
+                String.format(TR, "%s · %.0f Wh/km · güven payı %s · rota: %s",
+                    r.paramsUsed.season.label, r.whPerKmUsed, pct(r.paramsUsed.consumptionBufferPct), state.resultRouteSource.label),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -116,7 +126,7 @@ private fun SummaryCard(state: AppState, r: PlanResult) {
 }
 
 @Composable
-private fun StopCard(no: Int, s: PlanResult.Stop, context: Context) {
+private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppState) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("$no. ${s.site.name}", fontWeight = FontWeight.Bold)
@@ -138,7 +148,16 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context) {
             Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
 
             Text("Bu noktadaki istasyonlar:", style = MaterialTheme.typography.labelMedium)
-            s.site.stations.forEach { st -> StationRow(st, context) }
+            s.site.stations.forEach { st ->
+                StationRow(st, context) {
+                    // Istasyon calismiyor: dislanir, konum bu durak olarak ayarlanir, yolda guncelleme ekranina gecilir
+                    if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
+                    val fullKm = state.planOffsetKm + s.routeKm
+                    state.onroadKm = fullKm
+                    state.onroadText = "Durak: ${s.site.name} (rota km ${num(fullKm)})"
+                    state.screen = Screen.ONROAD
+                }
+            }
 
             val b = s.backup
             val backupText = if (b == null) "Yedek: doğrudan varış noktası" else "Yedek: ${b.name} (km ${num(b.routeKm)})"
@@ -154,7 +173,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context) {
 }
 
 @Composable
-private fun StationRow(st: Station, context: Context) {
+private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -166,6 +185,7 @@ private fun StationRow(st: Station, context: Context) {
             if (st.note != null) Text("   ${st.note}", style = MaterialTheme.typography.bodySmall)
         }
         TextButton(onClick = { openPoint(context, st.lat, st.lon, st.name) }) { Text("Git") }
+        TextButton(onClick = onBroken) { Text("Çalışmıyor") }
     }
 }
 

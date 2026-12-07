@@ -7,9 +7,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,6 +37,7 @@ object AppData {
 enum class Screen(val title: String, val icon: ImageVector) {
     PLAN("Rota planla", Icons.Filled.Place),
     RESULT("Son plan", Icons.Filled.List),
+    ONROAD("Yolda güncelle", Icons.Filled.Refresh),
     PROFILE("Profil ve araç", Icons.Filled.Person),
     SETTINGS("Planlama ayarları", Icons.Filled.Settings),
     DATA("Veri ve kaynaklar", Icons.Filled.Info)
@@ -46,6 +49,16 @@ enum class RouteSource(val label: String) {
     NETWORK("Gerçek yol (OSRM) + rakım (Open-Meteo)"),
     CACHE("Gerçek yol (önbellekten)")
 }
+
+/** Yolda yapilan bir guncelleme kaydi. */
+class CheckIn(
+    val fullKm: Double,
+    val predictedSoc: Double?,
+    val actualSoc: Double,
+    val ratio: Double?,
+    val time: Long,
+    val note: String?
+)
 
 /**
  * Uygulama durumu. Profil ve ayarlar SharedPreferences'ta kalici tutulur; plan sonucu oturumluktur.
@@ -84,6 +97,18 @@ class AppState(context: Context) {
     /** Sonuc ekraninda acik sekme: 0 = Duraklar, 1 = Harita. */
     var resultTab by mutableStateOf(0)
     var resultRouteSource by mutableStateOf(RouteSource.EMBEDDED)
+    /** Aktif planin rotasi (yolda guncellemede kalan yol) ve tam rotadaki baslangic km'si. */
+    var planRoute: Route by mutableStateOf(AppData.route)
+    var planOffsetKm by mutableStateOf(0.0)
+    /** Calismadigi bildirilen istasyonlar (oturumluk). */
+    val excludedIds = mutableStateListOf<String>()
+    val checkIns = mutableStateListOf<CheckIn>()
+    /** Kalibrasyonla artirilmis guven payi (oturumluk); null ise kullanici ayari. */
+    var effectiveBufferPct: Double? by mutableStateOf(null)
+    /** Yolda guncelleme icin secilen konum (tam rota km'si) ve aciklamasi. */
+    var onroadKm: Double? by mutableStateOf(null)
+    var onroadText: String? by mutableStateOf(null)
+
     var busy by mutableStateOf(false)
     var busyText by mutableStateOf("")
 
@@ -99,7 +124,7 @@ class AppState(context: Context) {
         p.maxDriveMin = if (breaksOn) breakMin.toDouble() else 0.0
         p.minStopMin = minStopMin.toDouble()
         p.requireBackup = requireBackup
-        p.consumptionBufferPct = bufferPct.toDouble()
+        p.consumptionBufferPct = maxOf(bufferPct.toDouble(), effectiveBufferPct ?: 0.0)
         routeAvgSpeedKmh?.let { p.avgSpeedKmh = it }
         return p
     }

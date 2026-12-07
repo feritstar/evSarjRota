@@ -86,6 +86,7 @@ fun AppRoot(state: AppState) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
+            state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
             else -> state.screen = Screen.PLAN
         }
     }
@@ -106,7 +107,7 @@ fun AppRoot(state: AppState) {
                 }
                 HorizontalDivider()
                 Screen.values().forEach { s ->
-                    if (s == Screen.RESULT && state.result == null) return@forEach
+                    if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
                         icon = { Icon(s.icon, contentDescription = null) },
@@ -137,6 +138,7 @@ fun AppRoot(state: AppState) {
                 when (state.screen) {
                     Screen.PLAN -> PlanScreen(state)
                     Screen.RESULT -> ResultScreen(state)
+                    Screen.ONROAD -> OnRoadScreen(state)
                     Screen.PROFILE -> ProfileScreen(state)
                     Screen.SETTINGS -> SettingsScreen(state)
                     Screen.DATA -> DataScreen(state)

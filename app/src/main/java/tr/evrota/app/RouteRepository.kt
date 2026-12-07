@@ -12,7 +12,7 @@ import tr.evrota.engine.RouteBuilder
  * Her plan icin degil, rota basina bir kez cagrilir (OSRM demo sunucusu yogun kullanima uygun degildir).
  */
 object RouteRepository {
-    private const val USER_AGENT = "EVRota/0.2 (hobi projesi; github.com/feritstar/evSarjRota)"
+    private const val USER_AGENT = "EVRota/0.3 (hobi projesi; github.com/feritstar/evSarjRota)"
     private const val OSRM = "https://router.project-osrm.org/route/v1/driving/"
     private const val ELEVATION = "https://api.open-meteo.com/v1/elevation?"
 

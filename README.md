@@ -1,8 +1,14 @@
 # EV Rota
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.2.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.3.
 
 **Şu anki kapsam:** Sabit tek rota (Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Alanya Avsallar), 13 markadan 33 araç versiyonu, 44 DC istasyon kaydı.
+
+## 0.3'te yenilenenler
+
+- **Yolda güncelle:** Konum GPS'ten ya da plandaki duraktan alınır, gerçek şarj girilir ve kalan yol yeniden planlanır. Arkada kalan istasyonlar dışlanır.
+- **Sapma ve kalibrasyon:** Girilen şarj plandaki tahminle karşılaştırılır. Tüketim plandan yüksekse kalan yolun güven payı aynı oranda artırılır (en fazla %60). Tüketim düşükse güven payı kullanıcı ayarının altına inmez.
+- **"Çalışmıyor" düğmesi:** Arızalı ya da dolu bir istasyon işaretlenince plandan çıkarılır ve o durak konumundan yeniden planlanır.
 
 ## 0.2'de yenilenenler
 

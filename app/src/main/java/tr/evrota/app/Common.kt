@@ -21,6 +21,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tr.evrota.engine.Planner
+import tr.evrota.engine.Replanner
 import tr.evrota.engine.Site
 
 val TR: Locale = Locale.forLanguageTag("tr")
@@ -40,6 +41,12 @@ suspend fun runPlan(state: AppState, context: Context) {
             refreshRoute(state, context)
         }
         state.busyText = "Duraklar hesaplanıyor…"
+        // Yeni plan: yolda yapilan dislama ve kalibrasyon sifirlanir
+        state.excludedIds.clear()
+        state.checkIns.clear()
+        state.effectiveBufferPct = null
+        state.onroadKm = null
+        state.onroadText = null
         val vehicle = state.vehicle
         val params = state.params()
         val route = state.route
@@ -48,6 +55,8 @@ suspend fun runPlan(state: AppState, context: Context) {
             Planner(route, sites, vehicle).planWithFallback(params)
         }
         state.result = r
+        state.planRoute = route
+        state.planOffsetKm = 0.0
         state.resultRouteSource = state.routeSource
         state.resultTab = 0
         state.screen = Screen.RESULT
@@ -73,10 +82,43 @@ suspend fun refreshRoute(state: AppState, context: Context) {
     }
 }
 
-/** Google Maps yol tarifi: baslangic, duraklar (ara nokta) ve varis. */
+/**
+ * Yolda yeniden planlama: tam rota uzerindeki konum (fullKm) ve gercek sarj ile kalan yolu planlar.
+ * Aktif plana gore tuketim sapmasi olculur, guven payi gerekirse artirilir.
+ */
+suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
+    state.busy = true
+    state.busyText = "Kalan yol hesaplanıyor…"
+    try {
+        val active = state.result
+        val planKm = fullKm - state.planOffsetKm
+        val cal = if (active != null && active.feasible && planKm >= 0 && planKm <= active.totalKm)
+            Replanner.calibrate(active, planKm, socNow, state.bufferPct.toDouble()) else null
+        if (cal != null) state.effectiveBufferPct = cal.bufferPct
+        val params = state.params()
+        val vehicle = state.vehicle
+        val route = state.route
+        val excluded = state.excludedIds.toSet()
+        val rp = withContext(Dispatchers.Default) {
+            Replanner.planFrom(route, AppData.stations, excluded, vehicle, params, fullKm, socNow, Site.Filter())
+        }
+        state.checkIns.add(CheckIn(fullKm, cal?.predictedSoc, socNow, cal?.ratio, System.currentTimeMillis(), cal?.message))
+        state.result = rp.result
+        state.planRoute = rp.route
+        state.planOffsetKm = fullKm
+        state.resultRouteSource = state.routeSource
+        state.resultTab = 0
+        state.screen = Screen.RESULT
+    } finally {
+        state.busy = false
+        state.busyText = ""
+    }
+}
+
+/** Google Maps yol tarifi: baslangic (ya da mevcut konum), duraklar (ara nokta) ve varis. */
 fun openGoogleMaps(context: Context, state: AppState) {
     val r = state.result ?: return
-    val route = AppData.route
+    val route = state.planRoute
     val waypoints = r.stops.joinToString("|") { "${it.site.lat},${it.site.lon}" }
     val uri = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
         .appendQueryParameter("api", "1")

@@ -83,7 +83,11 @@ fun AppRoot(state: AppState) {
     }
 
     BackHandler(enabled = drawerState.isOpen || state.screen != Screen.PLAN) {
-        if (drawerState.isOpen) scope.launch { drawerState.close() } else state.screen = Screen.PLAN
+        when {
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
+            else -> state.screen = Screen.PLAN
+        }
     }
 
     ModalNavigationDrawer(

@@ -49,6 +49,7 @@ suspend fun runPlan(state: AppState, context: Context) {
         }
         state.result = r
         state.resultRouteSource = state.routeSource
+        state.resultTab = 0
         state.screen = Screen.RESULT
     } finally {
         state.busy = false

@@ -2,6 +2,7 @@ package tr.evrota.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -16,7 +17,9 @@ import tr.evrota.engine.Route
 @Composable
 fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
     AndroidView(
-        modifier = modifier,
+        // Harita gorunumu kendi alaninin disina cizebiliyor (sekme cubugunu orter); kirpiyoruz.
+        modifier = modifier.clipToBounds(),
+        onRelease = { it.onDetach() },
         factory = { ctx ->
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)

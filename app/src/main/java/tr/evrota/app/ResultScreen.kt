@@ -2,6 +2,7 @@ package tr.evrota.app
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -19,16 +21,13 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import tr.evrota.engine.PlanResult
 import tr.evrota.engine.Station
 
@@ -40,7 +39,7 @@ fun ResultScreen(state: AppState) {
         return
     }
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tab = state.resultTab
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -51,12 +50,19 @@ fun ResultScreen(state: AppState) {
                 }
             }
         }
-        TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Duraklar") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Harita") })
+        TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
+            Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text("Duraklar") })
+            Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text("Harita") })
         }
         if (tab == 1) {
-            RouteMap(state.route, r, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize()) {
+                RouteMap(state.route, r, modifier = Modifier.fillMaxSize())
+                // Sekme cubugu gorunmese bile listeye donus yolu
+                ExtendedFloatingActionButton(
+                    onClick = { state.resultTab = 0 },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                ) { Text("Duraklar") }
+            }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

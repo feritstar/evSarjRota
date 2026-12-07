@@ -81,6 +81,8 @@ class AppState(context: Context) {
     var networkTried by mutableStateOf(false)
 
     var result: PlanResult? by mutableStateOf(null)
+    /** Sonuc ekraninda acik sekme: 0 = Duraklar, 1 = Harita. */
+    var resultTab by mutableStateOf(0)
     var resultRouteSource by mutableStateOf(RouteSource.EMBEDDED)
     var busy by mutableStateOf(false)
     var busyText by mutableStateOf("")

@@ -27,6 +27,8 @@ public final class Planner {
     public PlanResult planWithFallback(PlanParams params) {
         PlanResult r = plan(params);
         if (r.feasible) return r;
+        // Istasyon boslugu batarya penceresini asiyorsa kisit gevsetmek ise yaramaz: bosuna yeniden deneme
+        if (worstGapPct(params) > params.maxChargePct - params.reserveAtStationPct) return r;
         PlanParams p = params.copy();
         List<String> relaxed = new ArrayList<>();
         if (p.maxDriveMin > 0) {
@@ -117,8 +119,16 @@ public final class Planner {
         if (p.maxDriveMin > 0) maxReachKm = Math.min(maxReachKm, p.maxDriveMin / 60.0 * p.avgSpeedKmh + 1);
 
         for (int i = 0; i <= n; i++) {
-            for (int a = 0; a <= 100; a++) {
+            // Baskin durum budamasi: daha yuksek sarjla daha ucuza ulasilan bir durum varsa bu durum genisletilmez.
+            boolean[] keep = new boolean[101];
+            double minHigher = inf;
+            for (int a = 100; a >= 0; a--) {
                 if (best[i][a] >= inf) continue;
+                boolean expandable = i == 0 || a < maxC;
+                if (expandable && best[i][a] < minHigher - 1e-9) { keep[a] = true; minHigher = best[i][a]; }
+            }
+            for (int a = 0; a <= 100; a++) {
+                if (!keep[a]) continue;
                 int dFrom, dTo;
                 if (i == 0) { dFrom = a; dTo = a; }
                 else { if (a >= maxC) continue; dFrom = a + 1; dTo = maxC; }
@@ -209,6 +219,13 @@ public final class Planner {
             w.add("Araç verisinde tahmini alanlar: " + vehicle.estimatedFields + ".");
         return new PlanResult(true, stops, route.totalKm(), drive, charge, drive + charge, arriveDest,
                 lastLegKm, t[last[0]][n + 1], whKm, w, p);
+    }
+
+    /** Ardisik iki durak noktasi (ya da son site ile varis) arasindaki en buyuk enerji ihtiyaci (%). */
+    double worstGapPct(PlanParams p) {
+        double worst = 0;
+        for (int i = 1; i <= n(); i++) worst = Math.max(worst, legPct(i, i + 1, p));
+        return worst;
     }
 
     /** Plan bulunamadiginda en buyuk enerji boslugunu raporlar. */

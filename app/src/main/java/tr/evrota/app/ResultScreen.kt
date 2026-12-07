@@ -98,6 +98,7 @@ private fun SummaryCard(state: AppState, r: PlanResult) {
         colors = CardDefaults.cardColors(containerColor = if (ok) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
     ) {
         Column(Modifier.padding(12.dp)) {
+            Text(state.planRoute.name, style = MaterialTheme.typography.labelMedium)
             Text(state.vehicle.name, style = MaterialTheme.typography.labelMedium)
             if (!ok) {
                 Text("Güvenli plan bulunamadı", fontWeight = FontWeight.Bold)

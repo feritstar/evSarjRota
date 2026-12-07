@@ -1,8 +1,16 @@
 # EV Rota
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.4.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.5.
 
-**Şu anki kapsam:** Sabit tek rota (Ankara → Polatlı → Sivrihisar → Afyon → Dinar → Burdur → Antalya → Alanya Avsallar), 13 markadan 33 araç versiyonu, 44 DC istasyon kaydı.
+**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 13 markadan 33 araç versiyonu, EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.5'te yenilenenler
+
+- **Başlangıç, varış ve ara noktalar:** Başlangıç noktası "Mevcut konum" (GPS) ya da arama ile seçilir; en fazla 3 ara nokta eklenebilir. Yolculuk ve son kullanılan 8 yer telefonda saklanır. "Örnek rota" Ankara → Avsallar yolculuğunu geri getirir.
+- **Yer arama:** Photon (komoot, OpenStreetMap verisi) kullanılır. Arama yazmayı bıraktıktan 0,6 sn sonra ve en az 3 harfle yapılır; sonuçlar Türkiye ile sınırlıdır. Nominatim'in genel sunucusu yazarken aramaya izin vermediği için kullanılmadı.
+- **Rota önbelleği yolculuk başına:** Son 6 yolculuğun yolu ve rakımı saklanır. GPS'li başlangıçta yol her planda yeniden alınır. Rakım servisine ulaşılamazsa yol düz kabul edilir ve uyarı gösterilir.
+- **Google Maps'e aktarım:** Şarj duraklarıyla birlikte kullanıcının ara noktaları da rota sırasıyla gönderilir.
+- **Motor:** Hızlı izdüşüm, koridor ızgarası ve planlayıcıda baskın durum budaması eklendi. ~1.900 km'lik bir rotada istasyonları yerleştirmek ~0,2 sn, plan ~0,4–0,6 sn sürüyor (masaüstü ölçümü). İstasyon boşluğu yüzünden plan imkânsızsa motor kısıtları gevşetip boşuna yeniden denemiyor.
 
 ## 0.4'te yenilenenler
 

@@ -36,25 +36,12 @@ fun PlanScreen(state: AppState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val v = state.vehicle
-    val route = AppData.route
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Rota
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text("Rota", style = MaterialTheme.typography.labelMedium)
-                Text("${route.start().name} → ${route.end().name}", fontWeight = FontWeight.Bold)
-                Text(route.name, style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "Kaynak: ${state.routeSource.label} · ${num(state.route.totalKm())} km",
-                    style = MaterialTheme.typography.bodySmall
-                )
-                state.routeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            }
-        }
+        TripCard(state)
 
         // Arac
         Card(Modifier.fillMaxWidth()) {
@@ -115,6 +102,9 @@ fun PlanScreen(state: AppState) {
             }
         }
 
+        state.planError?.let {
+            Text(it, color = androidx.compose.ui.graphics.Color(0xFFC62828), fontWeight = FontWeight.Bold)
+        }
         Button(
             onClick = { scope.launch { runPlan(state, context) } },
             enabled = !state.busy,

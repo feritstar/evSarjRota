@@ -51,7 +51,7 @@ enum class StationSource(val label: String) {
 
 /** Rota geometrisinin nereden geldigi. */
 enum class RouteSource(val label: String) {
-    EMBEDDED("Yaklaşık rota (uygulamaya gömülü, rota motoru yok)"),
+    EMBEDDED("Yaklaşık örnek rota (gömülü, rota motoru yok)"),
     NETWORK("Gerçek yol (OSRM) + rakım (Open-Meteo)"),
     CACHE("Gerçek yol (önbellekten)")
 }
@@ -69,12 +69,50 @@ class CheckIn(
 /**
  * Uygulama durumu. Profil ve ayarlar SharedPreferences'ta kalici tutulur; plan sonucu oturumluktur.
  */
+const val MAX_VIAS = 3
+
 class AppState(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("evrota", Context.MODE_PRIVATE)
 
     // ---- kalici: profil ----
     var userName: String by stringPref("userName", "")
     var vehicleId: String by stringPref("vehicleId", "hyundai-ioniq5-84-rwd")
+
+    // ---- kalici: yolculuk ----
+    var originGps: Boolean by boolPref("originGps", false)
+    private var originJson: String by stringPref("origin", DefaultTrip.origin.toJson().toString())
+    private var destJson: String by stringPref("destination", DefaultTrip.destination.toJson().toString())
+    private var viasJson: String by stringPref("vias", Place.listToJson(DefaultTrip.vias))
+    private var recentJson: String by stringPref("recentPlaces", "[]")
+
+    var origin: Place?
+        get() = Place.fromJsonOrNull(originJson)
+        set(v) { originJson = v?.toJson()?.toString() ?: "" }
+    var destination: Place?
+        get() = Place.fromJsonOrNull(destJson)
+        set(v) { destJson = v?.toJson()?.toString() ?: "" }
+    var vias: List<Place>
+        get() = Place.listFromJson(viasJson)
+        set(v) { viasJson = Place.listToJson(v.take(MAX_VIAS)) }
+    val recentPlaces: List<Place> get() = Place.listFromJson(recentJson)
+
+    fun rememberPlace(place: Place) {
+        val l = (listOf(place) + recentPlaces.filter { it.label() != place.label() }).take(8)
+        recentJson = Place.listToJson(l)
+    }
+
+    fun useDefaultTrip() {
+        originGps = false
+        origin = DefaultTrip.origin
+        vias = DefaultTrip.vias
+        destination = DefaultTrip.destination
+        result = null
+    }
+
+    /** Son planda kullanilan nokta dizisi (GPS baslangici cozulmus) ve rota anahtari. */
+    var lastTripPoints: List<Place>? by mutableStateOf(null)
+    var routeKey: String? by mutableStateOf(null)
+    var planError: String? by mutableStateOf(null)
 
     // ---- kalici: planlama ayarlari ----
     var reserve: Float by floatPref("reserve", 12f)

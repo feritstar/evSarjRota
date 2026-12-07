@@ -30,16 +30,78 @@ fun pct(x: Double) = String.format(TR, "%%%.0f", x)
 fun num(x: Double) = String.format(TR, "%.0f", x)
 fun dateText(ms: Long): String = SimpleDateFormat("d MMM yyyy HH:mm", TR).format(Date(ms))
 
+/** Kullaniciya gosterilecek planlama hatasi. */
+class PlanException(message: String) : Exception(message)
+
+fun hasLocationPermission(context: Context): Boolean =
+    listOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        .any { androidx.core.content.ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+
+/** Yolculuk noktalarini cozer: baslangic (gerekirse GPS), ara noktalar, varis. */
+suspend fun resolveTrip(state: AppState, context: Context): List<Place> {
+    val dest = state.destination ?: throw PlanException("Varış noktasını seç.")
+    val origin = if (state.originGps) {
+        if (!hasLocationPermission(context)) throw PlanException("Başlangıç 'Mevcut konum' için konum izni gerekli.")
+        val loc = currentLocation(context)
+            ?: throw PlanException("Konum alınamadı. Konum servisini aç ya da başlangıç noktasını aramayla seç.")
+        Place("Mevcut konum", "", loc.latitude, loc.longitude)
+    } else {
+        state.origin ?: throw PlanException("Başlangıç noktasını seç.")
+    }
+    return listOf(origin) + state.vias + listOf(dest)
+}
+
 /**
- * Plani hesaplar. Gercek yol henuz denenmediyse once onu indirmeyi dener; basarisizsa gomulu rotayla devam eder.
+ * Yolculugun rotasini hazirlar: ayni yolculuk zaten yukluyse bir sey yapmaz; yoksa onbellek, yoksa OSRM.
+ * Ornek rota icin ag yoksa gomulu yaklasik rotaya doner; diger yolculuklarda hata verir.
  */
+suspend fun ensureRoute(state: AppState, context: Context, points: List<Place>, force: Boolean = false) {
+    val key = RouteRepository.key(points)
+    if (!force && state.routeKey == key && state.routeSource != RouteSource.EMBEDDED) return
+    if (!force) {
+        val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, points) }
+        if (cached != null) {
+            applyRoute(state, cached, RouteSource.CACHE, key)
+            return
+        }
+    }
+    try {
+        val loaded = withContext(Dispatchers.IO) { RouteRepository.fetch(context, points) }
+        applyRoute(state, loaded, RouteSource.NETWORK, key)
+    } catch (e: Exception) {
+        val why = e.message ?: e.javaClass.simpleName
+        if (RouteRepository.isDefault(points)) {
+            state.route = AppData.route
+            state.routeSource = RouteSource.EMBEDDED
+            state.routeAvgSpeedKmh = null
+            state.routeFetchedAt = null
+            state.routeKey = key
+            state.routeMessage = "Gerçek yol alınamadı ($why). Yaklaşık örnek rota kullanılıyor."
+        } else {
+            throw PlanException("Yol alınamadı: $why. İnternet bağlantını kontrol edip tekrar dene.")
+        }
+    }
+}
+
+fun applyRoute(state: AppState, loaded: RouteRepository.Loaded, source: RouteSource, key: String) {
+    state.route = loaded.route
+    state.routeSource = source
+    state.routeAvgSpeedKmh = loaded.avgSpeedKmh
+    state.routeFetchedAt = loaded.fetchedAt
+    state.routeMessage = loaded.elevationNote
+    state.routeKey = key
+}
+
+/** Plani hesaplar: yolculuk noktalari → rota → istasyon verisi → duraklar. */
 suspend fun runPlan(state: AppState, context: Context) {
     state.busy = true
+    state.planError = null
     try {
-        if (!state.networkTried) {
-            state.busyText = "Gerçek yol ve rakım alınıyor…"
-            refreshRoute(state, context)
-        }
+        state.busyText = "Yolculuk hazırlanıyor…"
+        val points = resolveTrip(state, context)
+        state.busyText = "Yol ve rakım alınıyor…"
+        ensureRoute(state, context, points)
+        state.lastTripPoints = points
         if (!state.stationTried || stationsStale(context)) {
             state.busyText = "İstasyon verisi güncelleniyor…"
             refreshStations(state, context)
@@ -65,6 +127,8 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.resultRouteSource = state.routeSource
         state.resultTab = 0
         state.screen = Screen.RESULT
+    } catch (e: PlanException) {
+        state.planError = e.message
     } finally {
         state.busy = false
         state.busyText = ""
@@ -95,19 +159,16 @@ fun applyStations(state: AppState, loaded: StationRepository.Loaded) {
     state.stationGeneratedAt = loaded.generatedAt
 }
 
-/** Gercek yolu agdan alir; basarisizsa mevcut rotayi korur ve nedenini kaydeder. */
+/** Son yolculugun gercek yolunu agdan yeniden alir (Veri ekrani). */
 suspend fun refreshRoute(state: AppState, context: Context) {
-    state.networkTried = true
+    val pts = state.lastTripPoints ?: run {
+        state.routeMessage = "Önce bir rota planla."
+        return
+    }
     try {
-        val loaded = withContext(Dispatchers.IO) { RouteRepository.fetch(context) }
-        state.route = loaded.route
-        state.routeSource = RouteSource.NETWORK
-        state.routeAvgSpeedKmh = loaded.avgSpeedKmh
-        state.routeFetchedAt = loaded.fetchedAt
-        state.routeMessage = loaded.elevationNote
-    } catch (e: Exception) {
-        state.routeMessage = "Gerçek yol alınamadı (${e.message ?: e.javaClass.simpleName}). " +
-            if (state.routeSource == RouteSource.EMBEDDED) "Yaklaşık rota kullanılıyor." else "Önceki rota kullanılıyor."
+        ensureRoute(state, context, pts, force = true)
+    } catch (e: PlanException) {
+        state.routeMessage = e.message
     }
 }
 
@@ -149,7 +210,16 @@ suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
 fun openGoogleMaps(context: Context, state: AppState) {
     val r = state.result ?: return
     val route = state.planRoute
-    val waypoints = r.stops.joinToString("|") { "${it.site.lat},${it.site.lon}" }
+    // Sarj duraklari + kullanicinin ara noktalari (kalan yolda olanlar), rota sirasina gore
+    val pts = mutableListOf<Pair<Double, String>>()
+    r.stops.forEach { pts.add(it.routeKm to "${it.site.lat},${it.site.lon}") }
+    state.lastTripPoints?.let { tp ->
+        tp.subList(1, tp.size - 1).forEach { v ->
+            val pr = route.project(v.lat, v.lon)
+            if (pr.lateralKm < 2 && pr.km > 1) pts.add(pr.km to "${v.lat},${v.lon}")
+        }
+    }
+    val waypoints = pts.sortedBy { it.first }.joinToString("|") { it.second }
     val uri = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
         .appendQueryParameter("api", "1")
         .appendQueryParameter("origin", "${route.start().lat},${route.start().lon}")

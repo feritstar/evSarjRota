@@ -47,6 +47,8 @@ public final class Route {
     private final int[] sectionStartIdx;
     /** Basindan itibaren kumulatif tirmanis ve inis (m), kose noktalarinda. */
     private final double[] cumUp, cumDown;
+    /** Izdusum icin onceden hesaplanmis segment enlem kosinuslari. */
+    private final double[] segCos;
 
     public Route(String id, String name, List<Section> sections) {
         this.id = id;
@@ -79,6 +81,8 @@ public final class Route {
             cumUp[i] = cumUp[i - 1] + Math.max(0, dh);
             cumDown[i] = cumDown[i - 1] + Math.max(0, -dh);
         }
+        this.segCos = new double[Math.max(0, v.size() - 1)];
+        for (int i = 1; i < v.size(); i++) segCos[i - 1] = Math.cos(Math.toRadians((v.get(i - 1).lat + v.get(i).lat) / 2));
     }
 
     /** km'nin bulundugu segmentin baslangic koşe indeksi (ikili arama). */
@@ -134,27 +138,31 @@ public final class Route {
 
     public Point end() { return vertices.get(vertices.size() - 1); }
 
-    /** Noktanin rotaya en yakin izdusumu: rota km'si ve rotadan yanal uzaklik (duz cizgi). */
+    /**
+     * Noktanin rotaya en yakin izdusumu: rota km'si ve rotadan yanal uzaklik (duz cizgi).
+     * Segmentler yerel duzlemde karsilastirilir; gercek mesafe (haversine) yalnizca en yakin nokta icin hesaplanir.
+     */
     public Projection project(double lat, double lon) {
-        double bestD = Double.MAX_VALUE, bestKm = 0;
+        double bestD2 = Double.MAX_VALUE, bestKm = 0, bestLat = lat, bestLon = lon;
         for (int i = 1; i < vertices.size(); i++) {
             Point a = vertices.get(i - 1), b = vertices.get(i);
-            // Yerel duzlem (equirectangular) yaklasimi
-            double cosLat = Math.cos(Math.toRadians((a.lat + b.lat) / 2));
-            double ax = a.lon * cosLat, ay = a.lat, bx = b.lon * cosLat, by = b.lat;
-            double px = lon * cosLat, py = lat;
+            double c = segCos[i - 1];
+            double ax = a.lon * c, ay = a.lat, bx = b.lon * c, by = b.lat;
+            double px = lon * c, py = lat;
             double dx = bx - ax, dy = by - ay;
             double len2 = dx * dx + dy * dy;
             double t = len2 == 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / len2;
-            t = Math.max(0, Math.min(1, t));
-            double qLat = ay + t * dy, qLon = (ax + t * dx) / cosLat;
-            double d = Geo.distKm(lat, lon, qLat, qLon);
-            if (d < bestD) {
-                bestD = d;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            double qx = ax + t * dx, qy = ay + t * dy;
+            double d2 = (px - qx) * (px - qx) + (py - qy) * (py - qy);
+            if (d2 < bestD2) {
+                bestD2 = d2;
                 bestKm = vertexKm[i - 1] + t * (vertexKm[i] - vertexKm[i - 1]);
+                bestLat = qy;
+                bestLon = qx / c;
             }
         }
-        return new Projection(bestKm, bestD);
+        return new Projection(bestKm, Geo.distKm(lat, lon, bestLat, bestLon));
     }
 
     /** Verilen km'deki rakim (m). */

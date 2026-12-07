@@ -95,6 +95,8 @@ public final class Site {
         }
         double padLa = f.maxLateralKm / 110.0 + 0.01;
         double padLo = f.maxLateralKm / (110.0 * Math.cos(Math.toRadians((minLa + maxLa) / 2))) + 0.01;
+        // 1b) koridor izgarasi: rotanin gectigi 0.1 derecelik hucreler + yanal pay kadar komsular
+        java.util.Set<Long> cells = corridorCells(route, f.maxLateralKm);
         // 2) filtre + izdusum
         List<Station> pool = new ArrayList<>();
         final java.util.Map<Station, Route.Projection> proj = new java.util.HashMap<>();
@@ -102,6 +104,7 @@ public final class Site {
             if (!s.isCcs() || s.kw < f.minKw) continue;
             if (!f.operators.isEmpty() && !f.operators.contains(s.operator)) continue;
             if (s.lat < minLa - padLa || s.lat > maxLa + padLa || s.lon < minLo - padLo || s.lon > maxLo + padLo) continue;
+            if (!cells.contains(cellKey(s.lat, s.lon))) continue;
             Route.Projection p = route.project(s.lat, s.lon);
             if (p.lateralKm > f.maxLateralKm) continue;
             proj.put(s, p);
@@ -157,6 +160,40 @@ public final class Site {
             @Override public int compare(Site a, Site b) { return Double.compare(a.routeKm, b.routeKm); }
         });
         return sites;
+    }
+
+    private static final double CELL_DEG = 0.1;
+
+    private static long cellKey(double lat, double lon) {
+        long a = (long) Math.floor(lat / CELL_DEG), b = (long) Math.floor(lon / CELL_DEG);
+        return (a << 32) ^ (b & 0xffffffffL);
+    }
+
+    /** Rota boyunca (segmentler orneklenerek) gecilen hucreler, yanal pay kadar genisletilmis. */
+    static java.util.Set<Long> corridorCells(Route route, double lateralKm) {
+        java.util.Set<Long> core = new java.util.HashSet<>();
+        List<Route.Point> v = route.vertices;
+        for (int i = 0; i < v.size(); i++) {
+            Route.Point a = v.get(i);
+            core.add(cellKey(a.lat, a.lon));
+            if (i == 0) continue;
+            Route.Point p = v.get(i - 1);
+            int steps = (int) Math.ceil(Math.max(Math.abs(a.lat - p.lat), Math.abs(a.lon - p.lon)) / (CELL_DEG / 2));
+            for (int k = 1; k < steps; k++) {
+                double t = (double) k / steps;
+                core.add(cellKey(p.lat + t * (a.lat - p.lat), p.lon + t * (a.lon - p.lon)));
+            }
+        }
+        // en dar boylam hucresi ~8.5 km (Turkiye kuzeyi); guvenli taraf icin +1 hucre
+        int r = (int) Math.ceil(lateralKm / 8.0) + 1;
+        java.util.Set<Long> out = new java.util.HashSet<>();
+        for (long c : core) {
+            long a = c >> 32, b = (int) (c & 0xffffffffL);
+            for (int da = -r; da <= r; da++)
+                for (int db = -r; db <= r; db++)
+                    out.add(((a + da) << 32) ^ ((b + db) & 0xffffffffL));
+        }
+        return out;
     }
 
     /** Seyreltme icin kaba kalite puani: guc, soket, operator cesitliligi; sapma ve otel cezali. */

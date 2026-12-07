@@ -73,14 +73,16 @@ fun AppRoot(state: AppState) {
     LaunchedEffect(Unit) {
         val st = withContext(Dispatchers.IO) { StationRepository.loadCached(context) }
         if (st != null) applyStations(state, st)
-        val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context) }
-        if (cached != null) {
-            state.route = cached.route
-            state.routeSource = RouteSource.CACHE
-            state.routeAvgSpeedKmh = cached.avgSpeedKmh
-            state.routeFetchedAt = cached.fetchedAt
-            state.routeMessage = cached.elevationNote
-            state.networkTried = true
+        // Son yolculuk sabit noktalardan olusuyorsa onun onbellekteki rotasini yukle
+        val o = state.origin
+        val d = state.destination
+        if (!state.originGps && o != null && d != null) {
+            val pts = listOf(o) + state.vias + listOf(d)
+            val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, pts) }
+            if (cached != null) {
+                applyRoute(state, cached, RouteSource.CACHE, RouteRepository.key(pts))
+                state.lastTripPoints = pts
+            }
         }
     }
 

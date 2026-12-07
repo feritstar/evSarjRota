@@ -1,0 +1,90 @@
+package tr.evrota.app
+
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+import tr.evrota.engine.Route
+
+/** Kullanicinin sectigi bir yer. */
+data class Place(val name: String, val detail: String, val lat: Double, val lon: Double) {
+    fun label(): String = if (detail.isBlank()) name else "$name, $detail"
+    fun toPoint(): Route.Point = Route.Point(name, lat, lon, 0.0)
+
+    fun toJson(): JSONObject = JSONObject().put("n", name).put("d", detail).put("la", lat).put("lo", lon)
+
+    companion object {
+        fun fromJson(o: JSONObject) = Place(o.optString("n"), o.optString("d"), o.getDouble("la"), o.getDouble("lo"))
+        fun listToJson(l: List<Place>): String = JSONArray().apply { l.forEach { put(it.toJson()) } }.toString()
+        fun listFromJson(s: String?): List<Place> = try {
+            val a = JSONArray(s ?: "[]")
+            (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
+        } catch (e: Exception) { emptyList() }
+        fun fromJsonOrNull(s: String?): Place? = try { if (s.isNullOrBlank()) null else fromJson(JSONObject(s)) } catch (e: Exception) { null }
+    }
+}
+
+/** Ornek yolculuk: Ankara → (Sivrihisar, Afyon, Burdur) → Avsallar. */
+object DefaultTrip {
+    val origin = Place("Ankara", "Kızılay", 39.9208, 32.8541)
+    val vias = listOf(
+        Place("Sivrihisar", "Eskişehir", 39.4449, 31.5686),
+        Place("Afyonkarahisar", "Merkez", 38.7600, 30.5400),
+        Place("Burdur", "Merkez", 37.7200, 30.2900)
+    )
+    val destination = Place("Avsallar", "Alanya, Antalya", 36.6200, 31.7650)
+    val points: List<Place> get() = listOf(origin) + vias + listOf(destination)
+}
+
+/**
+ * Yer arama: Photon (komoot, OpenStreetMap verisi). Yazarken arama icin tasarlanmis; adil kullanim icin
+ * arama yalnizca kullanici yazmayi biraktiginda ve en az 3 harfle yapilir. Sonuclar Turkiye ile sinirlanir.
+ */
+object Geocoder {
+    private const val URL_BASE = "https://photon.komoot.io/api/"
+    private const val USER_AGENT = "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)"
+
+    fun search(query: String, biasLat: Double? = null, biasLon: Double? = null): List<Place> {
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        var url = "$URL_BASE?q=$q&limit=8&bbox=25.5,35.5,45.0,42.5"
+        if (biasLat != null && biasLon != null) url += String.format(Locale.US, "&lat=%.4f&lon=%.4f", biasLat, biasLon)
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 10000
+        c.readTimeout = 15000
+        c.setRequestProperty("User-Agent", USER_AGENT)
+        try {
+            if (c.responseCode != 200) throw IllegalStateException("Arama servisi HTTP ${c.responseCode}")
+            val text = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return parse(text)
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    fun parse(text: String): List<Place> {
+        val feats = JSONObject(text).optJSONArray("features") ?: return emptyList()
+        val out = mutableListOf<Place>()
+        for (i in 0 until feats.length()) {
+            val f = feats.getJSONObject(i)
+            val p = f.optJSONObject("properties") ?: continue
+            val cc = p.optString("countrycode")
+            if (cc.isNotEmpty() && !cc.equals("TR", ignoreCase = true)) continue
+            val coords = f.optJSONObject("geometry")?.optJSONArray("coordinates") ?: continue
+            val lon = coords.optDouble(0, Double.NaN)
+            val lat = coords.optDouble(1, Double.NaN)
+            if (lat.isNaN() || lon.isNaN()) continue
+            val street = listOf(p.optString("street"), p.optString("housenumber")).filter { it.isNotBlank() }.joinToString(" ")
+            val name = p.optString("name").ifBlank { street }.ifBlank { p.optString("city") }
+            if (name.isBlank()) continue
+            val detail = listOf(
+                if (p.optString("name").isNotBlank()) street else "",
+                p.optString("district"), p.optString("city"), p.optString("county"), p.optString("state")
+            ).filter { it.isNotBlank() && it != name }.distinct().take(3).joinToString(", ")
+            val place = Place(name, detail, lat, lon)
+            if (out.none { it.label() == place.label() }) out.add(place)
+        }
+        return out
+    }
+}

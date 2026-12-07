@@ -14,7 +14,7 @@ import tr.evrota.engine.Station
  */
 object StationRepository {
     private const val BASE = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/epdk/"
-    private const val USER_AGENT = "EVRota/0.4 (hobi projesi; github.com/feritstar/evSarjRota)"
+    private const val USER_AGENT = "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)"
     /** Onbellek bundan eskiyse yenilemeyi dene (ms). */
     const val REFRESH_AFTER_MS = 20L * 60 * 60 * 1000
 

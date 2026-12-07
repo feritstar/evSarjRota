@@ -34,7 +34,8 @@ fun DataScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         InfoCard("Rota") {
-            Text(state.routeSource.label, style = MaterialTheme.typography.bodyMedium)
+            Text(state.route.name, style = MaterialTheme.typography.bodyMedium)
+            Text(state.routeSource.label, style = MaterialTheme.typography.bodySmall)
             Text("${num(state.route.totalKm())} km · ${state.route.vertices.size} nokta", style = MaterialTheme.typography.bodySmall)
             state.routeAvgSpeedKmh?.let {
                 Text("Rota motorunun ortalama hızı: ${num(it)} km/h (süre hesabında kullanılır)", style = MaterialTheme.typography.bodySmall)
@@ -78,13 +79,14 @@ fun DataScreen(state: AppState) {
                 "Gömülü koridor verisi: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
                 "Yol geometrisi: OSRM (FOSSGIS sunucusu, OpenStreetMap verisi)" to "https://routing.openstreetmap.de/about.html",
                 "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
+                "Yer arama: Photon (komoot), OpenStreetMap verisi" to "https://photon.komoot.io",
                 "Araç verileri: EV Database" to "https://ev-database.org"
             ).forEach { (text, url) ->
                 Text("• $text", style = MaterialTheme.typography.bodySmall)
                 androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
             }
         }
-        Text("EV Rota 0.4 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+        Text("EV Rota 0.5 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
     }
 }
 

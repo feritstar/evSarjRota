@@ -122,7 +122,9 @@ public final class Planner {
                     double stopCost = 0;
                     if (i > 0) {
                         Site si = sites.get(i - 1);
-                        stopCost = cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin + si.preferencePenaltyMin();
+                        stopCost = Math.max(cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin, p.minStopMin)
+                                + si.preferencePenaltyMin()
+                                - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
                     for (int j = i + 1; j <= n + 1; j++) {
                         boolean dest = j == n + 1;
@@ -177,7 +179,7 @@ public final class Planner {
             int arriveInt = chain.get(idx + 1)[1];
             Site s = sites.get(to - 1);
             double chMin = cum[to - 1][depart] - cum[to - 1][arriveInt];
-            charge += chMin + p.stopOverheadMin;
+            charge += Math.max(chMin + p.stopOverheadMin, p.minStopMin);
             int k = backupNode(to);
             double backupArrive = prevDepart - e[prevNode][k];
             Site backup = k <= n ? sites.get(k - 1) : null;

@@ -189,6 +189,23 @@ public class EngineTest {
         assertTrue(r.totalKm() - prev <= 180 + 1e-6);
     }
 
+    @Test public void breakTimeIsFilledWithCharging() {
+        Route r = DataLoader.defaultRoute();
+        List<Site> s = Site.build(r, DataLoader.defaultStations(), new Site.Filter());
+        PlanParams p = new PlanParams();
+        p.season = EnergyModel.Season.SUMMER;
+        PlanResult res = new Planner(r, s, find("hyundai-ioniq5-84-rwd")).planWithFallback(p);
+        assertReservesHeld(res, res.paramsUsed);
+        double prev = 0;
+        for (PlanResult.Stop st : res.stops) {
+            // 2 saat kurali: 90 km/h ile en fazla 180 km (sapma payi haric)
+            assertTrue(st.routeKm - prev <= 182);
+            prev = st.routeKm;
+            // mola zaten 15 dk: anlamsiz 2-3 dk'lik sarj yerine en az ~5 dk sarj (ust sinira takilmadikca)
+            assertTrue(st.chargeMin >= 5 || st.departSocPct >= p.maxChargePct - 1e-9);
+        }
+    }
+
     @Test public void prefersMultiSocketSiteWhenEquivalent() {
         Route r = flatRoute(400);
         PlanParams p = mild();

@@ -11,7 +11,7 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
   - Her istasyona varışta en az **%12**, varış noktasında en az **%15** şarj kalır.
   - Tüketime **%10 güven payı** eklenir.
   - **Yedek istasyon şartı:** Seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur. Yalnızca otellerden oluşan istasyonlar yedek sayılmaz.
-  - **Mola sınırı:** Varsayılan olarak en fazla 120 dakika kesintisiz sürüş.
+  - **Mola sınırı:** Varsayılan olarak en fazla 120 dakika kesintisiz sürüş. Her durak en az 15 dakika sayılır ve bu süre şarjla doldurulur.
 - Plan bulunamazsa uydurmaz; nedenini ve hangi aralığın sorun olduğunu söyler.
 - Birden fazla DC soketi, farklı operatörleri olan ve dinlenme tesisinde bulunan lokasyonlar tercih edilir. Tek soketli ve otel istasyonları cezalandırılır.
 - Her durakta o noktadaki tüm istasyonlar operatör, kW ve soket bilgisiyle listelenir.

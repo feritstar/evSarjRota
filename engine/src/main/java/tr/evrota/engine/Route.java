@@ -45,6 +45,8 @@ public final class Route {
     public final double[] vertexKm;
     /** Her bolumun ilk kose noktasinin vertices icindeki indeksi. */
     private final int[] sectionStartIdx;
+    /** Basindan itibaren kumulatif tirmanis ve inis (m), kose noktalarinda. */
+    private final double[] cumUp, cumDown;
 
     public Route(String id, String name, List<Section> sections) {
         this.id = id;
@@ -70,6 +72,33 @@ public final class Route {
         this.vertices = Collections.unmodifiableList(v);
         this.vertexKm = new double[km.size()];
         for (int i = 0; i < km.size(); i++) vertexKm[i] = km.get(i);
+        this.cumUp = new double[v.size()];
+        this.cumDown = new double[v.size()];
+        for (int i = 1; i < v.size(); i++) {
+            double dh = v.get(i).elevM - v.get(i - 1).elevM;
+            cumUp[i] = cumUp[i - 1] + Math.max(0, dh);
+            cumDown[i] = cumDown[i - 1] + Math.max(0, -dh);
+        }
+    }
+
+    /** km'nin bulundugu segmentin baslangic koşe indeksi (ikili arama). */
+    private int segmentIndex(double km) {
+        int lo = 0, hi = vertexKm.length - 1;
+        if (km <= vertexKm[0]) return 0;
+        if (km >= vertexKm[hi]) return Math.max(0, hi - 1);
+        while (hi - lo > 1) {
+            int mid = (lo + hi) >>> 1;
+            if (vertexKm[mid] <= km) lo = mid; else hi = mid;
+        }
+        return lo;
+    }
+
+    private double cumAt(double[] c, double km) {
+        int i = segmentIndex(km);
+        if (i >= vertexKm.length - 1) return c[c.length - 1];
+        double seg = vertexKm[i + 1] - vertexKm[i];
+        double t = seg <= 0 ? 0 : Math.max(0, Math.min(1, (km - vertexKm[i]) / seg));
+        return c[i] + t * (c[i + 1] - c[i]);
     }
 
     public double totalKm() { return vertexKm[vertexKm.length - 1]; }
@@ -161,16 +190,9 @@ public final class Route {
      */
     public double elevationEnergyKwh(double a, double b, double massKg) {
         if (b <= a) return 0;
-        List<Double> cuts = new ArrayList<>();
-        cuts.add(a);
-        for (double k : vertexKm) if (k > a && k < b) cuts.add(k);
-        cuts.add(b);
-        double e = 0;
-        for (int i = 1; i < cuts.size(); i++) {
-            double dh = elevAt(cuts.get(i)) - elevAt(cuts.get(i - 1));
-            double j = massKg * 9.81 * dh;
-            e += dh > 0 ? j / 0.90 : j * 0.60;
-        }
-        return e / 3.6e6;
+        double up = cumAt(cumUp, b) - cumAt(cumUp, a);
+        double down = cumAt(cumDown, b) - cumAt(cumDown, a);
+        double j = massKg * 9.81 * (up / 0.90 - down * 0.60);
+        return j / 3.6e6;
     }
 }

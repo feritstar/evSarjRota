@@ -3,6 +3,10 @@ name: APK derle
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - "data/**"
+      - "tools/**"
+      - "**.md"
   workflow_dispatch:
 
 permissions:

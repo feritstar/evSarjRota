@@ -112,6 +112,10 @@ public final class Planner {
         for (double[] row : best) Arrays.fill(row, inf);
         best[0][start] = 0;
 
+        // Erisim siniri: %100 sarjla bile gidilemeyecek mesafe (inis payi %30) ve mola kurali disindaki duraklar denenmez
+        double maxReachKm = vehicle.usableKwh * 1000.0 / (whKm * (1 + p.consumptionBufferPct / 100.0)) * 1.3;
+        if (p.maxDriveMin > 0) maxReachKm = Math.min(maxReachKm, p.maxDriveMin / 60.0 * p.avgSpeedKmh + 1);
+
         for (int i = 0; i <= n; i++) {
             for (int a = 0; a <= 100; a++) {
                 if (best[i][a] >= inf) continue;
@@ -127,6 +131,7 @@ public final class Planner {
                                 - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
                     for (int j = i + 1; j <= n + 1; j++) {
+                        if (nodeKm(j) - nodeKm(i) > maxReachKm) break;
                         boolean dest = j == n + 1;
                         double arrive = d - e[i][j];
                         double reserve = dest ? p.reserveAtDestinationPct : p.reserveAtStationPct;

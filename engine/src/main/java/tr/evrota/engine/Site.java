@@ -88,10 +88,18 @@ public final class Site {
         return dark ? 25 : 4;
     }
 
+    /** Kullaniciya gosterilen konum turu. Ad tabanli bayrak akaryakit/tesis ayrimi yapmadigi icin OSM once gelir. */
     public String placeKind() {
-        if (isRestArea()) return "dinlenme tesisi";
-        if (isFuelStation()) return "akaryakıt istasyonu";
-        if (isTownCenter()) return "şehir merkezi";
+        boolean services = false, fuel = false;
+        for (Station s : stations) {
+            String n = s.name.toLowerCase(java.util.Locale.ROOT);
+            if (s.nearServices || n.contains("dinlenme") || n.contains("mola") || n.contains("tesis")) services = true;
+            if (s.nearFuel || s.restArea) fuel = true;
+        }
+        if (services) return "dinlenme tesisi";
+        if (fuel) return "akaryakıt istasyonu";
+        if (isTownCenter()) return onlyHotels() ? "şehir merkezi, otel" : "şehir merkezi";
+        if (onlyHotels()) return "otel";
         return poiChecked() ? "tenha konum" : "";
     }
 

@@ -1,8 +1,17 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.8.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.9.
 
-**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 18 markadan 56 araç versiyonu, EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.9'da yenilenenler
+
+- **Araç seçimi:** Model yılı → marka → model → batarya. Türkiye'de satılan modellerin tüm batarya versiyonları (185 versiyon; örn. IONIQ 5: 58 / 72,6 / 77,4 / 63 / 84 kWh). Profilde toplam ve kullanılabilir kapasite ile resmi WLTP menzil (yalnızca karşılaştırma için) gösterilir. Ölçüm olmayan versiyonlarda otoyol tüketimi WLTP'den tahmin edilir ve "tahmini" diye işaretlenir.
+- **Ücretli yol:** Rota ücretli otoyol/köprü kullanıyorsa kaç km olduğu yazılır; "Ücretli yolları kullanma" seçeneğiyle ücretsiz alternatif rota planlanır. Yönlendirme FOSSGIS Valhalla sunucusuna taşındı (OSRM demo sunucusu ücretli yol bilgisi vermiyor; yedek olarak duruyor).
+- **Kalkış saati ve hava tahmini:** Kalkış tarih/saati seçilir; yol boyunca geçiş saatlerindeki sıcaklık (Open-Meteo) tüketime yansır.
+- **Karanlıkta dağ yolu:** Dağlık kesimler rakımdan bulunur; her kesime varış saati hesaplanır, güneş batmışsa uyarılır. Alternatifler arasından karanlıkta en az dağ yolu olan seçilir (en fazla %30 daha uzun sürmek şartıyla) ve dağları gündüz geçmek için en yakın kalkış saati önerilir.
+- **Durak yeri tercihi:** Dinlenme tesisi, akaryakıt istasyonu ve il/ilçe merkezleri (OpenStreetMap, haftalık güncellenir) öncelikli; karanlıkta bu öncelik güçlenir. Her durakta tahmini varış saati ve yer türü gösterilir.
+- **Batarya sağlığı** ayarı: kullanılabilir kapasite bu oranda azaltılır.
 
 ## 0.8'de yenilenenler
 

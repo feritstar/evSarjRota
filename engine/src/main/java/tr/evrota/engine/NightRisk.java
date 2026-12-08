@@ -81,15 +81,23 @@ public final class NightRisk {
         return new Report(out, darkKm);
     }
 
+    /** Kullanici kurali: aksam 17:00'den sonra ya da sabah 06:00'dan once yola cikilmaz. */
+    public static final int EARLIEST_HOUR = 6, LATEST_HOUR = 17;
+
     /**
-     * Daglik kesimlerin tamamini gunduz gecen en yakin kalkis saati (30 dk adim, -12/+24 saat arasinda,
-     * simdiden once olmayan). Bulunamazsa -1.
+     * Daglik kesimlerin tamamini gunduz gecen, yerel saatle 06:00-17:00 arasindaki en yakin kalkis
+     * (30 dk adim, -12/+48 saat, simdiden once olmayan). Bulunamazsa -1: yolculuk gunduze sigmiyor.
      */
-    public static long suggestDeparture(Route route, List<Terrain.Segment> mountains, Timeline tl, long departMs, long nowMs) {
+    public static long suggestDeparture(Route route, List<Terrain.Segment> mountains, Timeline tl, long departMs, long nowMs,
+                                        java.util.TimeZone zone) {
         long best = -1, bestGap = Long.MAX_VALUE;
-        for (int step = -24; step <= 48; step++) {
+        java.util.Calendar c = java.util.Calendar.getInstance(zone);
+        for (int step = -24; step <= 96; step++) {
             long d = departMs + step * 30L * 60000;
             if (d < nowMs - 60000) continue;
+            c.setTimeInMillis(d);
+            int minOfDay = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);
+            if (minOfDay < EARLIEST_HOUR * 60 || minOfDay > LATEST_HOUR * 60) continue;
             if (analyze(route, mountains, tl, d).hasDark()) continue;
             long gap = Math.abs(d - departMs);
             if (gap < bestGap) { bestGap = gap; best = d; }

@@ -16,6 +16,7 @@ import tr.evrota.engine.Route
 /** OpenStreetMap haritasi: rota cizgisi ve sarj duraklari. */
 @Composable
 fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
+    val dark = LocalDark.current
     AndroidView(
         // Harita gorunumu kendi alaninin disina cizebiliyor (sekme cubugunu orter); kirpiyoruz.
         modifier = modifier.clipToBounds(),
@@ -26,6 +27,8 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
                 setMultiTouchControls(true)
                 controller.setZoom(7.0)
                 controller.setCenter(GeoPoint(38.3, 31.2))
+                // Koyu temada harita karolari: renkler ters cevrilip ton 180 derece dondurulur (su mavi, park yesil kalir)
+                if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
             }
         },
         update = { map ->
@@ -67,4 +70,21 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
             map.invalidate()
         }
     )
+}
+
+private fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
+    val invert = android.graphics.ColorMatrix(floatArrayOf(
+        -1f, 0f, 0f, 0f, 255f,
+        0f, -1f, 0f, 0f, 255f,
+        0f, 0f, -1f, 0f, 255f,
+        0f, 0f, 0f, 1f, 0f,
+    ))
+    val hue180 = android.graphics.ColorMatrix(floatArrayOf(
+        -0.574f, 1.43f, 0.144f, 0f, 0f,
+        0.426f, 0.43f, 0.144f, 0f, 0f,
+        0.426f, 1.43f, -0.856f, 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    ))
+    invert.postConcat(hue180)
+    return android.graphics.ColorMatrixColorFilter(invert)
 }

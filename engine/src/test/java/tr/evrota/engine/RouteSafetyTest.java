@@ -49,9 +49,14 @@ public class RouteSafetyTest {
         long evening = utc(2026, 12, 8, 15, 0); // 18:00 TSI
         NightRisk.Report rep = NightRisk.analyze(r, m, tl, evening);
         assertTrue(rep.hasDark());
-        long sug = NightRisk.suggestDeparture(r, m, tl, evening, evening);
+        TimeZone ist = TimeZone.getTimeZone("Europe/Istanbul");
+        long sug = NightRisk.suggestDeparture(r, m, tl, evening, evening, ist);
         assertTrue("gunduz kalkis onerisi olmali", sug > evening);
         assertFalse(NightRisk.analyze(r, m, tl, sug).hasDark());
+        java.util.Calendar c = java.util.Calendar.getInstance(ist);
+        c.setTimeInMillis(sug);
+        int h = c.get(java.util.Calendar.HOUR_OF_DAY);
+        assertTrue("oneri 06:00-17:00 arasinda olmali: " + h, h >= 6 && h <= 17);
     }
 
     @Test public void osrmTollKmFromStepClasses() {

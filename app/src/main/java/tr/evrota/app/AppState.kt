@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
@@ -35,6 +36,7 @@ object AppData {
 }
 
 enum class Screen(val title: String, val icon: ImageVector) {
+    HOME("Yolculuklarım", Icons.Filled.Home),
     PLAN("Rota planla", Icons.Filled.Place),
     RESULT("Son plan", Icons.Filled.List),
     ONROAD("Yolda güncelle", Icons.Filled.Refresh),
@@ -107,6 +109,56 @@ class AppState(context: Context) {
         recentJson = Place.listToJson(l)
     }
 
+    // ---- kalici: gecmis yolculuklar ----
+    private var historyJson: String by stringPref("tripHistory", "[]")
+    val history: List<TripRecord> get() = TripRecord.sorted(TripRecord.listFromJson(historyJson))
+
+    fun recordTrip(r: TripRecord) {
+        val old = TripRecord.listFromJson(historyJson)
+        val same = old.firstOrNull { it.key == r.key && it.gpsStart == r.gpsStart }
+        val rec = r.copy(pinned = same?.pinned ?: false)
+        val rest = old.filter { it !== same }
+        // Sinir asilirsa sabitlenmemis en eski kayit dusulur
+        var l = listOf(rec) + rest
+        while (l.size > TripRecord.MAX) {
+            val drop = l.filter { !it.pinned }.minByOrNull { it.plannedAt } ?: break
+            l = l - drop
+        }
+        historyJson = TripRecord.listToJson(l)
+    }
+
+    fun deleteTrip(r: TripRecord) {
+        historyJson = TripRecord.listToJson(TripRecord.listFromJson(historyJson).filterNot { it.key == r.key && it.gpsStart == r.gpsStart })
+    }
+
+    fun togglePin(r: TripRecord) {
+        historyJson = TripRecord.listToJson(TripRecord.listFromJson(historyJson).map {
+            if (it.key == r.key && it.gpsStart == r.gpsStart) it.copy(pinned = !it.pinned) else it
+        })
+    }
+
+    /** Kaydi yolculuk alanlarina yukler. */
+    fun loadTrip(r: TripRecord) {
+        originGps = r.gpsStart
+        if (!r.gpsStart) origin = r.points.first()
+        vias = r.points.subList(1, r.points.size - 1)
+        destination = r.points.last()
+        if (AppData.vehicles.any { it.id == r.vehicleId }) vehicleId = r.vehicleId
+        departureMs = r.departureMs?.takeIf { it > System.currentTimeMillis() }
+        season = autoSeason
+        result = null
+    }
+
+    // ---- kalici: gorunum ----
+    /** 0 = sistem, 1 = acik, 2 = koyu */
+    var themeMode: Int by intPref("themeMode", 0)
+    /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
+    fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, bufferPct,
+        requireBackup, batteryHealth, avoidTolls).joinToString("|")
+
+    /** Ayarlar sayfasinda degisiklik yapildi; sayfadan cikarken bilgi seridi gosterilir. */
+    var settingsDirty = false
+
     fun useDefaultTrip() {
         originGps = false
         origin = DefaultTrip.origin
@@ -135,9 +187,15 @@ class AppState(context: Context) {
     var batteryHealth: Float by floatPref("batteryHealth", 100f)
 
     // ---- oturum ----
-    var screen by mutableStateOf(Screen.PLAN)
+    var screen by mutableStateOf(Screen.HOME)
     var startSoc by mutableFloatStateOf(90f)
-    val autoSeason: EnergyModel.Season = EnergyModel.Season.now()
+    /** Kalkis tarihine gore mevsim (kalkis secilmediyse bugun). Hava tahmini yoksa bu kullanilir. */
+    val autoSeason: EnergyModel.Season
+        get() = departureMs?.let {
+            EnergyModel.Season.ofMonth(java.util.Calendar.getInstance().apply { timeInMillis = it }.get(java.util.Calendar.MONTH) + 1)
+        } ?: EnergyModel.Season.now()
+    /** Kalkis zamani (epoch ms); null = simdi. */
+    var departureMs: Long? by mutableStateOf(null)
     var season by mutableStateOf(autoSeason)
 
     /** Planlamada kullanilan istasyonlar: EPDK (Turkiye geneli) ya da gomulu koridor verisi. */
@@ -173,8 +231,6 @@ class AppState(context: Context) {
     var busy by mutableStateOf(false)
     var busyText by mutableStateOf("")
 
-    /** Kalkis zamani (epoch ms); null = simdi. */
-    var departureMs: Long? by mutableStateOf(null)
     /** OSM cevre dizini (dinlenme tesisi, akaryakit, sehir merkezi). */
     var poi: tr.evrota.engine.PoiIndex? = null
     /** Bu yolculugun aday rotalari (ucretli serbest / ucretsiz) ve secim ozeti. */

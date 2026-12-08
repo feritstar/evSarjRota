@@ -71,7 +71,7 @@ fun PlanScreen(state: AppState) {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     TextButton(onClick = { pickDeparture(context, state) }) { Text("Değiştir") }
-                    if (state.departureMs != null) TextButton(onClick = { state.departureMs = null; state.result = null }) { Text("Şimdi") }
+                    if (state.departureMs != null) TextButton(onClick = { state.departureMs = null; state.season = state.autoSeason; state.result = null }) { Text("Şimdi") }
                 }
             }
         }
@@ -134,7 +134,7 @@ fun PlanScreen(state: AppState) {
         }
 
         state.planError?.let {
-            Text(it, color = androidx.compose.ui.graphics.Color(0xFFC62828), fontWeight = FontWeight.Bold)
+            Text(it, color = Tone.danger, fontWeight = FontWeight.Bold)
         }
         Button(
             onClick = { scope.launch { runPlan(state, context) } },
@@ -165,6 +165,7 @@ private fun pickDeparture(context: android.content.Context, state: AppState) {
         android.app.TimePickerDialog(context, { _, h, min ->
             val c = java.util.Calendar.getInstance().apply { set(y, m, d, h, min, 0); set(java.util.Calendar.MILLISECOND, 0) }
             state.departureMs = c.timeInMillis
+            state.season = state.autoSeason
             state.result = null
         }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
     }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {

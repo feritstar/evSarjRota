@@ -123,7 +123,7 @@ fun OnRoadScreen(state: AppState) {
                 }
                 StopPicker(state)
                 state.onroadText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                locError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC62828)) }
+                locError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
             }
         }
 
@@ -137,7 +137,7 @@ fun OnRoadScreen(state: AppState) {
                     Text(
                         String.format(TR, "Plana göre burada ~%s olmalıydın (fark %+.0f puan).", pct(predicted), diff),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (diff < -5) Color(0xFFC62828) else Color.Unspecified
+                        color = if (diff < -5) Tone.danger else Color.Unspecified
                     )
                 }
                 cal?.let { Text(it.message, style = MaterialTheme.typography.bodySmall) }
@@ -149,7 +149,7 @@ fun OnRoadScreen(state: AppState) {
 
         // 3) Calismayan istasyonlar
         if (state.excludedIds.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1))) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Tone.warnBg)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Kullanılmayacak istasyonlar", fontWeight = FontWeight.Bold)
                     state.excludedIds.toList().forEach { id ->

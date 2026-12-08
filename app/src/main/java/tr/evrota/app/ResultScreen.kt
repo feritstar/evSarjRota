@@ -1,5 +1,9 @@
 package tr.evrota.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +100,7 @@ private fun SummaryCard(state: AppState, r: PlanResult) {
     val ok = r.feasible
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (ok) Color(0xFFE8F5E9) else Color(0xFFFFEBEE))
+        colors = CardDefaults.cardColors(containerColor = if (ok) Tone.okBg else Tone.dangerBg)
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(state.planRoute.name, style = MaterialTheme.typography.labelMedium)
@@ -141,7 +145,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                     "Tahmini varış " + clock(at) + (if (dark) " · karanlık" else " · gündüz") +
                         (s.site.placeKind().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (dark && !s.site.isBusyPlace() && s.site.poiChecked()) Color(0xFFC62828) else Color.Unspecified
+                    color = if (dark && !s.site.isBusyPlace() && s.site.poiChecked()) Tone.danger else Color.Unspecified
                 )
             }
             Text(
@@ -154,6 +158,17 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                     pct(s.arriveSocPct), pct(s.departSocPct), s.chargeMin, s.site.maxKw()),
                 style = MaterialTheme.typography.bodyMedium
             )
+            if (s.departSocPct > 80.5) {
+                // %80 ustu DC sarj yavaslar; kullaniciya ve sirada bekleyenlere maliyetini goster
+                val curve = tr.evrota.engine.EnergyModel.ChargeCurve(state.planVehicle)
+                val from = maxOf(80.0, s.arriveSocPct)
+                val extra = curve.minutes(from, s.departSocPct, s.site.maxKw())
+                Text(
+                    String.format(TR, "Bu durakta %%80 üstü şarj: %s → %s yaklaşık %.0f dk sürer (yavaş bölge). Sırada bekleyen varsa ayarlardan şarj üst sınırını %%80 yapmayı düşün.",
+                        pct(from), pct(s.departSocPct), extra),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             val tags = mutableListOf<String>()
             tags.add("${s.site.dcSockets()} DC soket")
             tags.add("${s.site.operators().size} operatör")
@@ -179,7 +194,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 "$backupText — bu durak çalışmazsa oraya ${pct(s.backupArriveSocPct)} ile varılır" +
                     if (critical) " · KRİTİK" else "",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (critical) Color(0xFFC62828) else Color.Unspecified
+                color = if (critical) Tone.danger else Color.Unspecified
             )
         }
     }
@@ -206,7 +221,7 @@ private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
 private fun WarningsCard(warnings: List<String>) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1))
+        colors = CardDefaults.cardColors(containerColor = Tone.warnBg)
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Uyarılar", fontWeight = FontWeight.Bold)
@@ -225,7 +240,7 @@ private fun TripInfoCard(state: AppState, info: TripInfo) {
     val danger = night != null && night.hasDark()
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (danger) Color(0xFFFFEBEE) else Color(0xFFE3F2FD))
+        colors = CardDefaults.cardColors(containerColor = if (danger) Tone.dangerBg else Tone.infoBg)
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Yolculuk bilgisi · kalkış ${dayClock(info.departureMs)}", fontWeight = FontWeight.Bold)
@@ -234,14 +249,22 @@ private fun TripInfoCard(state: AppState, info: TripInfo) {
             if (info.mountains.isEmpty()) {
                 Text("Dağlık kesim: rakım verisinde belirgin dağ geçidi görünmüyor.", style = MaterialTheme.typography.bodySmall)
             } else if (night != null) {
+                val compared = if (info.candidateCount > 1) "${info.candidateCount} alternatif rota karşılaştırıldı" else "Tek rota bulundu"
                 Text(
-                    if (danger) String.format(TR, "Karanlıkta dağ yolu: %.0f km. Bu rotadaki her alternatif dağdan geçiyorsa uygulama en az karanlık olanı seçer.", night.darkKm)
-                    else "Dağlık kesimlerin tamamı gündüz geçiliyor.",
+                    if (danger) {
+                        val all = info.candidateCount > 1 && info.darkCandidateCount == info.candidateCount
+                        String.format(TR, "Karanlıkta dağ yolu: %.0f km. ", night.darkKm) + compared +
+                            (if (all) "; hepsi karanlıkta dağdan geçiyor, en az karanlık olan seçildi." else ".")
+                    } else "Dağlık kesimlerin tamamı gündüz geçiliyor. $compared.",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal,
-                    color = if (danger) Color(0xFFC62828) else Color.Unspecified
+                    color = if (danger) Tone.danger else Color.Unspecified
                 )
-                night.segments.forEach { g ->
+                var open by remember { mutableStateOf(false) }
+                TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (open) "Dağlık kesimleri gizle" else "${night.segments.size} dağlık kesimi göster")
+                }
+                if (open) night.segments.forEach { g ->
                     Text(
                         String.format(TR, "• km %.0f–%.0f, en yüksek %.0f m: %s–%s %s",
                             g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs), clock(g.etaEndMs),
@@ -251,12 +274,13 @@ private fun TripInfoCard(state: AppState, info: TripInfo) {
                 }
                 info.suggestedDepartureMs?.let {
                     Text(
-                        "Dağlık kesimleri gündüz geçmek için en yakın kalkış: ${dayClock(it)}. Kalkışı değiştirip yeniden planlayabilirsin.",
+                        "Dağlık kesimleri gündüz geçmek için en yakın uygun kalkış (06:00–17:00 arası): ${dayClock(it)}. Kalkışı değiştirip yeniden planlayabilirsin.",
                         style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
                     )
                 }
                 if (danger && info.suggestedDepartureMs == null)
-                    Text("Bu yolculuk tek günde tamamen gündüz bitmiyor; geceyi bir şehirde geçirmeyi düşün.", style = MaterialTheme.typography.bodySmall)
+                    Text("06:00–17:00 arasında hiçbir kalkışla dağlık kesimlerin tamamı gündüz geçilemiyor; yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün.",
+                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
             }
             Text("Duraklar dinlenme tesisi, akaryakıt istasyonu ve şehir merkezlerine öncelik verir; karanlıkta bu öncelik güçlenir.",
                 style = MaterialTheme.typography.bodySmall)

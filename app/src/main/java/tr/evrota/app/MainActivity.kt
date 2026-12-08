@@ -21,10 +21,12 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
         val state = AppState(applicationContext)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme()) {
+            Rota2GoTheme(state.themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     AppRoot(state)
                 }
@@ -113,12 +115,29 @@ fun AppRoot(state: AppState) {
         return
     }
 
-    BackHandler(enabled = drawerState.isOpen || state.screen != Screen.PLAN) {
+    BackHandler(enabled = drawerState.isOpen || state.screen != Screen.HOME) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
-            else -> state.screen = Screen.PLAN
+            state.screen == Screen.RESULT -> state.screen = Screen.PLAN
+            else -> state.screen = Screen.HOME
+        }
+    }
+
+    // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
+    val snackbar = remember { SnackbarHostState() }
+    var prevScreen by remember { mutableStateOf(state.screen) }
+    LaunchedEffect(state.screen) {
+        val left = prevScreen
+        prevScreen = state.screen
+        if (left == Screen.SETTINGS && state.screen != Screen.SETTINGS && state.settingsDirty) {
+            state.settingsDirty = false
+            snackbar.showSnackbar(
+                if (state.screen == Screen.PLAN) "Plan ayarları güncellendi. Yeni ayarlarla planlamak için ‘Rotayı planla’ya bas."
+                else "Plan ayarları güncellendi. Yeni ayarlar bir sonraki planda kullanılacak.",
+                duration = SnackbarDuration.Short
+            )
         }
     }
 
@@ -154,6 +173,7 @@ fun AppRoot(state: AppState) {
         }
     ) {
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
                     title = { Text(state.screen.title) },
@@ -167,6 +187,7 @@ fun AppRoot(state: AppState) {
         ) { pad ->
             Box(Modifier.padding(pad).fillMaxSize()) {
                 when (state.screen) {
+                    Screen.HOME -> HomeScreen(state)
                     Screen.PLAN -> PlanScreen(state)
                     Screen.RESULT -> ResultScreen(state)
                     Screen.ONROAD -> OnRoadScreen(state)

@@ -111,6 +111,9 @@ class TripInfo(
     val departureMs: Long,
     val suggestedDepartureMs: Long?,
     val choiceNote: String?,
+    /** Karsilastirilan aday rota sayisi ve bunlardan karanlikta dag yolu olanlar. */
+    val candidateCount: Int = 1,
+    val darkCandidateCount: Int = 0,
 )
 
 private class Evaluated(val loaded: RouteRepository.Loaded?, val route: tr.evrota.engine.Route, val result: PlanResult,
@@ -171,11 +174,18 @@ suspend fun runPlan(state: AppState, context: Context) {
         val chosen = pick.first
         chosen.loaded?.let { applyRoute(state, it, state.routeSource, state.routeKey ?: "") }
         val suggestion = if (chosen.night.hasDark())
-            NightRisk.suggestDeparture(chosen.route, chosen.mountains, chosen.timeline, departMs, System.currentTimeMillis()).takeIf { it > 0 }
+            NightRisk.suggestDeparture(chosen.route, chosen.mountains, chosen.timeline, departMs, System.currentTimeMillis(),
+                java.util.TimeZone.getDefault()).takeIf { it > 0 }
         else null
+        val darkAll = evaluated.filter { it.result.feasible }.count { it.night.hasDark() }
         state.tripInfo = TripInfo(chosen.loaded, alternativeText(state, cands, chosen), chosen.mountains, chosen.night,
-            departMs, suggestion, pick.second)
+            departMs, suggestion, pick.second, evaluated.size, darkAll)
         state.result = chosen.result
+        state.recordTrip(TripRecord(
+            RouteRepository.key(points), state.originGps, points, state.vehicleId, state.vehicle.name,
+            state.departureMs, System.currentTimeMillis(), chosen.result.feasible, chosen.result.stops.size,
+            chosen.result.totalMin, chosen.route.totalKm(), false,
+        ))
         state.planRoute = chosen.route
         state.planOffsetKm = 0.0
         state.resultRouteSource = state.routeSource

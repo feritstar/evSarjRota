@@ -96,7 +96,7 @@ fun TripCard(state: AppState) {
                 )
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            permMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC62828)) }
+            permMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
         }
     }
 
@@ -204,7 +204,7 @@ fun PlaceSearchDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFFC62828)) }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     if (allowGps && query.isBlank()) {
                         item { PlaceItem("Mevcut konum", "GPS ile, planlarken alınır", onGps) }

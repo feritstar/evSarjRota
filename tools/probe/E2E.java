@@ -45,7 +45,7 @@ public class E2E {
                 List<Terrain.Segment> m = Terrain.mountainSegments(r);
                 NightRisk.Timeline tl = NightRisk.timeline(r, res, p.avgSpeedKmh);
                 NightRisk.Report rep = NightRisk.analyze(r, m, tl, depart);
-                long sug = NightRisk.suggestDeparture(r, m, tl, depart, depart - 86400000L);
+                long sug = NightRisk.suggestDeparture(r, m, tl, depart, depart - 86400000L, java.util.TimeZone.getTimeZone("Europe/Istanbul"));
                 System.out.printf("%n== use_tolls=%s rota %d: %.0f km, %.0f dk surus, ucretli %.0f km, plan=%s toplam %s%n",
                         tolls, i, o.distanceKm, o.durationMin, o.tollKm, res.feasible, PlanResult.hm(res.totalMin));
                 for (Terrain.Segment s : m) System.out.printf("   dag km %.0f-%.0f max %.0f m fark %.0f m%n", s.startKm, s.endKm, s.maxElevM, s.reliefM);

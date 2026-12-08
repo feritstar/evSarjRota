@@ -12,15 +12,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun SettingsScreen(state: AppState) {
+    // Ayarlar degistikce aninda kaydedilir; sayfadan cikarken degisiklik varsa AppRoot bilgi seridi gosterir
+    val entry = remember { state.settingsSignature() }
+    DisposableEffect(Unit) {
+        onDispose { if (state.settingsSignature() != entry) state.settingsDirty = true }
+    }
+    Column(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Text("Görünüm", style = MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Sistem", "Açık", "Koyu").forEachIndexed { i, label ->
+                FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
+            }
+        }
+        HorizontalDivider()
         Text(
             "Bu ayarlar telefonda saklanır ve tüm planlarda kullanılır. Değerleri düşürmek planı kısaltır ama mahsur kalma riskini artırır.",
             style = MaterialTheme.typography.bodySmall
@@ -88,5 +108,14 @@ fun SettingsScreen(state: AppState) {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Varsayılanlara dön") }
+        Text("Ayarlar değiştirdiğin anda kaydedilir.", style = MaterialTheme.typography.bodySmall)
+    }
+    // Sabit alt cubuk: plan ekranina gecis
+    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { state.screen = Screen.PLAN },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
+        ) { Text("Rota planla") }
+    }
     }
 }

@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.9.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.10.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.10'da yenilenenler
+
+- **Ana sayfa (Yolculuklarım):** Yeni rota düğmesi ve geçmiş yolculuklar (en fazla 20). Dokununca güncel istasyon verisiyle yeniden planlanır; uzun basınca sabitlenir, sola kaydırınca silinir. Liste boşken soluk "Henüz planlanmış rota yok" yazısı.
+- **Koyu tema:** Sistem / Açık / Koyu seçimi (Planlama ayarları → Görünüm). Koyu temada harita karoları da koyulaştırılır.
+- **Planlama ayarları:** Değişiklikler anında kaydedilir; sayfadan çıkarken "Plan ayarları güncellendi" bilgi şeridi çıkar. Altta sabit "Rota planla" düğmesi.
+- **Kalkış önerisi düzeltmesi:** Öneri yalnızca 06:00–17:00 arasından seçilir; bu aralıkta dağlar gündüz geçilemiyorsa konaklama önerilir.
+- Mevsim, hava tahmini yoksa kalkış tarihine göre seçilir. Dağlık kesim listesi katlanır; kaç alternatif rotanın karşılaştırıldığı yazılır. %80 üstü şarj yapılan duraklarda ek süre gösterilir.
 
 ## 0.9'da yenilenenler
 

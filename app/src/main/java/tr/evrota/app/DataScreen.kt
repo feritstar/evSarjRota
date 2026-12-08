@@ -80,13 +80,16 @@ fun DataScreen(state: AppState) {
                 "Yol geometrisi: OSRM (FOSSGIS sunucusu, OpenStreetMap verisi)" to "https://routing.openstreetmap.de/about.html",
                 "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
                 "Yer arama: Photon (komoot), OpenStreetMap verisi" to "https://photon.komoot.io",
+                "Hava tahmini: Open-Meteo Forecast API (CC BY 4.0)" to "https://open-meteo.com/en/docs",
+                "Dinlenme tesisi, akaryakıt istasyonu, il/ilçe merkezleri: © OpenStreetMap katkıcıları (ODbL), Overpass API ile haftalık" to "https://www.openstreetmap.org/copyright",
+                "Araç değerleri: EV Database ölçümleri ve üretici teknik verileri; ölçüm olmayan versiyonlarda otoyol tüketimi WLTP'den tahmin" to "https://ev-database.org",
                 "Araç verileri: EV Database" to "https://ev-database.org"
             ).forEach { (text, url) ->
                 Text("• $text", style = MaterialTheme.typography.bodySmall)
                 androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
             }
         }
-        Text("Rota2Go 0.8 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+        Text("Rota2Go 0.9 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
     }
 }
 

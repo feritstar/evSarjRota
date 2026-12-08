@@ -79,6 +79,7 @@ fun AppRoot(state: AppState) {
     // Acilista onbellekteki istasyonlari ve son yolculugun gercek yol rotasini yukle
     LaunchedEffect(Unit) {
         val started = System.currentTimeMillis()
+        loadPoi(state, context, allowNetwork = false)
         val st = withContext(Dispatchers.IO) { StationRepository.loadCached(context) }
         if (st != null) applyStations(state, st)
         // Son yolculuk sabit noktalardan olusuyorsa onun onbellekteki rotasini yukle
@@ -88,7 +89,7 @@ fun AppRoot(state: AppState) {
             val pts = listOf(o) + state.vias + listOf(d)
             val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, pts) }
             if (cached != null) {
-                applyRoute(state, cached, RouteSource.CACHE, RouteRepository.key(pts))
+                applyCandidates(state, cached, RouteSource.CACHE, RouteRepository.key(pts))
                 state.lastTripPoints = pts
             }
         }

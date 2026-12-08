@@ -73,6 +73,7 @@ fun ResultScreen(state: AppState) {
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                if (state.planOffsetKm == 0.0) state.tripInfo?.let { info -> item { TripInfoCard(state, info) } }
                 if (r.feasible) {
                     itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state) }
                     item {
@@ -119,7 +120,7 @@ private fun SummaryCard(state: AppState, r: PlanResult) {
             }
             Text(
                 String.format(TR, "%s · %.0f Wh/km · güven payı %s · rota: %s",
-                    r.paramsUsed.season.label, r.whPerKmUsed, pct(r.paramsUsed.consumptionBufferPct), state.resultRouteSource.label),
+                    r.paramsUsed.tempOverrideC?.let { String.format(TR, "%.0f °C (tahmin)", it) } ?: r.paramsUsed.season.label, r.whPerKmUsed, pct(r.paramsUsed.consumptionBufferPct), state.resultRouteSource.label),
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -131,6 +132,18 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("$no. ${s.site.name}", fontWeight = FontWeight.Bold)
+            val info = state.tripInfo
+            if (info != null && state.planOffsetKm == 0.0 && state.result != null) {
+                val tl = tr.evrota.engine.NightRisk.timeline(state.planRoute, state.result, state.result!!.paramsUsed.avgSpeedKmh)
+                val at = info.departureMs + (tl.minutesAt(s.routeKm) * 60000).toLong()
+                val dark = tr.evrota.engine.Sun.isDark(s.site.lat, s.site.lon, at)
+                Text(
+                    "Tahmini varış " + clock(at) + (if (dark) " · karanlık" else " · gündüz") +
+                        (s.site.placeKind().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (dark && !s.site.isBusyPlace() && s.site.poiChecked()) Color(0xFFC62828) else Color.Unspecified
+                )
+            }
             Text(
                 String.format(TR, "km %.0f · önceki noktadan %.0f km, ~%s sürüş",
                     s.routeKm, s.legKm, PlanResult.hm(s.driveMinFromPrev)),
@@ -144,7 +157,6 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
             val tags = mutableListOf<String>()
             tags.add("${s.site.dcSockets()} DC soket")
             tags.add("${s.site.operators().size} operatör")
-            if (s.site.isRestArea()) tags.add("dinlenme tesisi")
             if (s.site.lateralKm > 0) tags.add(String.format(TR, "rotadan %.1f km", s.site.lateralKm))
             Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
 
@@ -199,6 +211,58 @@ private fun WarningsCard(warnings: List<String>) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Uyarılar", fontWeight = FontWeight.Bold)
             warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+private fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", TR).format(java.util.Date(ms))
+private fun dayClock(ms: Long): String = java.text.SimpleDateFormat("d MMM HH:mm", TR).format(java.util.Date(ms))
+
+/** Yolculuk ozeti: ucretli yol, karanlikta daglik kesim, hava tahmini, batarya sagligi. */
+@Composable
+private fun TripInfoCard(state: AppState, info: TripInfo) {
+    val night = info.night
+    val danger = night != null && night.hasDark()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = if (danger) Color(0xFFFFEBEE) else Color(0xFFE3F2FD))
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Yolculuk bilgisi · kalkış ${dayClock(info.departureMs)}", fontWeight = FontWeight.Bold)
+            info.alternativeText?.let { Text("Ücretli yol: $it", style = MaterialTheme.typography.bodySmall) }
+            info.choiceNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
+            if (info.mountains.isEmpty()) {
+                Text("Dağlık kesim: rakım verisinde belirgin dağ geçidi görünmüyor.", style = MaterialTheme.typography.bodySmall)
+            } else if (night != null) {
+                Text(
+                    if (danger) String.format(TR, "Karanlıkta dağ yolu: %.0f km. Bu rotadaki her alternatif dağdan geçiyorsa uygulama en az karanlık olanı seçer.", night.darkKm)
+                    else "Dağlık kesimlerin tamamı gündüz geçiliyor.",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal,
+                    color = if (danger) Color(0xFFC62828) else Color.Unspecified
+                )
+                night.segments.forEach { g ->
+                    Text(
+                        String.format(TR, "• km %.0f–%.0f, en yüksek %.0f m: %s–%s %s",
+                            g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs), clock(g.etaEndMs),
+                            if (g.dark) "(karanlık)" else "(gündüz)"),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                info.suggestedDepartureMs?.let {
+                    Text(
+                        "Dağlık kesimleri gündüz geçmek için en yakın kalkış: ${dayClock(it)}. Kalkışı değiştirip yeniden planlayabilirsin.",
+                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
+                    )
+                }
+                if (danger && info.suggestedDepartureMs == null)
+                    Text("Bu yolculuk tek günde tamamen gündüz bitmiyor; geceyi bir şehirde geçirmeyi düşün.", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Duraklar dinlenme tesisi, akaryakıt istasyonu ve şehir merkezlerine öncelik verir; karanlıkta bu öncelik güçlenir.",
+                style = MaterialTheme.typography.bodySmall)
+            state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (state.batteryHealth < 100f)
+                Text("Batarya sağlığı ${pct(state.batteryHealth.toDouble())} hesaba katıldı.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -6,6 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import tr.evrota.engine.DataLoader
 import tr.evrota.engine.MiniJson
+import tr.evrota.engine.PoiIndex
 import tr.evrota.engine.Station
 
 /**
@@ -14,7 +15,10 @@ import tr.evrota.engine.Station
  */
 object StationRepository {
     private const val BASE = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/epdk/"
-    private const val USER_AGENT = "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)"
+    private const val POI_URL = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/osm/poi_tr.json"
+    private const val USER_AGENT = "Rota2Go/0.9 (hobi projesi; github.com/feritstar/evSarjRota)"
+    /** OSM noktalari yavas degisir: haftalik yenileme yeter. */
+    private const val POI_REFRESH_MS = 7L * 24 * 60 * 60 * 1000
     /** Onbellek bundan eskiyse yenilemeyi dene (ms). */
     const val REFRESH_AFTER_MS = 20L * 60 * 60 * 1000
 
@@ -39,6 +43,29 @@ object StationRepository {
         tmp.writeText(text)
         tmp.renameTo(file(ctx))
         return loaded
+    }
+
+    private fun poiFile(ctx: Context) = File(ctx.filesDir, "osm_poi_tr.json")
+
+    /** Dinlenme tesisi / akaryakit / sehir merkezi dizini. Gerekirse indirir; hic yoksa null. */
+    fun poi(ctx: Context, allowNetwork: Boolean): PoiIndex? {
+        val f = poiFile(ctx)
+        val stale = !f.exists() || System.currentTimeMillis() - f.lastModified() > POI_REFRESH_MS
+        if (allowNetwork && stale) {
+            try {
+                val text = httpGet(POI_URL)
+                val idx = PoiIndex(text)
+                if (idx.count > 1000) {
+                    val tmp = File(ctx.filesDir, "osm_poi_tr.tmp")
+                    tmp.writeText(text)
+                    tmp.renameTo(f)
+                    return idx
+                }
+            } catch (e: Exception) {
+                // ag yok ya da dosya henuz yayinlanmadi: onbellekle devam
+            }
+        }
+        return if (f.exists()) try { PoiIndex(f.readText()) } catch (e: Exception) { null } else null
     }
 
     private fun parse(text: String, time: Long): Loaded {

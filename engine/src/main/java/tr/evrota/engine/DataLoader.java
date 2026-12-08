@@ -39,11 +39,16 @@ public final class DataLoader {
             String brand = MiniJson.str(m, "brand", "");
             String model = MiniJson.str(m, "model", "");
             String variant = MiniJson.str(m, "variant", MiniJson.str(m, "name", ""));
-            out.add(new Vehicle(
+            Vehicle v = new Vehicle(
                     MiniJson.str(m, "id", ""), brand, model, variant,
                     MiniJson.num(m, "usableKwh", 0), MiniJson.num(m, "whKmMild", 0), MiniJson.num(m, "whKmCold", 0),
                     MiniJson.num(m, "dcMaxKw", 0), MiniJson.num(m, "dcAvgKw10to80", 0), MiniJson.num(m, "massKg", 2200),
-                    est, MiniJson.str(m, "source", "")));
+                    est, MiniJson.str(m, "source", ""));
+            v.yearFrom = (int) MiniJson.num(m, "yearFrom", 0);
+            v.yearTo = (int) MiniJson.num(m, "yearTo", 0);
+            v.grossKwh = MiniJson.num(m, "grossKwh", 0);
+            v.wltpKm = MiniJson.num(m, "wltpKm", 0);
+            out.add(v);
         }
         return out;
     }

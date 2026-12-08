@@ -1,0 +1,41 @@
+name: OSM dinlenme tesisi ve sehir merkezleri
+
+# Haftada bir OpenStreetMap'ten dinlenme tesisi, akaryakit istasyonu ve il/ilce merkezlerini ceker.
+# Uygulama gece duraklarinda issiz noktalar yerine bu yerleri tercih eder. Veri ODbL lisanslidir.
+on:
+  schedule:
+    - cron: "41 2 * * 1"   # Pazartesi 05:41 (Turkiye saati)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-poi
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Betik testleri
+        run: python3 tools/osm/test_fetch_poi.py
+      - name: Overpass'tan indir
+        run: python3 tools/osm/fetch_poi.py
+      - name: Degisiklik varsa kaydet
+        run: |
+          if [ -n "$(git status --porcelain data/osm)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/osm
+            git commit -m "OSM POI verisi: $(date -u +%F)"
+            git pull --rebase
+            git push
+          else
+            echo "Değişiklik yok."
+          fi

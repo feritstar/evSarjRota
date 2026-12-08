@@ -20,6 +20,28 @@ public final class Vehicle {
     public final double massKg;
     public final List<String> estimatedFields;
     public final String source;
+    /** Turkiye satis donemi (yaklasik); 0 = bilinmiyor. */
+    public int yearFrom;
+    public int yearTo;
+    /** Uretici brut batarya kapasitesi (kWh); 0 = bilinmiyor. */
+    public double grossKwh;
+    /** Resmi WLTP karma menzil (km); yalnizca karsilastirma icin, planlamada kullanilmaz. */
+    public double wltpKm;
+
+    /** Yil filtresi: kayitta yil yoksa her yil icin gecerli sayilir. */
+    public boolean soldIn(int year) {
+        return yearFrom == 0 || (year >= yearFrom && year <= (yearTo == 0 ? Integer.MAX_VALUE : yearTo));
+    }
+
+    /** Ayni arac, kullanilabilir kapasite batarya sagligina gore kucultulmus. */
+    public Vehicle withHealth(double healthPct) {
+        double f = Math.max(0.5, Math.min(1.0, healthPct / 100.0));
+        if (f >= 0.999) return this;
+        Vehicle v = new Vehicle(id, brand, model, variant, usableKwh * f, whKmMild, whKmCold, dcMaxKw,
+                dcAvgKw10to80, massKg, estimatedFields, source);
+        v.yearFrom = yearFrom; v.yearTo = yearTo; v.grossKwh = grossKwh; v.wltpKm = wltpKm;
+        return v;
+    }
 
     public Vehicle(String id, String name, double usableKwh, double whKmMild, double whKmCold,
                    double dcMaxKw, double dcAvgKw10to80, double massKg,

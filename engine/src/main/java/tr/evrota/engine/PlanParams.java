@@ -32,6 +32,8 @@ public final class PlanParams {
     public boolean requireBackup = true;
     /** Yedek istasyona varista en az kalacak sarj (%). */
     public double backupFloorPct = 3;
+    /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
+    public long departureEpochMs = 0;
 
     public double tempC() {
         return tempOverrideC != null ? tempOverrideC : season.defaultTempC;
@@ -54,6 +56,7 @@ public final class PlanParams {
         p.maxDriveMin = maxDriveMin;
         p.requireBackup = requireBackup;
         p.backupFloorPct = backupFloorPct;
+        p.departureEpochMs = departureEpochMs;
         return p;
     }
 }

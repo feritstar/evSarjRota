@@ -138,6 +138,8 @@ public final class Planner {
                         Site si = sites.get(i - 1);
                         stopCost = Math.max(cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin, p.minStopMin)
                                 + si.preferencePenaltyMin()
+                                + si.placePenaltyMin(p.departureEpochMs > 0
+                                    && Sun.isDark(si.lat, si.lon, p.departureEpochMs + (long) (best[i][a] * 60000)))
                                 - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
                     for (int j = i + 1; j <= n + 1; j++) {

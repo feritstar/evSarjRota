@@ -20,7 +20,10 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import tr.evrota.engine.NightRisk
+import tr.evrota.engine.PlanResult
 import tr.evrota.engine.Planner
+import tr.evrota.engine.Terrain
 import tr.evrota.engine.Replanner
 import tr.evrota.engine.Site
 
@@ -52,35 +55,42 @@ suspend fun resolveTrip(state: AppState, context: Context): List<Place> {
 }
 
 /**
- * Yolculugun rotasini hazirlar: ayni yolculuk zaten yukluyse bir sey yapmaz; yoksa onbellek, yoksa OSRM.
+ * Yolculugun aday rotalarini hazirlar: ayni yolculuk zaten yukluyse bir sey yapmaz; yoksa onbellek, yoksa OSRM.
  * Ornek rota icin ag yoksa gomulu yaklasik rotaya doner; diger yolculuklarda hata verir.
  */
 suspend fun ensureRoute(state: AppState, context: Context, points: List<Place>, force: Boolean = false) {
     val key = RouteRepository.key(points)
-    if (!force && state.routeKey == key && state.routeSource != RouteSource.EMBEDDED) return
+    if (!force && state.routeKey == key && state.routeSource != RouteSource.EMBEDDED && state.candidates != null) return
     if (!force) {
         val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, points) }
         if (cached != null) {
-            applyRoute(state, cached, RouteSource.CACHE, key)
+            applyCandidates(state, cached, RouteSource.CACHE, key)
             return
         }
     }
     try {
         val loaded = withContext(Dispatchers.IO) { RouteRepository.fetch(context, points) }
-        applyRoute(state, loaded, RouteSource.NETWORK, key)
+        applyCandidates(state, loaded, RouteSource.NETWORK, key)
     } catch (e: Exception) {
         val why = e.message ?: e.javaClass.simpleName
         if (RouteRepository.isDefault(points)) {
+            state.candidates = null
             state.route = AppData.route
             state.routeSource = RouteSource.EMBEDDED
             state.routeAvgSpeedKmh = null
             state.routeFetchedAt = null
             state.routeKey = key
-            state.routeMessage = "Gerçek yol alınamadı ($why). Yaklaşık örnek rota kullanılıyor."
+            state.routeMessage = "Gerçek yol alınamadı ($why). Yaklaşık örnek rota kullanılıyor; ücretli yol ve dağlık kesim bilgisi yok."
         } else {
             throw PlanException("Yol alınamadı: $why. İnternet bağlantını kontrol edip tekrar dene.")
         }
     }
+}
+
+fun applyCandidates(state: AppState, c: RouteRepository.Candidates, source: RouteSource, key: String) {
+    state.candidates = c
+    applyRoute(state, c.preferred(state.avoidTolls).first(), source, key)
+    if (c.freeNote != null) state.routeMessage = listOfNotNull(state.routeMessage, c.freeNote).joinToString(" ")
 }
 
 fun applyRoute(state: AppState, loaded: RouteRepository.Loaded, source: RouteSource, key: String) {
@@ -92,20 +102,46 @@ fun applyRoute(state: AppState, loaded: RouteRepository.Loaded, source: RouteSou
     state.routeKey = key
 }
 
-/** Plani hesaplar: yolculuk noktalari → rota → istasyon verisi → duraklar. */
+/** Plan sonucunun yaninda gosterilen yolculuk ozeti: ucretli yol, karanlikta daglik kesim, hava. */
+class TripInfo(
+    val chosen: RouteRepository.Loaded?,
+    val alternativeText: String?,
+    val mountains: List<Terrain.Segment>,
+    val night: NightRisk.Report?,
+    val departureMs: Long,
+    val suggestedDepartureMs: Long?,
+    val choiceNote: String?,
+)
+
+private class Evaluated(val loaded: RouteRepository.Loaded?, val route: tr.evrota.engine.Route, val result: PlanResult,
+                        val mountains: List<Terrain.Segment>, val timeline: NightRisk.Timeline, val night: NightRisk.Report)
+
+/** Plani hesaplar: yolculuk noktalari → aday rotalar → hava → istasyon verisi → duraklar → rota secimi. */
 suspend fun runPlan(state: AppState, context: Context) {
     state.busy = true
     state.planError = null
     try {
         state.busyText = "Yolculuk hazırlanıyor…"
         val points = resolveTrip(state, context)
-        state.busyText = "Yol ve rakım alınıyor…"
+        state.busyText = "Yol, ücretli kesimler ve rakım alınıyor…"
         ensureRoute(state, context, points)
         state.lastTripPoints = points
         if (!state.stationTried || stationsStale(context)) {
             state.busyText = "İstasyon verisi güncelleniyor…"
             refreshStations(state, context)
+        } else if (state.poi == null) {
+            loadPoi(state, context, allowNetwork = true)
         }
+        val departMs = state.departureMs ?: System.currentTimeMillis()
+        state.busyText = "Yolculuk günü hava tahmini alınıyor…"
+        val firstRoute = state.route
+        val fc = withContext(Dispatchers.IO) { Weather.forRoute(firstRoute, departMs, state.routeAvgSpeedKmh ?: 90.0) }
+        state.forecastTempC = fc?.meanC
+        state.weatherText = fc?.let {
+            String.format(TR, "Hava tahmini (yol boyu, geçiş saatlerinde): ortalama %.0f °C (%.0f…%.0f °C). Tüketim buna göre hesaplandı.",
+                it.meanC, it.minC, it.maxC)
+        } ?: "Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); ${state.season.label.lowercase(TR)} ortalaması kullanıldı."
+
         state.busyText = "Duraklar hesaplanıyor…"
         // Yeni plan: yolda yapilan dislama ve kalibrasyon sifirlanir
         state.excludedIds.clear()
@@ -113,16 +149,34 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.effectiveBufferPct = null
         state.onroadKm = null
         state.onroadText = null
-        val vehicle = state.vehicle
-        val params = state.params()
-        val route = state.route
+        val vehicle = state.planVehicle
+        val baseParams = state.params()
         val stations = state.stations
-        val r = withContext(Dispatchers.Default) {
-            val sites = Site.build(route, stations, Site.Filter())
-            Planner(route, sites, vehicle).planWithFallback(params)
+        val cands = state.candidates
+        val options: List<RouteRepository.Loaded?> = cands?.preferred(state.avoidTolls) ?: listOf(null)
+        val fallbackRoute = state.route
+        val evaluated = withContext(Dispatchers.Default) {
+            options.map { l ->
+                val route = l?.route ?: fallbackRoute
+                val p = baseParams.copy()
+                l?.let { p.avgSpeedKmh = it.avgSpeedKmh }
+                val sites = Site.build(route, stations, Site.Filter())
+                val res = Planner(route, sites, vehicle).planWithFallback(p)
+                val m = Terrain.mountainSegments(route)
+                val tl = NightRisk.timeline(route, res, p.avgSpeedKmh)
+                Evaluated(l, route, res, m, tl, NightRisk.analyze(route, m, tl, departMs))
+            }
         }
-        state.result = r
-        state.planRoute = route
+        val pick = choose(evaluated)
+        val chosen = pick.first
+        chosen.loaded?.let { applyRoute(state, it, state.routeSource, state.routeKey ?: "") }
+        val suggestion = if (chosen.night.hasDark())
+            NightRisk.suggestDeparture(chosen.route, chosen.mountains, chosen.timeline, departMs, System.currentTimeMillis()).takeIf { it > 0 }
+        else null
+        state.tripInfo = TripInfo(chosen.loaded, alternativeText(state, cands, chosen), chosen.mountains, chosen.night,
+            departMs, suggestion, pick.second)
+        state.result = chosen.result
+        state.planRoute = chosen.route
         state.planOffsetKm = 0.0
         state.resultRouteSource = state.routeSource
         state.resultTab = 0
@@ -135,6 +189,46 @@ suspend fun runPlan(state: AppState, context: Context) {
     }
 }
 
+/**
+ * Aday secimi: once plani olanlar; karanlikta daglik kesim varsa en az karanlik daglik km'li aday
+ * (en hizlidan en fazla %30 uzun olmak sartiyla), yoksa toplam suresi en kisa aday.
+ */
+private fun choose(list: List<Evaluated>): Pair<Evaluated, String?> {
+    val ok = list.filter { it.result.feasible }.ifEmpty { return list.first() to null }
+    val fastest = ok.minBy { it.result.totalMin }
+    if (!fastest.night.hasDark()) return fastest to null
+    val safer = ok.filter { it.result.totalMin <= fastest.result.totalMin * 1.3 }.minBy { it.night.darkKm }
+    if (safer === fastest) return fastest to null
+    return safer to String.format(TR,
+        "Karanlıkta daha az dağ yolu için alternatif rota seçildi (%.0f km yerine %.0f km karanlık dağlık kesim, +%s).",
+        fastest.night.darkKm, safer.night.darkKm, PlanResult.hm(safer.result.totalMin - fastest.result.totalMin))
+}
+
+private fun alternativeText(state: AppState, c: RouteRepository.Candidates?, chosen: Evaluated): String? {
+    c ?: return null
+    val p = c.primary
+    if (p.tollKm < 0) return null
+    if (!c.hasToll) return "Bu rotada ücretli otoyol ya da köprü görünmüyor."
+    val free = c.free.firstOrNull()
+    return if (chosen.loaded?.tollFree == true) {
+        String.format(TR, "Ücretsiz rota kullanılıyor. Ücretli yolları kullanan rota %.0f km, sürüşü yaklaşık %s (bu rota %.0f km, %s).",
+            p.route.totalKm(), PlanResult.hm(p.durationMin), chosen.route.totalKm(), PlanResult.hm(chosen.loaded.durationMin))
+    } else {
+        String.format(TR, "Bu rota yaklaşık %.0f km ücretli otoyol/köprü kullanıyor.", chosen.loaded?.tollKm ?: p.tollKm) +
+            (free?.let {
+                String.format(TR, " Ücretsiz alternatif: %.0f km, sürüşü yaklaşık %s (%+.0f dk). Ayarlardan ‘Ücretli yolları kullanma’yı seçebilirsin.",
+                    it.route.totalKm(), PlanResult.hm(it.durationMin), it.durationMin - p.durationMin)
+            } ?: (c.freeNote ?: ""))
+    }
+}
+
+/** OSM cevre dizinini yukler ve eldeki istasyonlari etiketler. */
+suspend fun loadPoi(state: AppState, context: Context, allowNetwork: Boolean) {
+    val idx = withContext(Dispatchers.IO) { StationRepository.poi(context, allowNetwork) } ?: return
+    state.poi = idx
+    withContext(Dispatchers.Default) { idx.annotate(state.stations) }
+}
+
 private fun stationsStale(context: Context): Boolean {
     val age = StationRepository.cacheAgeMs(context) ?: return true
     return age > StationRepository.REFRESH_AFTER_MS
@@ -143,6 +237,7 @@ private fun stationsStale(context: Context): Boolean {
 /** Turkiye geneli istasyon verisini indirir; basarisizsa eldeki veriyle devam eder. */
 suspend fun refreshStations(state: AppState, context: Context) {
     state.stationTried = true
+    loadPoi(state, context, allowNetwork = true)
     try {
         val loaded = withContext(Dispatchers.IO) { StationRepository.fetch(context) }
         applyStations(state, loaded)
@@ -154,6 +249,7 @@ suspend fun refreshStations(state: AppState, context: Context) {
 }
 
 fun applyStations(state: AppState, loaded: StationRepository.Loaded) {
+    state.poi?.annotate(loaded.stations)
     state.stations = loaded.stations
     state.stationSource = StationSource.EPDK
     state.stationGeneratedAt = loaded.generatedAt
@@ -186,7 +282,7 @@ suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
             Replanner.calibrate(active, planKm, socNow, state.bufferPct.toDouble()) else null
         if (cal != null) state.effectiveBufferPct = cal.bufferPct
         val params = state.params()
-        val vehicle = state.vehicle
+        val vehicle = state.planVehicle
         val route = state.route
         val excluded = state.excludedIds.toSet()
         val stations = state.stations

@@ -22,6 +22,8 @@ public final class Station {
     public final boolean hotel;
     public final boolean kwEstimated;
     public final String note;
+    /** OSM cevre etiketleri (PoiIndex doldurur). */
+    public boolean nearServices, nearFuel, nearTown, poiChecked;
 
     public Station(String id, String name, String operator, double kw, int sockets, String connectors,
                    double lat, double lon, String source, String retrieved,

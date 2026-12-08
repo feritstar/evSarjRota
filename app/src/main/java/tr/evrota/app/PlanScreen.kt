@@ -58,6 +58,37 @@ fun PlanScreen(state: AppState) {
             }
         }
 
+        // Kalkis zamani
+        Card(Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Kalkış", style = MaterialTheme.typography.labelMedium)
+                    Text(state.departureMs?.let { dateText(it) } ?: "Şimdi", fontWeight = FontWeight.Bold)
+                    Text(
+                        "Hava tahmini ve karanlıkta dağ yolu kontrolü bu saate göre yapılır.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { pickDeparture(context, state) }) { Text("Değiştir") }
+                    if (state.departureMs != null) TextButton(onClick = { state.departureMs = null; state.result = null }) { Text("Şimdi") }
+                }
+            }
+        }
+
+        // Ucretli yollar
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text("Ücretli yolları kullanma", style = MaterialTheme.typography.titleSmall)
+                Text("Otoyol ve köprü ücreti ödemeyen rota; genellikle daha uzun sürer.", style = MaterialTheme.typography.bodySmall)
+            }
+            androidx.compose.material3.Switch(checked = state.avoidTolls, onCheckedChange = {
+                state.avoidTolls = it
+                state.result = null
+                state.candidates?.let { c -> applyRoute(state, c.preferred(it).first(), state.routeSource, state.routeKey ?: "") }
+            })
+        }
+
         // Baslangic sarji
         Column {
             Text("Yola çıkış şarjı: ${pct(state.startSoc.toDouble())}", style = MaterialTheme.typography.titleSmall)
@@ -70,7 +101,7 @@ fun PlanScreen(state: AppState) {
 
         // Mevsim
         Column {
-            Text("Mevsim (otomatik: ${state.autoSeason.label})", style = MaterialTheme.typography.titleSmall)
+            Text("Mevsim (otomatik: ${state.autoSeason.label}; hava tahmini varsa o kullanılır)", style = MaterialTheme.typography.titleSmall)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState())
@@ -125,4 +156,18 @@ fun PlanScreen(state: AppState) {
             style = MaterialTheme.typography.bodySmall
         )
     }
+}
+
+/** Tarih, ardindan saat secimi (Android'in kendi diyaloglari). */
+private fun pickDeparture(context: android.content.Context, state: AppState) {
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = state.departureMs ?: System.currentTimeMillis() }
+    android.app.DatePickerDialog(context, { _, y, m, d ->
+        android.app.TimePickerDialog(context, { _, h, min ->
+            val c = java.util.Calendar.getInstance().apply { set(y, m, d, h, min, 0); set(java.util.Calendar.MILLISECOND, 0) }
+            state.departureMs = c.timeInMillis
+            state.result = null
+        }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
+    }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+        datePicker.minDate = System.currentTimeMillis() - 60_000
+    }.show()
 }

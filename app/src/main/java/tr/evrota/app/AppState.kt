@@ -77,6 +77,7 @@ class AppState(context: Context) {
     // ---- kalici: profil ----
     var userName: String by stringPref("userName", "")
     var vehicleId: String by stringPref("vehicleId", "hyundai-ioniq5-84-rwd")
+    var vehicleYear: Int by intPref("vehicleYear", 0)
     /** Ilk acilis profil kurulumu tamamlandi mi. Eski surumden gelen kullanicida profil/rota izi varsa tamam sayilir. */
     var onboarded: Boolean by boolPref(
         "onboarded",
@@ -128,6 +129,10 @@ class AppState(context: Context) {
     var minStopMin: Float by floatPref("minStopMin", 15f)
     var requireBackup: Boolean by boolPref("requireBackup", true)
     var bufferPct: Float by floatPref("bufferPct", 10f)
+    /** Ucretli otoyol/kopru kullanilmasin. */
+    var avoidTolls: Boolean by boolPref("avoidTolls", false)
+    /** Batarya sagligi (%): kullanilabilir kapasite bu oranda kuculur. */
+    var batteryHealth: Float by floatPref("batteryHealth", 100f)
 
     // ---- oturum ----
     var screen by mutableStateOf(Screen.PLAN)
@@ -168,7 +173,20 @@ class AppState(context: Context) {
     var busy by mutableStateOf(false)
     var busyText by mutableStateOf("")
 
+    /** Kalkis zamani (epoch ms); null = simdi. */
+    var departureMs: Long? by mutableStateOf(null)
+    /** OSM cevre dizini (dinlenme tesisi, akaryakit, sehir merkezi). */
+    var poi: tr.evrota.engine.PoiIndex? = null
+    /** Bu yolculugun aday rotalari (ucretli serbest / ucretsiz) ve secim ozeti. */
+    var candidates: RouteRepository.Candidates? by mutableStateOf(null)
+    var tripInfo: TripInfo? by mutableStateOf(null)
+    /** Hava tahmininden yol boyu ortalama sicaklik (C); null = mevsim varsayilani. */
+    var forecastTempC: Double? by mutableStateOf(null)
+    var weatherText: String? by mutableStateOf(null)
+
     val vehicle: Vehicle get() = AppData.vehicle(vehicleId)
+    /** Planlamada kullanilan arac: batarya sagligina gore kuculmus kapasite. */
+    val planVehicle: Vehicle get() = vehicle.withHealth(batteryHealth.toDouble())
 
     fun params(): PlanParams {
         val p = PlanParams()
@@ -182,6 +200,8 @@ class AppState(context: Context) {
         p.requireBackup = requireBackup
         p.consumptionBufferPct = maxOf(bufferPct.toDouble(), effectiveBufferPct ?: 0.0)
         routeAvgSpeedKmh?.let { p.avgSpeedKmh = it }
+        p.departureEpochMs = departureMs ?: System.currentTimeMillis()
+        p.tempOverrideC = forecastTempC
         return p
     }
 
@@ -192,6 +212,15 @@ class AppState(context: Context) {
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Float) {
             st.floatValue = value
             prefs.edit().putFloat(key, value).apply()
+        }
+    }
+
+    private fun intPref(key: String, def: Int) = object : ReadWriteProperty<Any?, Int> {
+        val st = mutableStateOf(prefs.getInt(key, def))
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Int = st.value
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) {
+            st.value = value
+            prefs.edit().putInt(key, value).apply()
         }
     }
 

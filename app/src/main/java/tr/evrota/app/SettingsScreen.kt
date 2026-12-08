@@ -61,6 +61,19 @@ fun SettingsScreen(state: AppState) {
             state.bufferPct, 0f..30f, 5f, { state.bufferPct = it; state.result = null },
             "Rüzgâr, yüksek hız, yük gibi hesaba girmeyen etkiler için tüketime eklenir."
         )
+        SliderSetting(
+            "Batarya sağlığı: ${pct(state.batteryHealth.toDouble())}",
+            state.batteryHealth, 70f..100f, 1f, { state.batteryHealth = it; state.result = null },
+            "Aracın gösterdiği batarya sağlığı (SoH). Kullanılabilir kapasite bu oranda azaltılır. Bilmiyorsan: " +
+                "3 yaşına kadar %100, 3-6 yaş için %93-95 makul bir tahmindir."
+        )
+        SwitchSetting(
+            "Ücretli yolları kullanma", state.avoidTolls, {
+                state.avoidTolls = it; state.result = null
+                state.candidates?.let { c -> applyRoute(state, c.preferred(it).first(), state.routeSource, state.routeKey ?: "") }
+            },
+            "Açıkken otoyol ve köprü ücreti olmayan rota kullanılır (rota ücretli kesim içeriyorsa)."
+        )
         SwitchSetting(
             "Yedek istasyon şartı", state.requireBackup, { state.requireBackup = it; state.result = null },
             "Açıkken seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur. Kapatmak önerilmez."
@@ -71,7 +84,7 @@ fun SettingsScreen(state: AppState) {
             onClick = {
                 state.breaksOn = true; state.breakMin = 120f; state.minStopMin = 15f
                 state.reserve = 12f; state.reserveDest = 15f; state.maxCharge = 80f
-                state.bufferPct = 10f; state.requireBackup = true; state.result = null
+                state.bufferPct = 10f; state.requireBackup = true; state.batteryHealth = 100f; state.result = null
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Varsayılanlara dön") }

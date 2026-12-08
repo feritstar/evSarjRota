@@ -26,8 +26,13 @@ public final class RouteBuilder {
         public final List<double[]> latLon;
         public final double distanceKm;
         public final double durationMin;
+        /** Ucretli (OSM toll=yes) yol uzunlugu, km. Yanitta adim bilgisi yoksa -1 (bilinmiyor). */
+        public final double tollKm;
         OsrmRoute(List<double[]> latLon, double distanceKm, double durationMin) {
-            this.latLon = latLon; this.distanceKm = distanceKm; this.durationMin = durationMin;
+            this(latLon, distanceKm, durationMin, -1);
+        }
+        OsrmRoute(List<double[]> latLon, double distanceKm, double durationMin, double tollKm) {
+            this.latLon = latLon; this.distanceKm = distanceKm; this.durationMin = durationMin; this.tollKm = tollKm;
         }
         /** Ortalama hiz (km/h), guvenli aralikta sinirlanmis. */
         public double avgSpeedKmh() {
@@ -56,20 +61,52 @@ public final class RouteBuilder {
     }
 
     public static OsrmRoute parseOsrm(String json) {
+        return parseOsrmAll(json).get(0);
+    }
+
+    /** Yanittaki tum rotalar (alternatifler dahil). steps=true ile istenmisse ucretli km hesaplanir. */
+    public static List<OsrmRoute> parseOsrmAll(String json) {
         Map<String, Object> root = MiniJson.obj(MiniJson.parse(json));
         String code = MiniJson.str(root, "code", "");
         if (!"Ok".equals(code)) throw new IllegalArgumentException("OSRM hatasi: " + code + " " + MiniJson.str(root, "message", ""));
         List<Object> routes = MiniJson.arr(root.get("routes"));
         if (routes.isEmpty()) throw new IllegalArgumentException("OSRM rota dondurmedi");
-        Map<String, Object> r = MiniJson.obj(routes.get(0));
-        Map<String, Object> geom = MiniJson.obj(r.get("geometry"));
-        List<double[]> pts = new ArrayList<>();
-        for (Object c : MiniJson.arr(geom.get("coordinates"))) {
-            List<Object> xy = MiniJson.arr(c);
-            pts.add(new double[]{(Double) xy.get(1), (Double) xy.get(0)});
+        List<OsrmRoute> out = new ArrayList<>();
+        for (Object ro : routes) {
+            Map<String, Object> r = MiniJson.obj(ro);
+            Map<String, Object> geom = MiniJson.obj(r.get("geometry"));
+            List<double[]> pts = new ArrayList<>();
+            for (Object c : MiniJson.arr(geom.get("coordinates"))) {
+                List<Object> xy = MiniJson.arr(c);
+                pts.add(new double[]{((Number) xy.get(1)).doubleValue(), ((Number) xy.get(0)).doubleValue()});
+            }
+            if (pts.size() < 2) throw new IllegalArgumentException("OSRM geometrisi bos");
+            out.add(new OsrmRoute(pts, MiniJson.num(r, "distance", 0) / 1000.0, MiniJson.num(r, "duration", 0) / 60.0, tollKm(r)));
         }
-        if (pts.size() < 2) throw new IllegalArgumentException("OSRM geometrisi bos");
-        return new OsrmRoute(pts, MiniJson.num(r, "distance", 0) / 1000.0, MiniJson.num(r, "duration", 0) / 60.0);
+        return out;
+    }
+
+    /** Adimlarin ilk kavsak siniflarinda "toll" olanlarin toplam uzunlugu. Adim yoksa -1. */
+    static double tollKm(Map<String, Object> route) {
+        Object legs = route.get("legs");
+        if (legs == null) return -1;
+        double m = 0;
+        boolean anySteps = false;
+        for (Object lo : MiniJson.arr(legs)) {
+            Object steps = MiniJson.obj(lo).get("steps");
+            if (steps == null) continue;
+            for (Object so : MiniJson.arr(steps)) {
+                anySteps = true;
+                Map<String, Object> st = MiniJson.obj(so);
+                Object ints = st.get("intersections");
+                if (ints == null) continue;
+                List<Object> il = MiniJson.arr(ints);
+                if (il.isEmpty()) continue;
+                Object cl = MiniJson.obj(il.get(0)).get("classes");
+                if (cl != null && MiniJson.arr(cl).contains("toll")) m += MiniJson.num(st, "distance", 0);
+            }
+        }
+        return anySteps ? m / 1000.0 : -1;
     }
 
     /** Geometri boyunca esit aralikli n nokta (rakim sorgusu icin). */

@@ -39,12 +39,20 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
     val context = LocalContext.current
     val all = AppData.vehicles
     val collator = remember { Collator.getInstance(TR) }
-    val brands = remember { all.map { it.brand }.distinct().sortedWith(collator) }
     val current = state.vehicle
+    val years = remember { (2017..java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)).toList().reversed() }
+    var year by remember {
+        mutableStateOf(state.vehicleYear.takeIf { it > 0 && current.soldIn(it) } ?: (current.yearTo.takeIf { it > 0 } ?: years.first()))
+    }
     var brand by remember { mutableStateOf(current.brand) }
     var model by remember { mutableStateOf(current.model) }
-    val models = all.filter { it.brand == brand }.map { it.model }.distinct().sortedWith(collator)
-    val variants = all.filter { it.brand == brand && it.model == model }
+    val inYear = all.filter { it.soldIn(year) }
+    val brands = inYear.map { it.brand }.distinct().sortedWith(collator)
+    val models = inYear.filter { it.brand == brand }.map { it.model }.distinct().sortedWith(collator)
+    val variants = inYear.filter { it.brand == brand && it.model == model }
+        .sortedWith(compareBy({ it.grossKwh }, { it.variant }))
+
+    fun pick(id: String) { state.vehicleId = id; state.vehicleYear = year; state.result = null }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -74,35 +82,47 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
         HorizontalDivider()
         Text("Araç seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
-        Picker("Marka", brand, brands) { b ->
+        Picker("1. Model yılı", year.toString(), years.map { it.toString() }) { y ->
+            year = y.toInt()
+            val list = all.filter { it.soldIn(year) }
+            if (list.none { it.brand == brand }) brand = list.map { it.brand }.distinct().sortedWith(collator).first()
+            val ms = list.filter { it.brand == brand }.map { it.model }.distinct().sortedWith(collator)
+            if (model !in ms) model = ms.first()
+            list.firstOrNull { it.id == state.vehicleId && it.brand == brand && it.model == model }?.let { pick(it.id) }
+                ?: pick(list.filter { it.brand == brand && it.model == model }.minBy { it.grossKwh }.id)
+        }
+        Picker("2. Marka", brand, brands) { b ->
             brand = b
-            val firstModel = all.filter { it.brand == b }.map { it.model }.distinct().sortedWith(collator).first()
-            model = firstModel
-            state.vehicleId = all.first { it.brand == b && it.model == firstModel }.id
-            state.result = null
+            model = inYear.filter { it.brand == b }.map { it.model }.distinct().sortedWith(collator).first()
+            pick(inYear.filter { it.brand == b && it.model == model }.minBy { it.grossKwh }.id)
         }
-        Picker("Model", model, models) { m ->
+        Picker("3. Model", model, models) { m ->
             model = m
-            state.vehicleId = all.first { it.brand == brand && it.model == m }.id
-            state.result = null
+            pick(inYear.filter { it.brand == brand && it.model == m }.minBy { it.grossKwh }.id)
         }
-
-        Text("Versiyon", style = MaterialTheme.typography.titleSmall)
-        variants.forEach { v ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().clickable { state.vehicleId = v.id; state.result = null }
-            ) {
-                RadioButton(selected = state.vehicleId == v.id, onClick = { state.vehicleId = v.id; state.result = null })
-                Text(v.variant)
-            }
+        val sel = variants.firstOrNull { it.id == state.vehicleId }
+        Picker("4. Batarya", sel?.variant ?: "Seç", variants.map { it.variant }) { label ->
+            variants.firstOrNull { it.variant == label }?.let { pick(it.id) }
         }
+        Text(
+            "${variants.size} batarya versiyonu. Yıllar Türkiye satış dönemine göre yaklaşıktır; " +
+                "aracının ruhsatındaki model yılını seç.",
+            style = MaterialTheme.typography.bodySmall
+        )
 
         val v = state.vehicle
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(v.name, fontWeight = FontWeight.Bold)
-                Text(String.format(TR, "Kullanılabilir batarya: %.1f kWh", v.usableKwh), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    if (v.grossKwh > 0) String.format(TR, "Batarya: %.1f kWh toplam, %.1f kWh kullanılabilir", v.grossKwh, v.usableKwh)
+                    else String.format(TR, "Kullanılabilir batarya: %.1f kWh", v.usableKwh),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (v.yearFrom > 0) Text("Satış dönemi: ${v.yearFrom}–${if (v.yearTo >= java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) "bugün" else v.yearTo}",
+                    style = MaterialTheme.typography.bodySmall)
+                if (v.wltpKm > 0) Text(String.format(TR, "Resmi WLTP menzil: %.0f km (karşılaştırma içindir; planlar otoyol tüketimiyle yapılır)", v.wltpKm),
+                    style = MaterialTheme.typography.bodySmall)
                 Text(String.format(TR, "DC şarj: en fazla %.0f kW, %%10→80 ortalama %.0f kW", v.dcMaxKw, v.dcAvgKw10to80),
                     style = MaterialTheme.typography.bodySmall)
                 Text("Otoyol tüketimi ve %100→%0 menzil (110 km/h, güven payı hariç):", style = MaterialTheme.typography.bodySmall)
@@ -117,7 +137,8 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
                     Text("Tahmini alanlar: " + v.estimatedFields.joinToString(", ") { fieldTr(it) },
                         style = MaterialTheme.typography.bodySmall)
                 }
-                TextButton(onClick = { openUrl(context, v.source) }) { Text("Kaynak: EV Database") }
+                if (v.source.startsWith("http")) TextButton(onClick = { openUrl(context, v.source) }) { Text(if ("ev-database" in v.source) "Kaynak: EV Database" else "Kaynak: üretici") }
+                else Text("Kaynak: " + v.source, style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -136,6 +157,9 @@ private fun fieldTr(f: String) = when (f) {
     "dcMaxKw" -> "azami DC gücü"
     "dcAvgKw10to80" -> "ortalama DC gücü"
     "massKg" -> "kütle"
+    "whKmMild" -> "ılık hava otoyol tüketimi"
+    "whKmCold" -> "soğuk hava otoyol tüketimi"
+    "wltpKm" -> "WLTP menzil"
     else -> f
 }
 

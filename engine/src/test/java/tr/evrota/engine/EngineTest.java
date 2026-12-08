@@ -82,7 +82,7 @@ public class EngineTest {
             // istasyon 400 kW iken 0.92 kaybi devreye girmez; ortalama arac verisine %3 icinde olmali
             assertEquals(v.name, v.dcAvgKw10to80, avgKw, v.dcAvgKw10to80 * 0.03);
             // dusuk guclu istasyon daha uzun surmeli
-            assertTrue(c.minutes(10, 80, 50) > min);
+            if (v.dcMaxKw > 50) assertTrue(v.name, c.minutes(10, 80, 50) > min);
         }
     }
 

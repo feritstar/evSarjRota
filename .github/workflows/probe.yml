@@ -1,0 +1,32 @@
+name: Servis kontrolu (elle)
+
+# Dis servislerin bekledigimiz alanlari dondurdugunu dogrular: OSRM ucretli yol sinifi, Open-Meteo hava tahmini.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: OSRM ucretli yol sinifi (Ankara-Eskisehir, Osmangazi Koprusu, Ankara-Antalya)
+        run: |
+          for c in "32.85,39.93;30.52,39.78" "29.58,40.77;29.35,40.63" "32.85,39.93;30.71,36.89"; do
+            for x in "" "&exclude=toll" "&alternatives=1"; do
+              curl -s -A "Rota2Go-probe/1.0" "https://router.project-osrm.org/route/v1/driving/$c?overview=false&steps=true$x" -o r.json
+              python3 - "$c$x" <<'PY'
+          import json, sys
+          d = json.load(open("r.json"))
+          if d.get("code") != "Ok":
+              print(sys.argv[1], "HATA", d.get("code"), d.get("message")); sys.exit()
+          for i, r in enumerate(d["routes"]):
+              toll = sum(s["distance"] for l in r["legs"] for s in l["steps"]
+                         if "toll" in (s.get("intersections") or [{}])[0].get("classes", []))
+              print(sys.argv[1], f"rota {i}: {r['distance']/1000:.0f} km, {r['duration']/60:.0f} dk, ucretli {toll/1000:.0f} km")
+          PY
+              sleep 2
+            done
+          done
+      - name: Open-Meteo hava tahmini (cok nokta)
+        run: |
+          curl -s "https://api.open-meteo.com/v1/forecast?latitude=39.9,37.0&longitude=32.8,30.7&hourly=temperature_2m&timezone=GMT&start_date=$(date -u +%F)&end_date=$(date -u +%F)" | python3 -c "import json,sys; d=json.load(sys.stdin); print(type(d).__name__, [x['hourly']['temperature_2m'][12] for x in (d if isinstance(d,list) else [d])])"

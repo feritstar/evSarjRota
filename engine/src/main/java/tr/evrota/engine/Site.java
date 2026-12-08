@@ -56,8 +56,43 @@ public final class Site {
     }
 
     public boolean isRestArea() {
-        for (Station s : stations) if (s.restArea) return true;
+        for (Station s : stations) if (s.restArea || s.nearServices) return true;
         return false;
+    }
+
+    public boolean isFuelStation() {
+        for (Station s : stations) if (s.nearFuel) return true;
+        return false;
+    }
+
+    public boolean isTownCenter() {
+        for (Station s : stations) if (s.nearTown) return true;
+        return false;
+    }
+
+    /** OSM cevre bilgisi islenmis mi (islenmediyse tercih cezasi uygulanmaz). */
+    public boolean poiChecked() {
+        for (Station s : stations) if (s.poiChecked) return true;
+        return false;
+    }
+
+    /** Yogun kullanilan, acik ve aydinlik yer: dinlenme tesisi, akaryakit istasyonu ya da il/ilce merkezi. */
+    public boolean isBusyPlace() { return isRestArea() || isFuelStation() || isTownCenter(); }
+
+    /**
+     * Konum tercihi cezasi (dk esdegeri). Gunduz hafif, karanlikta guclu: issiz bir noktada gece sarj
+     * beklemek yerine biraz sapip dinlenme tesisi/sehir merkezi tercih edilir.
+     */
+    public double placePenaltyMin(boolean dark) {
+        if (!poiChecked() || isBusyPlace()) return 0;
+        return dark ? 25 : 4;
+    }
+
+    public String placeKind() {
+        if (isRestArea()) return "dinlenme tesisi";
+        if (isFuelStation()) return "akaryakıt istasyonu";
+        if (isTownCenter()) return "şehir merkezi";
+        return poiChecked() ? "tenha konum" : "";
     }
 
     /** Tum istasyonlar otel ise erisim kisitli olabilir. */

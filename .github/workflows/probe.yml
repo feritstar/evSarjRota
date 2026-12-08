@@ -9,6 +9,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Uctan uca (Valhalla + rakim + EPDK + OSM, aksam kalkisi)
+        run: |
+          mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/E2E.java
+          cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c E2E
       - name: OSRM ucretli yol sinifi
         run: |
           for c in "28.98,41.03;27.14,38.42" "32.85,39.93;28.98,41.03"; do

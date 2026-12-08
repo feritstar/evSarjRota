@@ -86,7 +86,7 @@ fun DataScreen(state: AppState) {
                 androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
             }
         }
-        Text("EV Rota 0.5 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+        Text("Menzilo 0.7 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
     }
 }
 

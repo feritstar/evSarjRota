@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Ikon dairesinin kenar renklerine uyan dikey gecis (kare/yuvarlak koseli maskelerde koselerde gorunur) -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#40BBC2" android:endColor="#0C4B74" />
-</shape>

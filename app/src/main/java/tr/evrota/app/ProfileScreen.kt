@@ -35,7 +35,7 @@ import java.text.Collator
 import tr.evrota.engine.EnergyModel
 
 @Composable
-fun ProfileScreen(state: AppState) {
+fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Unit = { state.screen = Screen.PLAN }) {
     val context = LocalContext.current
     val all = AppData.vehicles
     val collator = remember { Collator.getInstance(TR) }
@@ -50,6 +50,14 @@ fun ProfileScreen(state: AppState) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (onboarding) {
+            Text("Menzilo'ya hoş geldin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Planlar aracının batarya ve tüketim değerleriyle hesaplanır. Önce aracını seç; sonra rotanı belirleyelim. " +
+                    "Bu bilgileri istediğin zaman menüdeki Profil ve araç sayfasından değiştirebilirsin.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
         Text("Profil", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = state.userName,
@@ -113,8 +121,8 @@ fun ProfileScreen(state: AppState) {
             }
         }
 
-        Button(onClick = { state.screen = Screen.PLAN }, modifier = Modifier.fillMaxWidth()) {
-            Text("Bu araçla planla")
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+            Text(if (onboarding) "Kaydet ve rota belirle" else "Bu araçla planla")
         }
         Text(
             "Aracın listede yoksa bildir; EV Database verisiyle eklenir.",

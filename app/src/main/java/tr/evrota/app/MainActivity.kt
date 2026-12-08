@@ -29,6 +29,11 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.systemBarsPadding
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,8 +74,11 @@ fun AppRoot(state: AppState) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    // Acilista onbellekteki gercek yol rotasini yukle
+    var loading by remember { mutableStateOf(true) }
+
+    // Acilista onbellekteki istasyonlari ve son yolculugun gercek yol rotasini yukle
     LaunchedEffect(Unit) {
+        val started = System.currentTimeMillis()
         val st = withContext(Dispatchers.IO) { StationRepository.loadCached(context) }
         if (st != null) applyStations(state, st)
         // Son yolculuk sabit noktalardan olusuyorsa onun onbellekteki rotasini yukle
@@ -84,6 +92,24 @@ fun AppRoot(state: AppState) {
                 state.lastTripPoints = pts
             }
         }
+        // Acilis ekrani bir an gorunup kaybolmasin
+        val left = 1200 - (System.currentTimeMillis() - started)
+        if (left > 0) delay(left)
+        loading = false
+    }
+
+    if (loading) {
+        SplashScreen()
+        return
+    }
+    if (!state.onboarded) {
+        Box(Modifier.fillMaxSize().systemBarsPadding()) {
+            ProfileScreen(state, onboarding = true) {
+                state.onboarded = true
+                state.screen = Screen.PLAN
+            }
+        }
+        return
     }
 
     BackHandler(enabled = drawerState.isOpen || state.screen != Screen.PLAN) {
@@ -102,7 +128,7 @@ fun AppRoot(state: AppState) {
         drawerContent = {
             ModalDrawerSheet {
                 Column(Modifier.padding(20.dp)) {
-                    Text("EV Rota", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Menzilo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         if (state.userName.isBlank()) "Profil adı girilmedi" else state.userName,
                         style = MaterialTheme.typography.bodyMedium

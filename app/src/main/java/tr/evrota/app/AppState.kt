@@ -77,6 +77,11 @@ class AppState(context: Context) {
     // ---- kalici: profil ----
     var userName: String by stringPref("userName", "")
     var vehicleId: String by stringPref("vehicleId", "hyundai-ioniq5-84-rwd")
+    /** Ilk acilis profil kurulumu tamamlandi mi. Eski surumden gelen kullanicida profil/rota izi varsa tamam sayilir. */
+    var onboarded: Boolean by boolPref(
+        "onboarded",
+        prefs.contains("vehicleId") || prefs.contains("userName") || prefs.contains("origin")
+    )
 
     // ---- kalici: yolculuk ----
     var originGps: Boolean by boolPref("originGps", false)

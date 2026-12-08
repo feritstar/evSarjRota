@@ -1,8 +1,15 @@
-# EV Rota
+# Menzilo
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.6.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.7.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 18 markadan 56 araç versiyonu, EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.7'de yenilenenler
+
+- Uygulamanın adı **Menzilo** oldu (eski çalışma adı: EV Rota).
+- İkon her telefon maskesinde (daire, yuvarlak kare, kare) tam görünecek şekilde güvenli alana yerleştirildi.
+- Açılış ekranı: logo, isim ve yükleme göstergesi; istasyon ve rota önbelleği bu sırada yüklenir.
+- İlk açılışta profil ve araç kurulumu, ardından rota belirleme ekranı. Eski sürümden güncelleyenlerde kurulum tekrar sorulmaz.
 
 ## 0.6'da yenilenenler
 

@@ -86,6 +86,73 @@ public final class RouteBuilder {
         return out;
     }
 
+    /**
+     * Valhalla /route yaniti (ana rota + "alternates"). Geometri polyline6; ucretli km, "toll" isaretli
+     * manevralarin uzunlugundan hesaplanir.
+     */
+    public static List<OsrmRoute> parseValhalla(String json) {
+        Map<String, Object> root = MiniJson.obj(MiniJson.parse(json));
+        if (root.get("trip") == null)
+            throw new IllegalArgumentException("Valhalla hatasi: " + MiniJson.str(root, "error", String.valueOf(root.get("error_code"))));
+        List<OsrmRoute> out = new ArrayList<>();
+        out.add(valhallaTrip(MiniJson.obj(root.get("trip"))));
+        Object alts = root.get("alternates");
+        if (alts != null) for (Object a : MiniJson.arr(alts)) out.add(valhallaTrip(MiniJson.obj(MiniJson.obj(a).get("trip"))));
+        return out;
+    }
+
+    private static OsrmRoute valhallaTrip(Map<String, Object> trip) {
+        List<double[]> pts = new ArrayList<>();
+        double tollKm = 0;
+        for (Object lo : MiniJson.arr(trip.get("legs"))) {
+            Map<String, Object> leg = MiniJson.obj(lo);
+            List<double[]> lp = decodePolyline6(MiniJson.str(leg, "shape", ""));
+            if (!pts.isEmpty() && !lp.isEmpty()) lp.remove(0); // bacak sinirindaki tekrar eden nokta
+            pts.addAll(lp);
+            Object mans = leg.get("maneuvers");
+            if (mans != null) for (Object mo : MiniJson.arr(mans)) {
+                Map<String, Object> m = MiniJson.obj(mo);
+                if (Boolean.TRUE.equals(m.get("toll"))) tollKm += MiniJson.num(m, "length", 0);
+            }
+        }
+        if (pts.size() < 2) throw new IllegalArgumentException("Valhalla geometrisi bos");
+        Map<String, Object> sum = MiniJson.obj(trip.get("summary"));
+        return new OsrmRoute(pts, MiniJson.num(sum, "length", 0), MiniJson.num(sum, "time", 0) / 60.0, tollKm);
+    }
+
+    /** Google polyline algoritmasi, 1e6 hassasiyet (Valhalla). [enlem, boylam] listesi. */
+    public static List<double[]> decodePolyline6(String enc) {
+        List<double[]> out = new ArrayList<>();
+        int i = 0, lat = 0, lon = 0;
+        while (i < enc.length()) {
+            int[] r = next(enc, i); lat += r[0]; i = r[1];
+            r = next(enc, i); lon += r[0]; i = r[1];
+            out.add(new double[]{lat / 1e6, lon / 1e6});
+        }
+        return out;
+    }
+
+    private static int[] next(String s, int i) {
+        int res = 0, shift = 0, b;
+        do { b = s.charAt(i++) - 63; res |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+        return new int[]{(res & 1) != 0 ? ~(res >> 1) : (res >> 1), i};
+    }
+
+    /** Valhalla istek govdesi. useTolls: null = varsayilan, 0.0 = ucretli yoldan kacin. */
+    public static String valhallaRequest(List<Route.Point> waypoints, Double useTolls, boolean alternates) {
+        StringBuilder b = new StringBuilder("{\"locations\":[");
+        for (int k = 0; k < waypoints.size(); k++) {
+            Route.Point p = waypoints.get(k);
+            if (k > 0) b.append(',');
+            b.append(String.format(Locale.US, "{\"lat\":%.6f,\"lon\":%.6f,\"type\":\"break\"}", p.lat, p.lon));
+        }
+        b.append("],\"costing\":\"auto\"");
+        if (useTolls != null) b.append(String.format(Locale.US, ",\"costing_options\":{\"auto\":{\"use_tolls\":%.1f}}", useTolls));
+        if (alternates && waypoints.size() == 2) b.append(",\"alternates\":1");
+        b.append(",\"units\":\"kilometers\",\"directions_type\":\"maneuvers\",\"language\":\"tr-TR\"}");
+        return b.toString();
+    }
+
     /** Adimlarin ilk kavsak siniflarinda "toll" olanlarin toplam uzunlugu. Adim yoksa -1. */
     static double tollKm(Map<String, Object> route) {
         Object legs = route.get("legs");

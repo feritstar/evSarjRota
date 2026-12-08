@@ -10,11 +10,14 @@ import tr.evrota.engine.RouteBuilder
 
 /**
  * Yolculuk icin gercek yol geometrisi (OSRM) ve rakim (Open-Meteo). Her yolculuk (nokta dizisi) icin
- * ayri onbellek tutulur; yolculuk basina en fazla iki OSRM istegi atilir (ucretli serbest + ucretsiz).
+ * ayri onbellek tutulur; yolculuk basina en fazla iki yonlendirme istegi atilir (ucretli serbest + ucretsiz).
+ * Yonlendirme: FOSSGIS Valhalla (ucretli yol bilgisi var); ulasilamazsa OSRM demo sunucusu.
  */
 object RouteRepository {
     private const val USER_AGENT = "Rota2Go/0.9 (hobi projesi; github.com/feritstar/evSarjRota)"
     private const val OSRM = "https://router.project-osrm.org/route/v1/driving/"
+    /** FOSSGIS Valhalla: ucretli yol bilgisi ve ucretli yoldan kacinma destekler (OSRM demo sunucusu desteklemiyor). */
+    private const val VALHALLA = "https://valhalla1.openstreetmap.de/route"
     private const val ELEVATION = "https://api.open-meteo.com/v1/elevation?"
     private const val KEEP_TRIPS = 6
     private const val MAX_PER_KIND = 2
@@ -41,7 +44,11 @@ object RouteRepository {
 
     fun isDefault(points: List<Place>) = key(points) == key(DefaultTrip.points)
 
-    private fun osrmFile(ctx: Context, k: String, kind: String) = File(ctx.filesDir, "trip_${k}_${kind}_osrm.json")
+    private fun osrmFile(ctx: Context, k: String, kind: String) = File(ctx.filesDir, "trip_${k}_${kind}_route.json")
+
+    /** Onbellekteki yanit Valhalla mi OSRM mi: ikisi de ayni modele cevrilir. */
+    private fun parseAny(json: String): List<RouteBuilder.OsrmRoute> =
+        if (json.contains("\"trip\"")) RouteBuilder.parseValhalla(json) else RouteBuilder.parseOsrmAll(json)
     private fun elevFile(ctx: Context, k: String, kind: String, i: Int) = File(ctx.filesDir, "trip_${k}_${kind}${i}_elev.json")
 
     fun loadCached(ctx: Context, points: List<Place>): Candidates? {
@@ -63,23 +70,25 @@ object RouteRepository {
      * ucretli kesim varsa ikinci istekle ucretsiz rota. Rota bulunamazsa istisna firlatir.
      */
     fun fetch(ctx: Context, points: List<Place>): Candidates {
-        val coords = RouteBuilder.osrmCoordinates(points.map { it.toPoint() })
-        val alt = if (points.size == 2) "&alternatives=1" else ""
-        val base = "$OSRM$coords?overview=full&geometries=geojson&steps=true"
+        val wps = points.map { it.toPoint() }
         val k = key(points)
-        val fastJson = httpGet(base + alt)
-        val fastRoutes = RouteBuilder.parseOsrmAll(fastJson)
+        var freeNote: String? = null
+        // 1) Valhalla: ucretli yol bilgili rota (+ iki noktali yolculukta alternatif). Ulasilamazsa OSRM (ucret bilgisi yok).
+        val fastJson = try {
+            httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, null, true)).also { RouteBuilder.parseValhalla(it) }
+        } catch (e: Exception) {
+            freeNote = "Ücretli yol bilgisi alınamadı (yönlendirme servisi: ${e.message ?: e.javaClass.simpleName}); ücretsiz alternatif yok."
+            val alt = if (points.size == 2) "&alternatives=1" else ""
+            httpGet(OSRM + RouteBuilder.osrmCoordinates(wps) + "?overview=full&geometries=geojson&steps=false" + alt)
+        }
+        val fastRoutes = parseAny(fastJson)
         osrmFile(ctx, k, "fast").writeText(fastJson)
         fetchElevations(ctx, k, "fast", fastRoutes)
-        var freeNote: String? = null
         val ff = osrmFile(ctx, k, "free")
         if (fastRoutes[0].tollKm > 0.5) {
             try {
-                // Bilinen OSRM hatasi: exclude ile alternatif birlikte istenince hata donebiliyor; once alternatifli dene
-                val freeJson = try { httpGet("$base$alt&exclude=toll") } catch (e: Exception) {
-                    if (alt.isEmpty()) throw e else httpGet("$base&exclude=toll")
-                }
-                val freeRoutes = RouteBuilder.parseOsrmAll(freeJson)
+                val freeJson = httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, 0.0, true))
+                val freeRoutes = RouteBuilder.parseValhalla(freeJson)
                 ff.writeText(freeJson)
                 fetchElevations(ctx, k, "free", freeRoutes)
             } catch (e: Exception) {
@@ -110,7 +119,7 @@ object RouteRepository {
 
     private fun buildAll(ctx: Context, points: List<Place>, k: String, kind: String, osrmJson: String, time: Long,
                          tollFree: Boolean): List<Loaded> {
-        val routes = RouteBuilder.parseOsrmAll(osrmJson).take(MAX_PER_KIND)
+        val routes = parseAny(osrmJson).take(MAX_PER_KIND)
         return routes.mapIndexed { i, osrm ->
             val ef = elevFile(ctx, k, kind, i)
             var note: String? = null
@@ -139,6 +148,26 @@ object RouteRepository {
         val byKey = all.groupBy { it.name.removePrefix("trip_").substringBefore('_') }
         byKey.entries.sortedByDescending { e -> e.value.maxOf { it.lastModified() } }.drop(KEEP_TRIPS)
             .forEach { e -> e.value.forEach { it.delete() } }
+    }
+
+    private fun httpPost(url: String, body: String): String {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000
+        c.readTimeout = 60000
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("User-Agent", USER_AGENT)
+        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("Accept", "application/json")
+        try {
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            if (code == 400) throw IllegalStateException("Bu noktalar arasında araçla gidilebilir yol bulunamadı")
+            if (code != 200) throw IllegalStateException("HTTP $code")
+            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            c.disconnect()
+        }
     }
 
     private fun httpGet(url: String): String {

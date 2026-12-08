@@ -69,6 +69,22 @@ public class RouteSafetyTest {
         assertEquals(-1.0, all.get(1).tollKm, 1e-9);
     }
 
+    @Test public void valhallaTollAndAlternates() {
+        // Google ornek polyline'i 1e6 hassasiyetle cozulunce 1/10 olcekli koordinat verir
+        List<double[]> d = RouteBuilder.decodePolyline6("_p~iF~ps|U_ulLnnqC");
+        assertEquals(2, d.size());
+        assertEquals(3.85, d.get(0)[0], 1e-9);
+        assertEquals(-12.02, d.get(0)[1], 1e-9);
+        String trip = "{\"legs\":[{\"shape\":\"_p~iF~ps|U_ulLnnqC\",\"maneuvers\":[{\"length\":12.5,\"toll\":true},{\"length\":3}]}],"
+                + "\"summary\":{\"length\":15.5,\"time\":900}}";
+        List<RouteBuilder.OsrmRoute> all = RouteBuilder.parseValhalla("{\"trip\":" + trip + ",\"alternates\":[{\"trip\":" + trip + "}]}");
+        assertEquals(2, all.size());
+        assertEquals(12.5, all.get(0).tollKm, 1e-9);
+        assertEquals(15.0, all.get(0).durationMin, 1e-9);
+        String req = RouteBuilder.valhallaRequest(Arrays.asList(new Route.Point("a", 39.9, 32.8, 0), new Route.Point("b", 41, 29, 0)), 0.0, true);
+        assertTrue(req, req.contains("\"use_tolls\":0.0") && req.contains("\"alternates\":1"));
+    }
+
     @Test public void poiAnnotationAndNightPreference() {
         Station a = new Station("a", "A", "op", 120, 2, "CCS", 39.0, 32.0, "t", "", false, false, false, null);
         Station b = new Station("b", "B", "op", 120, 2, "CCS", 39.5, 32.5, "t", "", false, false, false, null);

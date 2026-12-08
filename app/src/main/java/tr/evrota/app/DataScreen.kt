@@ -77,7 +77,7 @@ fun DataScreen(state: AppState) {
                 "Harita: © OpenStreetMap katkıcıları (ODbL)" to "https://www.openstreetmap.org/copyright",
                 "Türkiye geneli istasyonlar: EPDK Serbest Erişim Platformu (Şarj@TR)" to "https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisimplatformu--sarj@tr",
                 "Gömülü koridor verisi: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
-                "Yol geometrisi: OSRM (FOSSGIS sunucusu, OpenStreetMap verisi)" to "https://routing.openstreetmap.de/about.html",
+                "Yol, ücretli kesimler, ücretsiz rota: Valhalla (FOSSGIS sunucusu, OpenStreetMap verisi); yedek: OSRM" to "https://valhalla1.openstreetmap.de",
                 "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
                 "Yer arama: Photon (komoot), OpenStreetMap verisi" to "https://photon.komoot.io",
                 "Hava tahmini: Open-Meteo Forecast API (CC BY 4.0)" to "https://open-meteo.com/en/docs",

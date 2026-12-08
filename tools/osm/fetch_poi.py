@@ -17,7 +17,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+ENDPOINTS = [
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+]
 USER_AGENT = "Rota2Go-data/1.0 (+https://github.com/feritstar/evSarjRota)"
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "osm" / "poi_tr.json"
@@ -40,12 +44,16 @@ def overpass(body: str) -> list:
     last = None
     for url in ENDPOINTS:
         req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT})
-        try:
-            with urllib.request.urlopen(req, timeout=360) as r:
-                return json.loads(r.read().decode("utf-8"))["elements"]
-        except (urllib.error.URLError, TimeoutError, KeyError, json.JSONDecodeError) as e:
-            last = e
-            time.sleep(10)
+        for attempt in range(2):
+            try:
+                with urllib.request.urlopen(req, timeout=360) as r:
+                    text = r.read().decode("utf-8")
+                if not text.lstrip().startswith("{"):
+                    raise ValueError("JSON olmayan yanit: " + text[:80].replace("\n", " "))
+                return json.loads(text)["elements"]
+            except (urllib.error.URLError, TimeoutError, KeyError, ValueError) as e:
+                last = f"{url}: {e}"
+                time.sleep(20)
     raise Unavailable(str(last))
 
 

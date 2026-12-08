@@ -128,7 +128,7 @@ fun AppRoot(state: AppState) {
         drawerContent = {
             ModalDrawerSheet {
                 Column(Modifier.padding(20.dp)) {
-                    Text("Menzilo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Rota2Go", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
                         if (state.userName.isBlank()) "Profil adı girilmedi" else state.userName,
                         style = MaterialTheme.typography.bodyMedium

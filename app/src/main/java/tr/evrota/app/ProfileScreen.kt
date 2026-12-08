@@ -51,7 +51,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (onboarding) {
-            Text("Menzilo'ya hoş geldin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Rota2Go'ya hoş geldin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
                 "Planlar aracının batarya ve tüketim değerleriyle hesaplanır. Önce aracını seç; sonra rotanı belirleyelim. " +
                     "Bu bilgileri istediğin zaman menüdeki Profil ve araç sayfasından değiştirebilirsin.",

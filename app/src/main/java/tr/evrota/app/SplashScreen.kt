@@ -29,12 +29,12 @@ fun SplashScreen() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
-            painter = painterResource(R.drawable.menzilo_logo),
-            contentDescription = "Menzilo",
+            painter = painterResource(R.drawable.rota2go_logo),
+            contentDescription = "Rota2Go",
             modifier = Modifier.size(168.dp)
         )
         Spacer(Modifier.height(24.dp))
-        Text("Menzilo", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Rota2Go", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             "Mola ver, şarj et, yola devam",
             color = Color(0xFF7FE3C9),

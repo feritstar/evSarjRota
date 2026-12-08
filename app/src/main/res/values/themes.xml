@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Acilista beyaz parlama olmasin: pencere zemini acilis ekraniyla ayni koyu renk -->
-    <style name="Theme.Menzilo" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.Rota2Go" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:statusBarColor">@color/splash_background</item>
     </style>

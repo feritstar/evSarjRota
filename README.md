@@ -6,6 +6,8 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 ## 0.14'te yenilenenler
 
+- **Yer arama düzeltmesi:** Photon servisi yanıt vermiyordu (zaman aşımı). Arama artık önce uygulamaya gömülü OSM yer adı dizininde (81 il, ~920 ilçe, ~23 bin semt/mahalle, ~37 bin köy; haftalık güncellenir) internetsiz ve anında yapılır; Photon kısa zaman aşımıyla denenir; adres için "Ara" ile Nominatim.
+
 - **Şarj fiyatları:** 50 işletmecinin DC liste fiyatı (`data/prices/operators.json`, elle derlenir; uygulama 12 saatte bir repodan alır, yoksa gömülü tablo). Durak kartında TL/kWh ve durak ücreti, sonuçta toplam şarj ücreti. Fiyat telefonda düzeltilebilir. Yüksek güç tarifesi (ör. ZES ≥150 kW) ayrı.
 - **Öncelik:** En hızlı / Dengeli / En ucuz. Ücret, planlayıcının amacına dakika karşılığıyla girer (dengeli 100 TL = 5 dk, ucuz 100 TL = 25 dk); rezerv ve yedek kuralları değişmez.
 - **Serbest sürüş:** Durak planlanmaz. Tahmini şarj ve menzil, önündeki istasyonlar (mesafe, varış şarjı, kW, fiyat), menzildeki son istasyon. Sesli: şarj ~%50'ye inince bir kez özet, sonra hızlı/tesis istasyonlarına 5 km kala; son güvenli istasyona 15 km ve 3 km kala (kapatılamaz, %3 ek pay); geçilirse alarm ve kurtarma ekranı. İstasyonda 2 dk durunca yeni şarj sorulur. İsteğe bağlı 15/30 km düzenli anons.

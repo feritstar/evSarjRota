@@ -18,6 +18,32 @@ jobs:
         run: |
           mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/E2E.java
           cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c E2E
+      - name: EPDK alanlari (fiyat var mi?)
+        run: |
+          curl -s -m 180 -A "Rota2Go-probe/1.0" -H "Content-Type: application/json" -H "Accept: application/json" https://apigateway.epdk.gov.tr/sarjIstasyonlari -o e.json || true
+          python3 - <<'PY'
+          import json, collections, re
+          d = json.load(open("e.json"))
+          recs = d if isinstance(d, list) else (d.get("data") or d.get("result") or [])
+          print("ust anahtarlar:", list(d.keys()) if isinstance(d, dict) else "liste", "kayit:", len(recs))
+          top, sock = collections.Counter(), collections.Counter()
+          for r in recs:
+              top.update(k for k, v in r.items() if v not in (None, "", []))
+              for s in r.get("soketler") or []:
+                  if isinstance(s, dict): sock.update(k for k, v in s.items() if v not in (None, "", []))
+          print("istasyon alanlari (dolu sayisi):", dict(top))
+          print("soket alanlari (dolu sayisi):", dict(sock))
+          pat = re.compile("fiyat|ucret|ücret|price|tarife|bedel|tl", re.I)
+          shown = 0
+          for r in recs:
+              hits = {k: v for k, v in r.items() if pat.search(k)}
+              for s in r.get("soketler") or []:
+                  if isinstance(s, dict): hits.update({"soket." + k: v for k, v in s.items() if pat.search(k)})
+              if hits and any(v not in (None, "", []) for v in hits.values()):
+                  print("ornek:", r.get("marka"), hits); shown += 1
+              if shown >= 8: break
+          print("ornek kayit:", json.dumps(recs[0], ensure_ascii=False)[:1500] if recs else "-")
+          PY
       - name: OSRM ucretli yol sinifi
         run: |
           for c in "28.98,41.03;27.14,38.42" "32.85,39.93;28.98,41.03"; do

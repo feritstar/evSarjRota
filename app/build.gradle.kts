@@ -8,6 +8,9 @@ android {
     namespace = "tr.evrota.app"
     compileSdk = 34
 
+    // OSM yer adi dizini APK'ya gomulur (internetsiz arama)
+    sourceSets["main"].assets.srcDir("../data/osm")
+
     defaultConfig {
         applicationId = "tr.evrota.app"
         minSdk = 26

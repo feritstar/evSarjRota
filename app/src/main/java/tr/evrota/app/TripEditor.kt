@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -160,25 +161,45 @@ fun PlaceSearchDialog(
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var indexReady by remember { mutableStateOf(PlaceIndex.ready()) }
+    LaunchedEffect(Unit) { if (!indexReady) { withContext(Dispatchers.IO) { PlaceIndex.ensure(context) }; indexReady = PlaceIndex.ready() } }
+
+    // 1) Yerel dizin: yazarken aninda (il, ilce, semt, koy)
+    val local = remember(query, indexReady) { if (indexReady) PlaceIndex.search(query) else emptyList() }
+    // 2) Photon: duraklamada; yanit vermezse sessizce gecilir
     LaunchedEffect(query) {
         error = null
-        if (query.trim().length < 3) {
-            results = emptyList()
-            loading = false
-            return@LaunchedEffect
-        }
-        delay(600) // yazmaya devam edilirse bu is iptal olur (adil kullanim)
+        results = emptyList()
+        if (query.trim().length < 3) { loading = false; return@LaunchedEffect }
+        delay(700)
         loading = true
         try {
-            val r = withContext(Dispatchers.IO) { Geocoder.search(query) }
-            results = r
-            if (r.isEmpty()) error = "Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin."
+            results = withContext(Dispatchers.IO) { Geocoder.search(query) }
         } catch (e: Exception) {
-            error = "Arama yapılamadı (${e.message ?: e.javaClass.simpleName}). İnternet bağlantını kontrol et."
+            results = emptyList()
         } finally {
             loading = false
         }
     }
+    // 3) Adres aramasi (Nominatim): yalnizca kullanici isteyince
+    fun searchAddress() {
+        if (query.trim().length < 3) return
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                val r = withContext(Dispatchers.IO) { Geocoder.searchAddress(query) }
+                results = r
+                if (r.isEmpty() && local.isEmpty()) error = "Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin."
+            } catch (e: Exception) {
+                error = "Adres araması yapılamadı (${e.message ?: e.javaClass.simpleName})."
+            } finally { loading = false }
+        }
+    }
+    val merged = (local + results.filter { r -> local.none { l -> l.name.equals(r.name, true) &&
+        tr.evrota.engine.Geo.distKm(l.lat, l.lon, r.lat, r.lon) < 3 } }).take(12)
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
@@ -192,8 +213,11 @@ fun PlaceSearchDialog(
                     onValueChange = { query = it },
                     label = { Text("Yer, ilçe ya da adres ara") },
                     singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchAddress() }),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (query.trim().length >= 3) TextButton(onClick = { searchAddress() }) { Text("Adres / yer adı olarak ara") }
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -204,9 +228,12 @@ fun PlaceSearchDialog(
                         item { Text("Son kullanılanlar", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp)) }
                         items(recent) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
                     }
-                    items(results) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
+                    items(merged) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
+                    if (query.trim().length >= 2 && merged.isEmpty() && !loading && error == null)
+                        item { Text("Listede yoksa ‘Adres / yer adı olarak ara’ya dokun.", style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp)) }
                 }
-                Text("Arama: Photon (komoot) · © OpenStreetMap katkıcıları", style = MaterialTheme.typography.bodySmall)
+                Text("Arama: yerel OSM dizini, Photon, Nominatim · © OpenStreetMap katkıcıları", style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Vazgeç") }
             }
         }

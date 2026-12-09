@@ -46,18 +46,56 @@ object Geocoder {
     private const val URL_BASE = "https://photon.komoot.io/api/"
     private const val USER_AGENT = "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)"
 
+    /** Photon (yazarken kullanilabilir). Kisa zaman asimi: servis yanit vermezse hizla yedege gecilir. */
     fun search(query: String, biasLat: Double? = null, biasLon: Double? = null): List<Place> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
         var url = "$URL_BASE?q=$q&limit=8&bbox=25.5,35.5,45.0,42.5"
         if (biasLat != null && biasLon != null) url += String.format(Locale.US, "&lat=%.4f&lon=%.4f", biasLat, biasLon)
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 10000
-        c.readTimeout = 15000
+        c.connectTimeout = 4000
+        c.readTimeout = 6000
         c.setRequestProperty("User-Agent", USER_AGENT)
         try {
             if (c.responseCode != 200) throw IllegalStateException("Arama servisi HTTP ${c.responseCode}")
             val text = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             return parse(text)
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    @Volatile private var lastNominatimMs = 0L
+
+    /**
+     * Nominatim (OSM) adres aramasi. Kullanim kurali geregi yazarken degil, yalnizca kullanici "Ara" deyince
+     * ve saniyede en fazla bir istek.
+     */
+    fun searchAddress(query: String): List<Place> {
+        val wait = 1100 - (System.currentTimeMillis() - lastNominatimMs)
+        if (wait > 0) Thread.sleep(wait)
+        lastNominatimMs = System.currentTimeMillis()
+        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        val url = "https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=tr&limit=8&accept-language=tr&addressdetails=1"
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000
+        c.readTimeout = 12000
+        c.setRequestProperty("User-Agent", "Rota2Go/0.14 (hobi projesi; github.com/feritstar/evSarjRota)")
+        try {
+            if (c.responseCode != 200) throw IllegalStateException("Adres servisi HTTP ${c.responseCode}")
+            val arr = org.json.JSONArray(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val out = mutableListOf<Place>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val a = o.optJSONObject("address")
+                val name = o.optString("name").ifBlank { o.optString("display_name").substringBefore(",") }
+                val detail = listOf("suburb", "town", "county", "city", "province", "state")
+                    .mapNotNull { a?.optString(it)?.takeIf { v -> v.isNotBlank() && v != name } }.distinct().take(3).joinToString(", ")
+                val lat = o.optString("lat").toDoubleOrNull() ?: continue
+                val lon = o.optString("lon").toDoubleOrNull() ?: continue
+                val p = Place(name, detail, lat, lon)
+                if (out.none { it.label() == p.label() }) out += p
+            }
+            return out
         } finally {
             c.disconnect()
         }

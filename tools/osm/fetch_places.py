@@ -30,7 +30,7 @@ map_to_area->.ils;
 foreach.ils->.il(
   .il out tags;
   node(area.il)["place"~"^(city|town|suburb|quarter|neighbourhood|village)$"]["name"];
-  out tags qt;
+  out qt;
 );"""
 
 
@@ -68,7 +68,7 @@ def build(elements: list) -> dict:
             ils.append(il_name(t))
             cur = len(ils) - 1
             continue
-        if e.get("type") != "node" or cur < 0:
+        if e.get("type") != "node" or cur < 0 or "lat" not in e:
             continue
         k = KIND.get(t.get("place"))
         name = (t.get("name:tr") or t.get("name") or "").strip()

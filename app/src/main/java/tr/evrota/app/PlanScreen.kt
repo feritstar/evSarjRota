@@ -1,5 +1,10 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -45,12 +50,25 @@ fun PlanScreen(state: AppState) {
     val scope = rememberCoroutineScope()
     val v = state.vehicle
     var seasonDialog by remember { mutableStateOf(false) }
+    // Serbest surus: rota hazirlanir, izin alinir, yolculuk modu durak planlamadan baslar
+    val freeStart = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { res ->
+        val loc = res[android.Manifest.permission.ACCESS_FINE_LOCATION] == true || res[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (loc) {
+            Journey.startFree(context, state)
+            state.screen = Screen.FREE
+            val end = state.route.latLonAt(state.route.totalKm())
+            openPoint(context, end[0], end[1], state.destination?.name ?: "Varış")
+        } else state.planError = "Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır."
+    }
 
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ModeSwitch(state)
             TripCard(state)
 
             // Arac, kalkis, ucretli yol, mevsim, guvenlik: tek dokunusluk cipler
@@ -68,6 +86,11 @@ fun PlanScreen(state: AppState) {
                 }
                 InfoChip(R.drawable.ic_thermo, "${state.season.label} · ${temp(state.season.defaultTempC)}",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { seasonDialog = true }
+                if (!state.freeMode) InfoChip(
+                    when (state.planPriority) { 0 -> R.drawable.ic_speed; 2 -> R.drawable.ic_toll; else -> R.drawable.ic_tune },
+                    when (state.planPriority) { 0 -> "En hızlı"; 2 -> "En ucuz"; else -> "Dengeli" },
+                    MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface
+                ) { state.planPriority = (state.planPriority + 1) % 3; state.result = null }
                 InfoChip(R.drawable.ic_shield, "Güvenlik",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.SETTINGS }
             }
@@ -94,7 +117,15 @@ fun PlanScreen(state: AppState) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.planError?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodyMedium) }
-                GradientButton("Rotayı planla", { scope.launch { runPlan(state, context) } },
+                GradientButton("Rotayı planla", {
+                    scope.launch {
+                        runPlan(state, context)
+                        if (state.freeMode && state.planError == null && state.result != null) {
+                            state.screen = Screen.PLAN
+                            freeStart.launch(tripPermissions())
+                        }
+                    }
+                },
                     Modifier.fillMaxWidth(), icon = R.drawable.ic_route, enabled = !state.busy) {
                     if (state.busy) Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
@@ -103,7 +134,8 @@ fun PlanScreen(state: AppState) {
                     } else Row(verticalAlignment = Alignment.CenterVertically) {
                         Ico(R.drawable.ic_route, tint = Brand.onBrand, size = 20.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Rotayı planla", color = Brand.onBrand, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(if (state.freeMode) "Serbest yola çık" else "Rotayı planla", color = Brand.onBrand,
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -149,4 +181,35 @@ private fun pickDeparture(context: android.content.Context, state: AppState) {
             state.result = null
         }
     }.show()
+}
+
+
+/** Planli / Serbest secimi. */
+@Composable
+private fun ModeSwitch(state: AppState) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        listOf(false to "Planlı", true to "Serbest").forEach { (free, label) ->
+            val sel = state.freeMode == free
+            Box(
+                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(50))
+                    .background(if (sel) Brand.gradient else androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Transparent))
+                    .clickable { state.freeMode = free },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Ico(if (free) R.drawable.ic_alt_route else R.drawable.ic_route, size = 18.dp,
+                        tint = if (sel) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("  $label", color = if (sel) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
+        }
+    }
+    if (state.freeMode) Text(
+        "Durak planlanmaz. Yolda önündeki istasyonları görürsün; şarj azalınca ve menzildeki son istasyona yaklaşınca sesli uyarı alırsın.",
+        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

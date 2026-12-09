@@ -139,6 +139,7 @@ suspend fun runPlan(state: AppState, context: Context) {
         } else if (state.poi == null) {
             loadPoi(state, context, allowNetwork = true)
         }
+        loadPrices(state, context, allowNetwork = true)
         val departMs = state.departureMs ?: System.currentTimeMillis()
         state.busyText = "Yolculuk günü hava tahmini alınıyor…"
         val firstRoute = state.route
@@ -238,6 +239,16 @@ private fun alternativeText(state: AppState, c: RouteRepository.Candidates?, cho
     }
 }
 
+/** Fiyat tablosunu yukler, kullanici duzeltmelerini uygular, istasyonlara yazar. */
+suspend fun loadPrices(state: AppState, context: Context, allowNetwork: Boolean, force: Boolean = false) {
+    val pr = withContext(Dispatchers.IO) { StationRepository.prices(context, allowNetwork, force) }
+    pr.setOverrides(state.priceOverrides)
+    state.prices = pr
+    state.pricesUpdated = pr.updated
+    withContext(Dispatchers.Default) { pr.annotate(state.stations) }
+    state.priceVersion++
+}
+
 /** OSM cevre dizinini yukler ve eldeki istasyonlari etiketler. */
 suspend fun loadPoi(state: AppState, context: Context, allowNetwork: Boolean) {
     val idx = withContext(Dispatchers.IO) { StationRepository.poi(context, allowNetwork) } ?: return
@@ -266,6 +277,7 @@ suspend fun refreshStations(state: AppState, context: Context) {
 
 fun applyStations(state: AppState, loaded: StationRepository.Loaded) {
     state.poi?.annotate(loaded.stations)
+    state.prices?.annotate(loaded.stations)
     state.stations = loaded.stations
     state.stationSource = StationSource.EPDK
     state.stationGeneratedAt = loaded.generatedAt

@@ -30,7 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import tr.evrota.engine.FreeDrive
+import tr.evrota.engine.Opportunity
+import tr.evrota.engine.PlanParams
 import tr.evrota.engine.PlanResult
+import tr.evrota.engine.Route
+import tr.evrota.engine.Site
+import tr.evrota.engine.Station
+import tr.evrota.engine.Vehicle
 import tr.evrota.engine.Replanner
 import tr.evrota.engine.TripMonitor
 import java.util.Locale
@@ -53,14 +60,60 @@ object Journey {
     data class Missed(val index: Int, val name: String, val fullKm: Double, val lat: Double, val lon: Double,
                       val lateralKm: Double, val atKm: Double, val expectedSoc: Double?)
 
+    // ---- serbest surus ----
+    internal var free: FreeDrive? = null
+    var freeActive by mutableStateOf(false)
+    var freeSoc by mutableStateOf<Double?>(null)
+    var freeRangeKm by mutableStateOf<Double?>(null)
+    var freeDestOk by mutableStateOf(false)
+    var freeAhead by mutableStateOf<List<FreeDrive.Ahead>>(emptyList())
+    /** Istasyonda durdu: yeni sarj sorulacak. */
+    var askSoc by mutableStateOf<String?>(null)
+    /** Serbest surus: duzenli anons araligi (km). */
+    var announceKm = 0.0
+
+    // ---- planli yolculukta daha iyi istasyon ----
+    var offer by mutableStateOf<Opportunity.Offer?>(null)
+    var offersOn = true
+    internal val evaluated = HashSet<String>()
+
+    // Kurtarma / oneri hesaplari icin plan baglami
+    internal var ctxRoute: Route? = null
+    internal var ctxStations: List<Station> = emptyList()
+    internal var ctxExcluded: Set<String> = emptySet()
+    internal var ctxVehicle: Vehicle? = null
+    internal var ctxParams: PlanParams? = null
+    internal var allSites: List<Site>? = null
+    internal var plannedIds: Set<String> = emptySet()
+    internal var planResult: PlanResult? = null
+    internal var planOffsetKm = 0.0
+
+    private fun captureContext(state: AppState) {
+        ctxRoute = state.route
+        ctxStations = state.stations
+        ctxExcluded = state.excludedIds.toSet()
+        ctxVehicle = state.planVehicle
+        ctxParams = state.params()
+        allSites = null
+        announceKm = state.announceKm.toDouble()
+        offersOn = state.offerAlerts
+    }
+
     internal var monitor: TripMonitor? = null
     private var result: PlanResult? = null
     private var planOffset = 0.0
-    private var lateral = emptyList<Double>()
+    internal var lateral = emptyList<Double>()
 
     /** Etkin plani izlemeye al (yeni planda ya da kurtarma planinda yeniden cagrilir). */
     fun configure(state: AppState) {
         val r = state.result ?: return
+        captureContext(state)
+        free = null; freeActive = false
+        offer = null
+        evaluated.clear()
+        plannedIds = r.stops.map { it.site.id }.toSet()
+        planResult = r
+        planOffsetKm = state.planOffsetKm
         val targets = r.stops.map { TripMonitor.Target(prettyName(it.site.name), state.planOffsetKm + it.routeKm, it.site.lat, it.site.lon) }
         monitor = TripMonitor(state.route, targets)
         result = r
@@ -81,6 +134,78 @@ object Journey {
         active = true
     }
 
+    /** Serbest surus: durak planlanmaz; sarj tahmini, son guvenli istasyon uyarilari. */
+    fun startFree(context: Context, state: AppState) {
+        captureContext(state)
+        monitor = null; result = null; offer = null; missed = null; askSoc = null
+        val p = ctxParams!!
+        val sites = Site.build(state.route, state.stations, Site.Filter())
+        allSites = sites
+        free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
+        freeActive = true
+        freeSoc = state.startSoc.toDouble()
+        freeAhead = free!!.ahead(12)
+        freeDestOk = free!!.destinationReachable()
+        freeRangeKm = free!!.rangeKm()
+        nextName = null; nextDistKm = null; message = null
+        ContextCompat.startForegroundService(context, Intent(context, TripService::class.java))
+        active = true
+    }
+
+    /** Surucu gercek sarji girdi (serbest surus). */
+    fun confirmSoc(soc: Double) {
+        val f = free ?: return
+        f.confirmSoc(soc)
+        askSoc = null
+        refreshFree(f)
+    }
+
+    internal fun refreshFree(f: FreeDrive) {
+        freeSoc = f.socNow()
+        freeRangeKm = f.rangeKm()
+        freeDestOk = f.destinationReachable()
+        freeAhead = f.ahead(12)
+        currentKm = f.km().takeIf { !it.isNaN() }
+        offRoute = f.isOffRoute()
+    }
+
+    /** Serbest surus durum cumlesi ("Soyle" dugmesi). */
+    fun freeStatus(): String {
+        val f = free ?: return ""
+        val soc = num(f.socNow())
+        if (f.destinationReachable()) return "Tahmini şarj yüzde $soc. Şarjın varışa yetiyor."
+        val next = freeAhead.firstOrNull { it.reachable && it.distKm > 0.5 }
+        val ls = f.lastSafe()
+        return buildString {
+            append("Tahmini şarj yüzde $soc, menzil yaklaşık ${num(f.rangeKm())} kilometre.")
+            next?.let { append(" En yakın istasyon ${num(it.distKm)} kilometre sonra: ${prettyName(it.site.name)}, ${num(it.site.maxKw())} kilovat.") }
+            ls?.let { append(" Menzilindeki son istasyon ${num(it.routeKm - f.km().let { k -> if (k.isNaN()) 0.0 else k })} kilometre sonra: ${prettyName(it.name)}.") }
+        }
+    }
+
+    /** Daha iyi istasyon onerisini kabul et: once o istasyonda sarj, sonra yeni plan. */
+    fun acceptOffer(context: Context, state: AppState) {
+        val o = offer ?: return
+        val after = o.after
+        state.result = after.result
+        state.planRoute = after.route
+        state.planOffsetKm = after.fromKm
+        state.resultTab = 0
+        val first = TripMonitor.Target(prettyName(o.site.name), o.siteKm, o.site.lat, o.site.lon)
+        val rest = after.result.stops.map { TripMonitor.Target(prettyName(it.site.name), after.fromKm + it.routeKm, it.site.lat, it.site.lon) }
+        monitor = TripMonitor(state.route, listOf(first) + rest)
+        result = after.result
+        planOffset = after.fromKm
+        planResult = after.result
+        planOffsetKm = after.fromKm
+        lateral = listOf(o.site.lateralKm) + after.result.stops.map { it.site.lateralKm }
+        plannedIds = (listOf(o.site.id) + after.result.stops.map { it.site.id }).toSet()
+        nextName = first.name
+        message = "Önce ${first.name}: ${pct(o.departSocPct)}'e şarj"
+        offer = null
+        openPoint(context, o.site.lat, o.site.lon, first.name)
+    }
+
     fun stop(context: Context) {
         context.stopService(Intent(context, TripService::class.java))
         clear()
@@ -88,6 +213,7 @@ object Journey {
 
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
+        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList()
     }
 
     /** Servis calisiyorsa sesli soyletir. */
@@ -96,7 +222,7 @@ object Journey {
     }
 
     /** Kacan duraga geri donuluyor: alarm tekrarlanmaz, varis yine algilanir. */
-    fun rearm(index: Int) { monitor?.rearm(index); missed = null }
+    fun rearm(index: Int) { if (index >= 0) monitor?.rearm(index); missed = null }
 
     /** Planin tam rota km'sindeki tahmini sarji. */
     fun expectedAt(fullKm: Double): Double? {
@@ -147,6 +273,8 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         private const val CH_ALERT = "trip_alert"
         private const val ID_ONGOING = 41
         private const val ID_ALERT = 42
+        private const val ID_OFFER = 43
+        private const val ID_ASK = 44
     }
 
     private lateinit var lm: LocationManager
@@ -171,7 +299,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ServiceCompat.startForeground(this, ID_ONGOING, ongoing("Yolculuk modu açık", "GPS bekleniyor…"),
+        ServiceCompat.startForeground(this, ID_ONGOING, ongoing(if (Journey.free != null) "Serbest sürüş" else "Yolculuk modu açık", "GPS bekleniyor…"),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         intent?.getStringExtra(EXTRA_SAY)?.let { speak(it) }
         if (fast == null) listen(false)
@@ -191,31 +319,144 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         }
     }
 
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(Looper.getMainLooper())
+    @Volatile private var evaluating = false
+
     override fun onLocationChanged(loc: Location) {
-        val m = Journey.monitor ?: return
         val speed = if (loc.hasSpeed()) loc.speed * 3.6 else Double.NaN
+        Journey.free?.let { onFree(it, loc, speed); return }
+        val m = Journey.monitor ?: return
         val events = m.update(loc.latitude, loc.longitude, loc.time, speed)
         val lines = Journey.onEvents(m, events)
         lines.forEach { speak(it) }
         if (events.any { it.kind == TripMonitor.Kind.APPROACH_NEAR || it.kind == TripMonitor.Kind.APPROACH_EXIT }) vibrate(longArrayOf(0, 300))
         events.firstOrNull { it.kind == TripMonitor.Kind.MISSED }?.let { missedAlert() }
-        if (events.any { it.kind == TripMonitor.Kind.DESTINATION }) {
-            Journey.clear()
-            android.os.Handler(Looper.getMainLooper()).postDelayed({ stopSelf() }, 8_000)
-            return
-        }
+        if (events.any { it.kind == TripMonitor.Kind.DESTINATION }) { finishTrip(); return }
+        checkOffer(m)
         val d = Journey.nextDistKm
-        listen((d != null && d < 20) || Journey.offRoute || Journey.missed != null)
+        listen((d != null && d < 20) || Journey.offRoute || Journey.missed != null || Journey.offer != null)
         val title = Journey.nextName?.let { "Sıradaki durak: $it" } ?: "Varış noktasına"
         val text = buildString {
             d?.let { append(String.format(TR, "%.0f km", maxOf(it, 0.0))) }
             Journey.nextExpectedSoc?.let { append(" · tahmini ${pct(it)}") }
             Journey.message?.let { append(" · $it") }
         }
+        updateOngoing(title, text)
+    }
+
+    private fun updateOngoing(title: String, text: String) {
         if (title + text != lastText) {
             lastText = title + text
             getSystemService(NotificationManager::class.java).notify(ID_ONGOING, ongoing(title, text))
         }
+    }
+
+    private fun finishTrip() {
+        Journey.clear()
+        main.postDelayed({ stopSelf() }, 8_000)
+    }
+
+    /** Serbest surus: tahmini sarj, karar anlarinda anons. */
+    private fun onFree(f: FreeDrive, loc: Location, speed: Double) {
+        val events = f.update(loc.latitude, loc.longitude, loc.time, speed, Journey.announceKm)
+        Journey.refreshFree(f)
+        for (e in events) {
+            val name = e.site?.let { prettyName(it.name) } ?: ""
+            when (e.kind) {
+                FreeDrive.Kind.DESTINATION_REACHABLE -> speak("Tahmini şarjın varışa yetiyor. Gerekmedikçe uyarı vermeyeceğim.")
+                FreeDrive.Kind.COMFORT_ZONE -> speak(
+                    if (e.site != null) "Tahmini şarjın yüzde ${num(e.socAtSite)}. Önümüzdeki 60 kilometrede ${e.count} uygun istasyon var. İlki ${num(e.distKm)} kilometre sonra: $name, ${num(e.site.maxKw())} kilovat."
+                    else "Tahmini şarjın yüzde ${num(e.socAtSite)}. Şarj için uygun bir istasyon aramaya başla.")
+                FreeDrive.Kind.GOOD_STATION_AHEAD -> speak("${num(e.distKm)} kilometre sonra $name: ${num(e.site!!.maxKw())} kilovat" +
+                    (e.site.priceTlKwh().takeIf { !it.isNaN() }?.let { ", kilovatsaati ${String.format(TR, "%.2f", it).replace(",", " virgül ")} lira" } ?: "") + ".")
+                FreeDrive.Kind.LAST_SAFE_FAR -> { vibrate(longArrayOf(0, 400, 200, 400)); speak("Dikkat. ${num(e.distKm)} kilometre sonra $name, menzilindeki son istasyon. Geçersen sıradakine yetmeyebilir.") }
+                FreeDrive.Kind.LAST_SAFE_NEAR -> { vibrate(longArrayOf(0, 600, 200, 600)); speak("3 kilometre sonra son güvenli istasyon: $name. Şarj için çık.") }
+                FreeDrive.Kind.PASSED_LAST_SAFE -> {
+                    val s = e.site!!
+                    Journey.missed = Journey.Missed(-1, name, s.routeKm, s.lat, s.lon, s.lateralKm, f.km(), f.socNow())
+                    speak("Dikkat! Menzilindeki son istasyonu geçtin. Uygulamayı aç, seçenekleri gösteriyorum.")
+                    missedAlert()
+                }
+                FreeDrive.Kind.PERIODIC -> speak("En yakın istasyon ${num(e.distKm)} kilometre sonra: $name.")
+                FreeDrive.Kind.STOPPED_AT_STATION -> { Journey.askSoc = name; askSocAlert(name) }
+                FreeDrive.Kind.OFF_ROUTE -> Journey.message = "Rotanın dışındasın"
+                FreeDrive.Kind.BACK_ON_ROUTE -> Journey.message = null
+                FreeDrive.Kind.DESTINATION -> { speak("Varış noktasına ulaştın. Yolculuk modu kapanıyor."); finishTrip(); return }
+            }
+        }
+        val ls = f.lastSafe()
+        val near = ls != null && !f.km().isNaN() && ls.routeKm - f.km() < 20
+        listen(near || f.isOffRoute() || Journey.missed != null || (Journey.freeSoc ?: 100.0) <= FreeDrive.COMFORT_PCT + 5)
+        updateOngoing("Serbest sürüş · tahmini ${pct(f.socNow())}",
+            if (f.destinationReachable()) "Varışa yetiyor" else String.format(TR, "≈ %.0f km menzil", f.rangeKm()) +
+                (ls?.let { " · son güvenli: ${prettyName(it.name)}" } ?: ""))
+    }
+
+    /** Planli yolculuk: onumuzdeki 5,5–9 km'deki plan disi istasyon daha iyi mi? (arka planda, bir seferde bir aday) */
+    private fun checkOffer(m: TripMonitor) {
+        if (!Journey.offersOn || Journey.missed != null || evaluating) return
+        val km = m.km().takeIf { !it.isNaN() } ?: return
+        Journey.offer?.let { o ->
+            if (km > o.siteKm + 1) Journey.offer = null
+            return
+        }
+        val nextKm = m.nextStop().takeIf { it >= 0 }?.let { m.stops()[it].km } ?: return
+        val route = Journey.ctxRoute ?: return
+        val v = Journey.ctxVehicle ?: return
+        val p = Journey.ctxParams ?: return
+        val base = Journey.planResult ?: return
+        evaluating = true
+        worker.execute {
+            try {
+                val sites = Journey.allSites ?: Site.build(route, Journey.ctxStations, Site.Filter()).also { Journey.allSites = it }
+                val cand = sites.firstOrNull { s ->
+                    val d = s.routeKm - km
+                    d in 5.5..9.0 && s.routeKm < nextKm - 3 && s.id !in Journey.plannedIds && s.id !in Journey.evaluated
+                }
+                if (cand != null) {
+                    Journey.evaluated.add(cand.id)
+                    val arrive = Journey.expectedAt(cand.routeKm)
+                    val offer = arrive?.let {
+                        Opportunity.evaluate(route, Journey.ctxStations, Journey.ctxExcluded, v, p, base, Journey.planOffsetKm, cand, it)
+                    }
+                    if (offer != null) main.post { announceOffer(offer) }
+                }
+            } catch (e: Exception) {
+                // hesap hatasi yolculugu durdurmasin
+            } finally { evaluating = false }
+        }
+    }
+
+    private fun announceOffer(o: Opportunity.Offer) {
+        if (Journey.missed != null || Journey.monitor == null) return
+        Journey.offer = o
+        val name = prettyName(o.site.name)
+        val gain = when {
+            o.savedMin >= Opportunity.MIN_SAVED_MIN -> "kalan yolu yaklaşık ${num(o.savedMin)} dakika kısaltır"
+            else -> "yaklaşık ${num(o.savedTl)} lira daha ucuz"
+        }
+        val d = Journey.currentKm?.let { o.siteKm - it } ?: 5.0
+        speak("${num(d)} kilometre sonra $name, ${num(o.site.maxKw())} kilovat: $gain. Girmek istersen uygulamadan onayla.")
+        val n = NotificationCompat.Builder(this, CH_ALERT)
+            .setSmallIcon(R.drawable.ic_ev_station)
+            .setContentTitle("Daha iyi istasyon: $name")
+            .setContentText(gain.replaceFirstChar { it.uppercase() })
+            .setAutoCancel(true)
+            .setContentIntent(openApp(false))
+            .build()
+        try { getSystemService(NotificationManager::class.java).notify(ID_OFFER, n) } catch (_: SecurityException) {}
+    }
+
+    private fun askSocAlert(name: String) {
+        val n = NotificationCompat.Builder(this, CH_ALERT)
+            .setSmallIcon(R.drawable.ic_battery_charging)
+            .setContentTitle("Şarjın şimdi yüzde kaç?")
+            .setContentText("$name: yola çıkmadan şarjı gir, tahminler düzelsin")
+            .setAutoCancel(true)
+            .setContentIntent(openApp(false))
+            .build()
+        try { getSystemService(NotificationManager::class.java).notify(ID_ASK, n) } catch (_: SecurityException) {}
     }
 
     private fun openApp(recovery: Boolean): PendingIntent {
@@ -292,6 +533,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     override fun onDestroy() {
         lm.removeUpdates(this)
         tts?.shutdown()
+        worker.shutdownNow()
         releaseFocus()
         Journey.active = false
         super.onDestroy()

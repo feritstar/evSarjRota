@@ -43,6 +43,19 @@ public final class Site {
 
     public double maxKw() { return stations.get(0).kw; }
 
+    /** Sitedeki en uygun bilinen DC liste fiyati (TL/kWh); hicbiri bilinmiyorsa NaN. */
+    public double priceTlKwh() {
+        // Tesla istasyonlari baska markalara her yerde acik olmayabilir: baska secenek varsa fiyat hesabina katilmaz
+        double best = Double.NaN, tesla = Double.NaN;
+        for (Station s : stations) {
+            if (Double.isNaN(s.priceTlKwh)) continue;
+            if (s.operator != null && s.operator.toLowerCase(java.util.Locale.ROOT).contains("tesla")) {
+                if (Double.isNaN(tesla) || s.priceTlKwh < tesla) tesla = s.priceTlKwh;
+            } else if (Double.isNaN(best) || s.priceTlKwh < best) best = s.priceTlKwh;
+        }
+        return Double.isNaN(best) ? tesla : best;
+    }
+
     public int dcSockets() {
         int n = 0;
         for (Station s : stations) n += s.sockets;

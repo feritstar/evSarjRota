@@ -26,6 +26,29 @@ public final class PlanResult {
         }
 
         public boolean critical(double floorPct) { return backupArriveSocPct < floorPct; }
+
+        /** Bu durakta faturalanacak yaklasik enerji (kWh, sarj kaybi dahil). */
+        public double energyKwh(Vehicle v) { return Math.max(0, departSocPct - arriveSocPct) / 100.0 * v.usableKwh * Prices.CHARGE_LOSS; }
+        /** Liste fiyati (TL/kWh) ya da NaN. */
+        public double priceTlKwh() { return site.priceTlKwh(); }
+        /** Yaklasik durak ucreti (TL); fiyat bilinmiyorsa varsayilanla. */
+        public double costTl(Vehicle v, double defaultPrice) {
+            double p = priceTlKwh();
+            return energyKwh(v) * (Double.isNaN(p) ? defaultPrice : p);
+        }
+    }
+
+    /** Yolculugun yaklasik toplam sarj ucreti (TL). */
+    public double totalCostTl(Vehicle v) {
+        double c = 0;
+        for (Stop s : stops) c += s.costTl(v, paramsUsed.defaultPriceTlKwh);
+        return c;
+    }
+
+    /** Fiyati bilinmeyen durak var mi. */
+    public boolean anyUnknownPrice() {
+        for (Stop s : stops) if (Double.isNaN(s.priceTlKwh())) return true;
+        return false;
     }
 
     public final boolean feasible;

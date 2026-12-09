@@ -54,7 +54,7 @@ import tr.evrota.engine.PlanResult
 import tr.evrota.engine.Station
 import tr.evrota.engine.Sun
 
-private enum class Sheet { TOLL, NIGHT, WEATHER }
+private enum class Sheet { TOLL, NIGHT, WEATHER, COST }
 
 @Composable
 fun ResultScreen(state: AppState) {
@@ -138,6 +138,25 @@ fun ResultScreen(state: AppState) {
             KeyValue("Batarya sağlığı", pct(state.batteryHealth.toDouble()))
             KeyValue("Rota verisi", state.resultRouteSource.label)
         }
+        Sheet.COST -> DetailSheet("Şarj ücreti", R.drawable.ic_toll, { sheet = null }) {
+            val v = state.planVehicle
+            r.stops.forEachIndexed { i, st ->
+                val pr = st.priceTlKwh()
+                KeyValue("${i + 1}. ${prettyName(st.site.name)}",
+                    String.format(TR, "%.0f kWh × %s ≈ %,.0f TL", st.energyKwh(v),
+                        if (pr.isNaN()) "~" + String.format(TR, "%.2f", r.paramsUsed.defaultPriceTlKwh) else String.format(TR, "%.2f", pr),
+                        st.costTl(v, r.paramsUsed.defaultPriceTlKwh)))
+            }
+            KeyValue("Toplam", String.format(TR, "≈ %,.0f TL", r.totalCostTl(v)))
+            Text(
+                "Liste fiyatları ${state.pricesUpdated ?: "?"} tarihli; sarjfiyat.com.tr ve evrouteai.com'dan derlendi. " +
+                    "İstasyonda kampanya, konum/saat indirimi ya da zam olabilir. Şarj kaybı (~%8) dahil. " +
+                    (if (r.anyUnknownPrice()) "Fiyatı bilinmeyen durakta ortalama fiyat kullanıldı. " else "") +
+                    "Durak kartında işletmeci fiyatına dokunarak düzeltebilirsin.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            KeyValue("Öncelik", when (r.paramsUsed.costWeightMinPerTl) { 0.0 -> "En hızlı"; 0.25 -> "En ucuz"; else -> "Dengeli" })
+        }
         null -> {}
     }
 }
@@ -185,6 +204,11 @@ private fun Chips(state: AppState, r: PlanResult, info: TripInfo?, open: (Sheet)
             else InfoChip(R.drawable.ic_mountain, "Dağlar gündüz", Tone.okBg, Tone.success) { open(Sheet.NIGHT) }
         }
         val t = r.paramsUsed.tempOverrideC
+        if (r.feasible && r.stops.isNotEmpty()) {
+            state.priceVersion
+            InfoChip(R.drawable.ic_toll, String.format(TR, "≈ %,.0f TL şarj", r.totalCostTl(state.planVehicle)),
+                Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.COST) }
+        }
         InfoChip(R.drawable.ic_thermo, if (t != null) temp(t) else r.paramsUsed.season.label, Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
         if (state.batteryHealth < 100f) InfoChip(R.drawable.ic_health, "Sağlık ${pct(state.batteryHealth.toDouble())}", Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
     }
@@ -304,6 +328,12 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 }
             }
             SocBar(s.arriveSocPct, s.departSocPct)
+            state.priceVersion
+            val pr = s.priceTlKwh()
+            IconText(R.drawable.ic_toll,
+                if (pr.isNaN()) String.format(TR, "Fiyat bilinmiyor · ~%,.0f TL", s.costTl(state.planVehicle, state.params().defaultPriceTlKwh))
+                else String.format(TR, "%.2f TL/kWh · ≈ %,.0f TL", pr, s.costTl(state.planVehicle, pr)),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (s.departSocPct > 80.5) {
                 val extra = tr.evrota.engine.EnergyModel.ChargeCurve(state.planVehicle).minutes(maxOf(80.0, s.arriveSocPct), s.departSocPct, s.site.maxKw())
                 Text("%80 üstü yavaş dolar: bu kısım ~${num(extra)} dk", style = MaterialTheme.typography.labelMedium, color = Tone.warn)
@@ -323,7 +353,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
             }
             if (open) {
                 s.site.stations.forEach { st ->
-                    StationRow(st, context) {
+                    StationRow(st, context, state) {
                         if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
                         val fullKm = state.planOffsetKm + s.routeKm
                         state.onroadKm = fullKm
@@ -345,7 +375,9 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
 }
 
 @Composable
-private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
+private fun StationRow(st: Station, context: Context, state: AppState, onBroken: () -> Unit) {
+    var edit by remember { mutableStateOf(false) }
+    state.priceVersion
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(prettyName(st.operator) + (if (st.hotel) " (otel)" else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -353,10 +385,42 @@ private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
                 (if (st.kwEstimated) "~${num(st.kw)} kW?" else "${num(st.kw)} kW") + " · ${st.sockets} soket",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                if (st.priceTlKwh.isNaN()) "Fiyat yok · ekle" else String.format(TR, "%.2f TL/kWh", st.priceTlKwh) +
+                    (if (!st.priceOther.isNaN()) String.format(TR, " (başka kaynak %.2f)", st.priceOther) else "") + " · düzelt",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { edit = true }.padding(vertical = 2.dp)
+            )
         }
         IconButton(onClick = { openPoint(context, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = "Git") }
         IconButton(onClick = onBroken) { Ico(R.drawable.ic_report, desc = "Çalışmıyor", tint = Tone.danger) }
     }
+    if (edit) PriceDialog(state, st.priceName ?: st.operator, st.priceTlKwh) { edit = false }
+}
+
+/** Isletmeci DC fiyatini duzelt (yalnizca bu telefonda). */
+@Composable
+fun PriceDialog(state: AppState, name: String, current: Double, onDone: () -> Unit) {
+    var text by remember { mutableStateOf(if (current.isNaN()) "" else String.format(TR, "%.2f", current)) }
+    val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it in 1.0..50.0 }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("${prettyName(name)} DC fiyatı") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(text, { text = it }, singleLine = true, label = { Text("TL/kWh") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                Text("Yalnızca bu telefonda kullanılır; yeni planlarda geçerli olur.", style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        confirmButton = { TextButton(enabled = value != null, onClick = { state.setPriceOverride(name, value); onDone() }) { Text("Kaydet") } },
+        dismissButton = {
+            Row {
+                if (state.priceOverrides.containsKey(name)) TextButton(onClick = { state.setPriceOverride(name, null); onDone() }) { Text("Listeye dön") }
+                TextButton(onClick = onDone) { Text("Vazgeç") }
+            }
+        }
+    )
 }
 
 /** Son bacak ve varis. */
@@ -405,7 +469,7 @@ private fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", TR).fo
 private fun dayClock(ms: Long): String = java.text.SimpleDateFormat("d MMM HH:mm", TR).format(java.util.Date(ms))
 
 
-private fun tripPermissions(): Array<String> = buildList {
+fun tripPermissions(): Array<String> = buildList {
     add(android.Manifest.permission.ACCESS_FINE_LOCATION)
     add(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)

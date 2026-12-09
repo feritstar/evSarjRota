@@ -24,6 +24,9 @@ public final class Station {
     public final String note;
     /** OSM cevre etiketleri (PoiIndex doldurur). */
     public boolean nearServices, nearFuel, nearTown, poiChecked;
+    /** Liste fiyati TL/kWh (Prices doldurur; bilinmiyorsa NaN), diger kaynagin farkli degeri, tablo adi. */
+    public double priceTlKwh = Double.NaN, priceOther = Double.NaN;
+    public String priceName;
 
     public Station(String id, String name, String operator, double kw, int sockets, String connectors,
                    double lat, double lon, String source, String retrieved,

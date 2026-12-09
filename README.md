@@ -1,8 +1,15 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.13.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.14.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.14'te yenilenenler
+
+- **Şarj fiyatları:** 50 işletmecinin DC liste fiyatı (`data/prices/operators.json`, elle derlenir; uygulama 12 saatte bir repodan alır, yoksa gömülü tablo). Durak kartında TL/kWh ve durak ücreti, sonuçta toplam şarj ücreti. Fiyat telefonda düzeltilebilir. Yüksek güç tarifesi (ör. ZES ≥150 kW) ayrı.
+- **Öncelik:** En hızlı / Dengeli / En ucuz. Ücret, planlayıcının amacına dakika karşılığıyla girer (dengeli 100 TL = 5 dk, ucuz 100 TL = 25 dk); rezerv ve yedek kuralları değişmez.
+- **Serbest sürüş:** Durak planlanmaz. Tahmini şarj ve menzil, önündeki istasyonlar (mesafe, varış şarjı, kW, fiyat), menzildeki son istasyon. Sesli: şarj ~%50'ye inince bir kez özet, sonra hızlı/tesis istasyonlarına 5 km kala; son güvenli istasyona 15 km ve 3 km kala (kapatılamaz, %3 ek pay); geçilirse alarm ve kurtarma ekranı. İstasyonda 2 dk durunca yeni şarj sorulur. İsteğe bağlı 15/30 km düzenli anons.
+- **Yolda daha iyi istasyon:** Planlı yolculukta plan dışı bir istasyon kalan yolu ≥10 dk kısaltıyor ya da ≥150 TL ucuzlatıyorsa 5 km kala tek sesli öneri; "Gir" ile o istasyondan sonrası yeniden planlanır.
 
 ## 0.13'te yenilenenler
 

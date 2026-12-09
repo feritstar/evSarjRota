@@ -144,10 +144,10 @@ fun RecoveryScreen(state: AppState) {
         } else options!!.forEach { o -> OptionCard(o, m, hereKm, { apply(o) }) {
             // Geri donus: alarmi sustur, kacan duragi yeniden izle, navigasyonu ac
             m?.let { Journey.rearm(it.index); openPoint(context, it.lat, it.lon, it.name) }
-            state.screen = Screen.RESULT
+            state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
         } }
 
-        TextButton(onClick = { Journey.missed = null; state.screen = Screen.RESULT }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = { Journey.missed = null; state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text("Uyarıyı kapat")
         }
     }
@@ -209,6 +209,47 @@ fun JourneyBar(state: AppState) {
     if (!Journey.active) return
     val context = LocalContext.current
     val m = Journey.missed
+    val o = Journey.offer
+    if (m == null && o != null) {
+        // Daha iyi istasyon onerisi
+        Row(
+            Modifier.fillMaxWidth().background(Tone.okBg).padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Ico(R.drawable.ic_ev_station, tint = Tone.success, size = 20.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text("Daha iyi istasyon: ${prettyName(o.site.name)}", style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                val gain = listOfNotNull(
+                    o.savedMin.takeIf { it >= 1 }?.let { "−${dur(it)}" },
+                    o.savedTl.takeIf { it >= 1 }?.let { String.format(TR, "−%.0f TL", it) },
+                    Journey.currentKm?.let { String.format(TR, "%.0f km sonra", maxOf(0.0, o.siteKm - it)) }
+                )
+                Text(gain.joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+            }
+            TextButton(onClick = { Journey.offer = null }) { Text("Hayır") }
+            TextButton(onClick = { Journey.acceptOffer(context, state) }) { Text("Gir", fontWeight = FontWeight.Bold) }
+        }
+        return
+    }
+    if (m == null && Journey.freeActive) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { state.screen = Screen.FREE }
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Ico(R.drawable.ic_alt_route, tint = Brand.green, size = 20.dp)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text("Serbest sürüş · tahmini ${pct(Journey.freeSoc ?: 0.0)}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(listOfNotNull(
+                    if (Journey.freeDestOk) "varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) },
+                    Journey.message ?: if (Journey.currentKm == null) "GPS bekleniyor" else null
+                ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            TextButton(onClick = { Journey.stop(context) }) { Text("Bitir") }
+        }
+        return
+    }
     val bg = if (m != null) Tone.dangerBg else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         Modifier.fillMaxWidth().background(bg)

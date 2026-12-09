@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,19 @@ fun SettingsScreen(state: AppState) {
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
+        SectionTitle("Sesli uyarılar")
+        SwitchSetting("Yolda daha iyi istasyon önerisi", state.offerAlerts, { state.offerAlerts = it; Journey.offersOn = it },
+            help = "Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez.")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Serbest sürüşte düzenli anons", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            InfoButton("Düzenli anons", "Seçilen aralıkla en yakın ulaşılabilir istasyonu söyler. Kapalıyken yine de şarj ~%50'ye inince, hızlı istasyonlara yaklaşınca ve menzildeki son istasyondan önce uyarı verilir.")
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to "Kapalı", 15 to "15 km", 30 to "30 km").forEach { (km, label) ->
+                FilterChip(selected = state.announceKm == km, onClick = { state.announceKm = km; Journey.announceKm = km.toDouble() }, label = { Text(label) })
+            }
+        }
+
         SectionTitle("Mola")
         SwitchSetting(
             "Mola aralığı sınırı", state.breaksOn, { state.breaksOn = it; state.result = null },

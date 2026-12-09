@@ -68,6 +68,30 @@ object StationRepository {
         return if (f.exists()) try { PoiIndex(f.readText()) } catch (e: Exception) { null } else null
     }
 
+    private const val PRICES_URL = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/prices/operators.json"
+    private const val PRICES_REFRESH_MS = 12L * 60 * 60 * 1000
+    private fun pricesFile(ctx: Context) = File(ctx.filesDir, "prices_operators.json")
+
+    /** Isletmeci fiyat tablosu: repodan (12 saatte bir), yoksa onbellek, o da yoksa uygulamaya gomulu tablo. */
+    fun prices(ctx: Context, allowNetwork: Boolean, force: Boolean = false): tr.evrota.engine.Prices {
+        val f = pricesFile(ctx)
+        val stale = force || !f.exists() || System.currentTimeMillis() - f.lastModified() > PRICES_REFRESH_MS
+        if (allowNetwork && stale) {
+            try {
+                val text = httpGet(PRICES_URL)
+                val pr = tr.evrota.engine.Prices(text)
+                if (pr.entries.size >= 10) {
+                    val tmp = File(ctx.filesDir, "prices_operators.tmp")
+                    tmp.writeText(text)
+                    tmp.renameTo(f)
+                    return pr
+                }
+            } catch (e: Exception) { /* onbellek / gomulu tabloyla devam */ }
+        }
+        if (f.exists()) try { return tr.evrota.engine.Prices(f.readText()) } catch (e: Exception) {}
+        return tr.evrota.engine.Prices.embedded()
+    }
+
     private fun parse(text: String, time: Long): Loaded {
         val stations = DataLoader.stations(text)
         val root = MiniJson.obj(MiniJson.parse(text))

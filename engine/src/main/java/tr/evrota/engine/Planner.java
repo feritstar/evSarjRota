@@ -95,6 +95,12 @@ public final class Planner {
         int maxC = (int) Math.floor(p.maxChargePct);
         int start = (int) Math.floor(p.startSocPct);
 
+        // Ucret: 1% sarj kac TL (fiyat bilinmiyorsa varsayilan), dakikaya cevrilmis agirlikla
+        double[] tlPerPct = new double[n];
+        for (int s = 0; s < n; s++) {
+            double pr = sites.get(s).priceTlKwh();
+            tlPerPct[s] = vehicle.usableKwh / 100.0 * Prices.CHARGE_LOSS * (Double.isNaN(pr) ? p.defaultPriceTlKwh : pr);
+        }
         // Her site icin 0..100% kumulatif sarj suresi tablosu (dk)
         double[][] cum = new double[n][101];
         EnergyModel.ChargeCurve curve = new EnergyModel.ChargeCurve(vehicle);
@@ -140,6 +146,7 @@ public final class Planner {
                                 + si.preferencePenaltyMin()
                                 + si.placePenaltyMin(p.departureEpochMs > 0
                                     && Sun.isDark(si.lat, si.lon, p.departureEpochMs + (long) (best[i][a] * 60000)))
+                                + p.costWeightMinPerTl * tlPerPct[i - 1] * (d - a)
                                 - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
                     for (int j = i + 1; j <= n + 1; j++) {

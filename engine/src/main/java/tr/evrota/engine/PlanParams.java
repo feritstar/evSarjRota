@@ -32,6 +32,13 @@ public final class PlanParams {
     public boolean requireBackup = true;
     /** Yedek istasyona varista en az kalacak sarj (%). */
     public double backupFloorPct = 3;
+    /**
+     * Ucret agirligi: 1 TL kac dakikaya bedel (0 = yalnizca sure). Dengeli ~0,05 (100 TL = 5 dk), ucuz ~0,25.
+     * Guvenlik kisitlari (rezervler, yedek) bundan etkilenmez.
+     */
+    public double costWeightMinPerTl = 0;
+    /** Fiyati bilinmeyen istasyon icin varsayilan TL/kWh. */
+    public double defaultPriceTlKwh = 13.0;
     /** Otoyol seyir hizi (km/h). Tuketim 110 km/h olcumune gore olceklenir; yavaslamak menzili uzatir. */
     public double cruiseKmh = 110;
     /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
@@ -58,6 +65,8 @@ public final class PlanParams {
         p.maxDriveMin = maxDriveMin;
         p.requireBackup = requireBackup;
         p.cruiseKmh = cruiseKmh;
+        p.costWeightMinPerTl = costWeightMinPerTl;
+        p.defaultPriceTlKwh = defaultPriceTlKwh;
         p.backupFloorPct = backupFloorPct;
         p.departureEpochMs = departureEpochMs;
         return p;

@@ -1,5 +1,7 @@
 package tr.evrota.app
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,6 +68,39 @@ fun DataScreen(state: AppState) {
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (state.busy) "Alınıyor…" else "İstasyon verisini güncelle") }
+        }
+
+        InfoCard("Şarj fiyatları") {
+            state.priceVersion
+            val pr = state.prices
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconText(R.drawable.ic_toll, "${pr?.entries?.size ?: 0} işletmeci")
+                IconText(R.drawable.ic_clock, "Liste: ${state.pricesUpdated ?: "yüklenmedi"}")
+            }
+            Text("Elle derlenen DC liste fiyatları (sarjfiyat.com.tr, evrouteai.com). İstasyonda indirim ya da zam olabilir.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val ov = state.priceOverrides
+            if (ov.isNotEmpty()) {
+                Text("Senin düzeltmelerin", style = MaterialTheme.typography.titleSmall)
+                ov.forEach { (name, v) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(String.format(TR, "%s: %.2f TL/kWh", prettyName(name), v), modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(onClick = { state.setPriceOverride(name, null) }) { Text("Sil") }
+                    }
+                }
+            }
+            var showAll by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            androidx.compose.material3.TextButton(onClick = { showAll = !showAll }) { Text(if (showAll) "Listeyi gizle" else "Tüm fiyatları göster") }
+            if (showAll) pr?.entries?.sortedBy { it.dc }?.forEach { e ->
+                Text(String.format(TR, "%s · %.2f", e.name, e.dc) +
+                    (if (!e.dcHigh.isNaN()) String.format(TR, " (≥%.0f kW: %.2f)", e.highKw, e.dcHigh) else "") +
+                    (if (!e.dcOther.isNaN()) String.format(TR, " · başka kaynak %.2f", e.dcOther) else ""),
+                    style = MaterialTheme.typography.labelMedium)
+            }
+            OutlinedButton(
+                onClick = { scope.launch { loadPrices(state, context, allowNetwork = true, force = true) } },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Fiyat listesini güncelle") }
         }
 
         InfoCard("Araç kataloğu") {

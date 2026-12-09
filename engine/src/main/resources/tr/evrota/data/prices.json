@@ -1,0 +1,478 @@
+{
+ "version": 1,
+ "updated": "2026-12-09",
+ "defaultDc": 13.0,
+ "note": "Elle derlenen DC liste fiyatları (TL/kWh). Birincil kaynak sarjfiyat.com.tr (2026-12-08); yoksa evrouteai.com (2026-12-09). dcOther: diğer kaynağın farklı değeri. İstasyonda konum/saat indirimi ya da zam olabilir.",
+ "operators": [
+  {
+   "name": "Trugo",
+   "match": [
+    "trugo",
+    "togg"
+   ],
+   "dc": 13.78,
+   "dcOther": 14.98,
+   "source": "https://sarjfiyat.com.tr/",
+   "note": "Konuma göre 12,00–14,98 aralığı bildiriliyor"
+  },
+  {
+   "name": "ZES",
+   "match": [
+    "zes",
+    "zorlu"
+   ],
+   "dc": 12.99,
+   "dcOther": 16.49,
+   "dcHigh": 16.49,
+   "highKw": 150,
+   "source": "https://sarjfiyat.com.tr/",
+   "note": "DC-1 12,99; yüksek güçlü DC-2 16,49"
+  },
+  {
+   "name": "Eşarj",
+   "match": [
+    "esarj",
+    "eşarj",
+    "enerjisa"
+   ],
+   "dc": 13.5,
+   "source": "https://sarjfiyat.com.tr/",
+   "note": "İstasyona göre 9,90–14,90 aralığı bildiriliyor"
+  },
+  {
+   "name": "WAT Mobilite",
+   "match": [
+    "watmobilite",
+    "wat mobilite",
+    "wat "
+   ],
+   "dc": 10.99,
+   "dcOther": 14.49,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "En Yakıt",
+   "match": [
+    "enyakit",
+    "en yakit",
+    "en yakıt"
+   ],
+   "dc": 14.9,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Otopriz",
+   "match": [
+    "otopriz"
+   ],
+   "dc": 13.9,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Astor Şarj",
+   "match": [
+    "astor"
+   ],
+   "dc": 13.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Otojet",
+   "match": [
+    "otojet",
+    "oto-jet",
+    "oto jet"
+   ],
+   "dc": 12.4,
+   "dcOther": 15.49,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "5Şarj",
+   "match": [
+    "5 sarj",
+    "5sarj",
+    "5 şarj",
+    "5şarj",
+    "borusan",
+    "enbw"
+   ],
+   "dc": 13.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Ovolt",
+   "match": [
+    "ovolt"
+   ],
+   "dc": 10.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "OnCharge",
+   "match": [
+    "oncharge",
+    "kalyon"
+   ],
+   "dc": 10.79,
+   "dcOther": 13.5,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Shell Recharge",
+   "match": [
+    "shell"
+   ],
+   "dc": 13.5,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "K-Şarj",
+   "match": [
+    "k-sarj",
+    "k-şarj",
+    "ksarj",
+    "k sarj"
+   ],
+   "dc": 11.65,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "D-Charge",
+   "match": [
+    "d-charge",
+    "dcharge",
+    "d charge"
+   ],
+   "dc": 12.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Voltrun",
+   "match": [
+    "voltrun"
+   ],
+   "dc": 10.49,
+   "dcOther": 12.9,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Beefull",
+   "match": [
+    "beefull"
+   ],
+   "dc": 12.99,
+   "dcOther": 13.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Aksa Şarj",
+   "match": [
+    "aksa"
+   ],
+   "dc": 11.99,
+   "dcOther": 13.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "otoWATT",
+   "match": [
+    "otowatt"
+   ],
+   "dc": 9.99,
+   "dcOther": 13.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Tunçmatik",
+   "match": [
+    "tuncmatik",
+    "tunçmatik"
+   ],
+   "dc": 15.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Powerşarj",
+   "match": [
+    "powersarj",
+    "powerşarj",
+    "power sarj"
+   ],
+   "dc": 13.99,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Neva Şarj",
+   "match": [
+    "neva"
+   ],
+   "dc": 11.9,
+   "dcOther": 13.9,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Lumicle",
+   "match": [
+    "lumicle",
+    "lumİcle"
+   ],
+   "dc": 13.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "AOS Technology",
+   "match": [
+    "aostechnology",
+    "aos technology"
+   ],
+   "dc": 14.9,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Varr",
+   "match": [
+    "varr"
+   ],
+   "dc": 14.9,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "VoltGo",
+   "match": [
+    "voltgo"
+   ],
+   "dc": 9.75,
+   "dcOther": 12.4,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "CV Charging",
+   "match": [
+    "charging vehicles",
+    "cv-charging",
+    "cv charging"
+   ],
+   "dc": 13.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "RST ChargePoint",
+   "match": [
+    "rst chargepoint",
+    "rstchargepoint"
+   ],
+   "dc": 13.99,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Hızzlan",
+   "match": [
+    "hizzlan",
+    "hızzlan"
+   ],
+   "dc": 12.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Sepaş Charge",
+   "match": [
+    "sepas",
+    "sepaş"
+   ],
+   "dc": 10.99,
+   "dcOther": 12.9,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Tesla",
+   "match": [
+    "tesla"
+   ],
+   "dc": 11.7,
+   "source": "https://evrouteai.com/sarj-fiyatlari",
+   "note": "Tesla dışı araçlarda fiyat farklı olabilir"
+  },
+  {
+   "name": "Miggo",
+   "match": [
+    "miggo",
+    "mig-go",
+    "mİggo"
+   ],
+   "dc": 12.5,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "CheckPoint",
+   "match": [
+    "checkpoint"
+   ],
+   "dc": 9.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Efish",
+   "match": [
+    "efish"
+   ],
+   "dc": 15.99,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Solargize",
+   "match": [
+    "solargize"
+   ],
+   "dc": 11.99,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Acropol",
+   "match": [
+    "acropol"
+   ],
+   "dc": 13.88,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "MyCharge",
+   "match": [
+    "mycharge"
+   ],
+   "dc": 13.0,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Tora Şarj",
+   "match": [
+    "tora"
+   ],
+   "dc": 13.49,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Epsis",
+   "match": [
+    "epsis"
+   ],
+   "dc": 12.5,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Plug&Drive",
+   "match": [
+    "plug&drive",
+    "plug & drive",
+    "pgd"
+   ],
+   "dc": 11.9,
+   "dcOther": 12.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Fast-Go",
+   "match": [
+    "fast-go",
+    "fastgo"
+   ],
+   "dc": 8.9,
+   "dcOther": 12.49,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "KES Şarj",
+   "match": [
+    "kes"
+   ],
+   "dc": 13.0,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "Petrol Ofisi e-POWER",
+   "match": [
+    "petrol ofisi",
+    "e-power",
+    "epower"
+   ],
+   "dc": 10.99,
+   "dcOther": 11.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Sharz.net",
+   "match": [
+    "sharz"
+   ],
+   "dc": 10.99,
+   "dcOther": 11.99,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "TotalEnergies",
+   "match": [
+    "total"
+   ],
+   "dc": 13.5,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "G-Charge",
+   "match": [
+    "g-charge",
+    "gcharge"
+   ],
+   "dc": 11.49,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Multiforce",
+   "match": [
+    "multi force",
+    "multiforce"
+   ],
+   "dc": 10.9,
+   "dcOther": 13.49,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Zeplin",
+   "match": [
+    "zeplin"
+   ],
+   "dc": 12.0,
+   "source": "https://evrouteai.com/sarj-fiyatlari"
+  },
+  {
+   "name": "RHG Enertürk",
+   "match": [
+    "rhg",
+    "enerturk",
+    "enertürk"
+   ],
+   "dc": 12.49,
+   "dcOther": 13.5,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Obişarj",
+   "match": [
+    "obisarj",
+    "obişarj",
+    "obi sarj"
+   ],
+   "dc": 12.9,
+   "dcOther": 15.95,
+   "source": "https://sarjfiyat.com.tr/"
+  },
+  {
+   "name": "Vale",
+   "match": [
+    "vale"
+   ],
+   "dc": 12.99,
+   "dcOther": 16.49,
+   "source": "https://sarjfiyat.com.tr/"
+  }
+ ]
+}

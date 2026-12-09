@@ -46,6 +46,7 @@ enum class Screen(val title: String, val icon: ImageVector) {
     SETTINGS("Planlama ayarları", Icons.Filled.Settings),
     DATA("Veri güncelleme", Icons.Filled.Refresh),
     ABOUT("Hakkında", Icons.Filled.Info),
+    FREE("Serbest sürüş", Icons.Filled.Info),
     RECOVERY("Durak kaçtı", Icons.Filled.Warning)
 }
 
@@ -160,9 +161,40 @@ class AppState(context: Context) {
     var disclaimerSeen: Boolean by boolPref("disclaimerSeen", false)
     /** 0 = sistem, 1 = acik, 2 = koyu */
     var themeMode: Int by intPref("themeMode", 0)
+    // ---- kalici: oncelik, serbest surus, anonslar ----
+    /** 0 = en hizli, 1 = dengeli, 2 = en ucuz */
+    var planPriority: Int by intPref("planPriority", 1)
+    /** Serbest surus: durak planlanmaz, istasyonlar yolda secilir. */
+    var freeMode: Boolean by boolPref("freeMode", false)
+    /** Serbest surus duzenli anons araligi (km); 0 = kapali. */
+    var announceKm: Int by intPref("announceKm", 0)
+    /** Planli yolculukta "daha iyi istasyon" onerileri. */
+    var offerAlerts: Boolean by boolPref("offerAlerts", true)
+
+    // ---- fiyatlar ----
+    var prices: tr.evrota.engine.Prices? = null
+    var pricesUpdated by mutableStateOf<String?>(null)
+    private var priceOverridesJson: String by stringPref("priceOverrides", "{}")
+    /** Kullanici fiyat duzeltmeleri: tablo adi → TL/kWh. */
+    val priceOverrides: Map<String, Double>
+        get() = try {
+            val o = org.json.JSONObject(priceOverridesJson)
+            o.keys().asSequence().associateWith { o.getDouble(it) }
+        } catch (e: Exception) { emptyMap() }
+
+    fun setPriceOverride(name: String, value: Double?) {
+        val o = try { org.json.JSONObject(priceOverridesJson) } catch (e: Exception) { org.json.JSONObject() }
+        if (value == null) o.remove(name) else o.put(name, value)
+        priceOverridesJson = o.toString()
+        prices?.let { it.setOverrides(priceOverrides); it.annotate(stations) }
+        priceVersion++
+    }
+    /** Fiyatlar degisince ekranlar yeniden cizilsin. */
+    var priceVersion by mutableStateOf(0)
+
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
     fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, bufferPct,
-        requireBackup, batteryHealth, avoidTolls).joinToString("|")
+        requireBackup, batteryHealth, avoidTolls, planPriority).joinToString("|")
 
     /** Ayarlar sayfasinda degisiklik yapildi; sayfadan cikarken bilgi seridi gosterilir. */
     var settingsDirty = false
@@ -266,6 +298,8 @@ class AppState(context: Context) {
         routeAvgSpeedKmh?.let { p.avgSpeedKmh = it }
         p.departureEpochMs = departureMs ?: System.currentTimeMillis()
         p.tempOverrideC = forecastTempC
+        p.costWeightMinPerTl = when (planPriority) { 0 -> 0.0; 2 -> 0.25; else -> 0.05 }
+        prices?.let { p.defaultPriceTlKwh = it.defaultDc }
         return p
     }
 

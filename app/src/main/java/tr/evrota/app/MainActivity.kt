@@ -136,7 +136,8 @@ fun AppRoot(state: AppState) {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
-            state.screen == Screen.RECOVERY -> state.screen = Screen.RESULT
+            state.screen == Screen.RECOVERY -> state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
+            state.screen == Screen.FREE -> state.screen = Screen.HOME
             state.screen == Screen.RESULT -> state.screen = Screen.PLAN
             else -> state.screen = Screen.HOME
         }
@@ -155,6 +156,11 @@ fun AppRoot(state: AppState) {
 
     // Yolculuk modunda durak kacirilirsa kurtarma ekranina gec
     LaunchedEffect(Journey.missed) { if (Journey.missed != null) state.screen = Screen.RECOVERY }
+    // Fiyat listesi: acilista onbellek/gomulu tablo (ag yok); plan sirasinda guncellenir
+    val ctxForPrices = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { if (state.prices == null) loadPrices(state, ctxForPrices, allowNetwork = false) }
+    // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
+    LaunchedEffect(Journey.askSoc) { if (Journey.askSoc != null && Journey.freeActive) state.screen = Screen.FREE }
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }
@@ -191,6 +197,7 @@ fun AppRoot(state: AppState) {
                     if (s == Screen.ABOUT) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
                     if (s == Screen.RECOVERY) return@forEach
+                    if (s == Screen.FREE && !Journey.freeActive) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
                         icon = { Icon(s.icon, contentDescription = null) },
@@ -231,6 +238,7 @@ fun AppRoot(state: AppState) {
                     Screen.DATA -> DataScreen(state)
                     Screen.ABOUT -> AboutScreen(state)
                     Screen.RECOVERY -> RecoveryScreen(state)
+                    Screen.FREE -> FreeDriveScreen(state)
                 }
                 }
             }

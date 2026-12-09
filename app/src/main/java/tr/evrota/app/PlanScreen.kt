@@ -87,7 +87,7 @@ fun PlanScreen(state: AppState) {
                 InfoChip(R.drawable.ic_thermo, "${state.season.label} · ${temp(state.season.defaultTempC)}",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { seasonDialog = true }
                 if (!state.freeMode) InfoChip(
-                    when (state.planPriority) { 0 -> R.drawable.ic_speed; 2 -> R.drawable.ic_toll; else -> R.drawable.ic_tune },
+                    when (state.planPriority) { 0 -> R.drawable.ic_bolt_round; 2 -> R.drawable.ic_toll; else -> R.drawable.ic_tune },
                     when (state.planPriority) { 0 -> "En hızlı"; 2 -> "En ucuz"; else -> "Dengeli" },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface
                 ) { state.planPriority = (state.planPriority + 1) % 3; state.result = null }

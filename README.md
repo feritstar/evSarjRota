@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.10.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.11.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.11'de yenilenenler
+
+- **Sade arayüz:** Sonuç ekranında büyük toplam süre, simgeli km/durak/varış satırı, dokununca ayrıntı açan renkli çipler (ücretli yol, karanlıkta dağ, sıcaklık), saatli durak şeridi ve batarya çubuklu kısa durak kartları. Operatör listesi katlanır; Git / Paylaş / Çalışmıyor simge düğmeleri. Plan ekranında araç, kalkış, ücretli yol, mevsim ve güvenlik tek satırlık çiplerde; "Rotayı planla" altta sabit. Ayar açıklamaları (i) düğmesinde.
+- **Durağı paylaş:** Durak, araç uygulamasına (Bluelink, Kia Connect vb.) ya da mesajla gönderilebilir.
+- **Tek dokunuşla gündüz kalkışı:** Önerilen kalkış saatiyle yeniden planlama düğmesi.
+- **Hakkında:** Sürüm, sorumluluk reddi, gizlilik, veri kaynakları, açık kaynak bileşenler, telif. Lisans: © 2026 ZeyLa, tüm hakları saklıdır (bkz. LICENSE).
+- **Düzeltmeler:** Alternatif rota yalnızca belirgin kazançta (≥10 km ve ≥%25 daha az karanlık dağ yolu) seçilir; "-0 °C" ve "+0 sa" yazımı; kalkış önerisi tam/buçuk saat; geçmiş kartlarının köşesindeki kırmızı kenar; varış noktası ara noktalarda tekrar ederse uyarı.
 
 ## 0.10'da yenilenenler
 
@@ -111,6 +119,10 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 - OSRM'nin genel sunucusu bir demo hizmetidir: garanti yoktur ve yoğun kullanım yasaktır. Rota bu yüzden her planda değil, rota başına bir kez alınır.
 - İstasyon verisi topluluk kaynaklı (OpenChargeMap/OSM) ve Ekim–Aralık 2026 tarihli. Eksik istasyonlar var. Örneğin Afyon Tesla Supercharger'ın koordinatı bulunamadığı için eklenmedi.
 - Kütle ve bazı şarj değerleri tahmindir. Araç verisinde `estimated` alanında listelenir.
+
+## Lisans
+
+© 2026 ZeyLa. Tüm hakları saklıdır. Ayrıntı: [LICENSE](LICENSE).
 
 ## Veri lisansları
 

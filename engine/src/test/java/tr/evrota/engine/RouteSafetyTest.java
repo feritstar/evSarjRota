@@ -57,7 +57,15 @@ public class RouteSafetyTest {
         c.setTimeInMillis(sug);
         int h = c.get(java.util.Calendar.HOUR_OF_DAY);
         assertTrue("oneri 06:00-17:00 arasinda olmali: " + h, h >= 6 && h <= 17);
+        int mi = c.get(java.util.Calendar.MINUTE);
+        assertTrue("oneri tam ya da bucuk olmali: " + mi, mi == 0 || mi == 30);
+        // Tuhaf dakikali kalkistan da yuvarlak oneri
+        long odd = evening + 16 * 60000;
+        c.setTimeInMillis(NightRisk.suggestDeparture(r, m0(r), tl, odd, odd, ist));
+        assertTrue(c.get(java.util.Calendar.MINUTE) % 30 == 0);
     }
+
+    private static List<Terrain.Segment> m0(Route r) { return Terrain.mountainSegments(r); }
 
     @Test public void osrmTollKmFromStepClasses() {
         String json = "{\"code\":\"Ok\",\"routes\":[{\"distance\":30000,\"duration\":1200,"

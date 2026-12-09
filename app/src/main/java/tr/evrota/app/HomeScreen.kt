@@ -20,7 +20,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,16 +69,17 @@ fun HomeScreen(state: AppState) {
             }
             Spacer(Modifier.height(14.dp))
             Text("Geçmiş yolculuklar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (trips.isNotEmpty()) Text(
-                "Dokun: güncel istasyon verisiyle yeniden planla · Uzun bas: sabitle · Sola kaydır: sil",
-                style = MaterialTheme.typography.bodySmall
-            )
+            if (trips.isNotEmpty() && !state.homeHintSeen) {
+                Spacer(Modifier.height(6.dp))
+                InfoChip(R.drawable.ic_info, "Dokun: yeniden planla · Uzun bas: sabitle · Sola kaydır: sil",
+                    Tone.infoBg, MaterialTheme.colorScheme.onSurface) { state.homeHintSeen = true }
+            }
         }
         if (trips.isEmpty()) {
             item {
                 Box(Modifier.fillMaxWidth().padding(top = 48.dp).alpha(0.45f), contentAlignment = Alignment.Center) {
                     Text(
-                        "Henüz planlanmış rota yok.\nİlk rotanı planladığında burada listelenecek.",
+                        "Henüz planlanmış rota yok",
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge
                     )
                 }
@@ -110,35 +115,49 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
     SwipeToDismissBox(
         state = dismiss,
         enableDismissFromStartToEnd = false,
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)),
         backgroundContent = {
+            // Kirmizi zemin yalnizca kaydirirken gorunur (kartin kosesinden tasmaz)
+            val swiping = dismiss.dismissDirection == SwipeToDismissBoxValue.EndToStart
             Row(
-                Modifier.fillMaxSize().background(Tone.dangerBg).padding(horizontal = 20.dp),
+                Modifier.fillMaxSize().background(if (swiping) Tone.dangerBg else androidx.compose.ui.graphics.Color.Transparent)
+                    .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Sil  ", color = Tone.danger)
-                Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = Tone.danger)
+                if (swiping) Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = Tone.danger)
             }
         }
     ) {
-        Card(Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { state.togglePin(t) })) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (t.pinned) Icon(Icons.Filled.Star, contentDescription = "Sabitlendi", tint = MaterialTheme.colorScheme.primary)
-                    Text((if (t.pinned) " " else "") + t.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { state.togglePin(t) })
+        ) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                    Ico(if (t.pinned) R.drawable.ic_flag else R.drawable.ic_route, tint = Tone.success, size = 22.dp)
                 }
-                t.viaText?.let { Text("$it üzerinden", style = MaterialTheme.typography.bodySmall) }
-                Text(
-                    if (t.feasible) String.format(TR, "%.0f km · %d durak · toplam %s", t.km, t.stops, tr.evrota.engine.PlanResult.hm(t.totalMin))
-                    else String.format(TR, "%.0f km · plan çıkmamıştı", t.km),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    t.vehicleName + (t.departureMs?.let { " · kalkış " + dateText(it) } ?: ""),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                Text("Plan tarihi: " + dateText(t.plannedAt), style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.alpha(0.7f))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        if (t.pinned) Icon(Icons.Filled.Star, contentDescription = "Sabitlendi", tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 4.dp).size(16.dp))
+                    }
+                    t.viaText?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        IconText(R.drawable.ic_road, String.format(TR, "%.0f km", t.km))
+                        if (t.feasible) {
+                            IconText(R.drawable.ic_bolt, "${t.stops}")
+                            IconText(R.drawable.ic_clock, dur(t.totalMin))
+                        } else IconText(R.drawable.ic_report, "plan yok", color = Tone.danger, tint = Tone.danger)
+                    }
+                    Text(t.vehicleName.substringBefore(" ·") + " · " + shortDay(t.departureMs ?: t.plannedAt),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
             }
         }
     }
 }
+
+private fun shortDay(ms: Long): String = java.text.SimpleDateFormat("d MMM", TR).format(java.util.Date(ms))

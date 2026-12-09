@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
@@ -42,7 +43,8 @@ enum class Screen(val title: String, val icon: ImageVector) {
     ONROAD("Yolda güncelle", Icons.Filled.Refresh),
     PROFILE("Profil ve araç", Icons.Filled.Person),
     SETTINGS("Planlama ayarları", Icons.Filled.Settings),
-    DATA("Veri ve kaynaklar", Icons.Filled.Info)
+    DATA("Veri güncelleme", Icons.Filled.Refresh),
+    ABOUT("Hakkında", Icons.Filled.Info)
 }
 
 /** Istasyon verisinin nereden geldigi. */
@@ -150,6 +152,10 @@ class AppState(context: Context) {
     }
 
     // ---- kalici: gorunum ----
+    /** Ana sayfa ipucu bir kez gosterilir (dokununca kapanir). */
+    var homeHintSeen: Boolean by boolPref("homeHintSeen", false)
+    /** Ilk acilista "plan bir tahmindir" bilgisi gosterildi mi. */
+    var disclaimerSeen: Boolean by boolPref("disclaimerSeen", false)
     /** 0 = sistem, 1 = acik, 2 = koyu */
     var themeMode: Int by intPref("themeMode", 0)
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */

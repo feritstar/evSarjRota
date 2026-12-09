@@ -92,8 +92,14 @@ public final class NightRisk {
                                         java.util.TimeZone zone) {
         long best = -1, bestGap = Long.MAX_VALUE;
         java.util.Calendar c = java.util.Calendar.getInstance(zone);
+        // Oneriler yerel saatle tam ya da bucuk (06:16 degil 06:30)
+        c.setTimeInMillis(departMs);
+        c.set(java.util.Calendar.MINUTE, c.get(java.util.Calendar.MINUTE) < 30 ? 0 : 30);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        long base = c.getTimeInMillis();
         for (int step = -24; step <= 96; step++) {
-            long d = departMs + step * 30L * 60000;
+            long d = base + step * 30L * 60000;
             if (d < nowMs - 60000) continue;
             c.setTimeInMillis(d);
             int minOfDay = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE);

@@ -36,6 +36,8 @@ fun Rota2GoTheme(mode: Int, content: @Composable () -> Unit) {
 /** Anlam tasiyan renkler: acik ve koyu temada okunabilir ciftler. */
 object Tone {
     val danger: Color @Composable get() = if (LocalDark.current) Color(0xFFFF8A80) else Color(0xFFC62828)
+    val success: Color @Composable get() = if (LocalDark.current) Color(0xFF6BD49A) else Color(0xFF2E7D32)
+    val warn: Color @Composable get() = if (LocalDark.current) Color(0xFFFFC266) else Color(0xFFB26A00)
     val okBg: Color @Composable get() = if (LocalDark.current) Color(0xFF173A2A) else Color(0xFFE8F5E9)
     val dangerBg: Color @Composable get() = if (LocalDark.current) Color(0xFF3F1D22) else Color(0xFFFFEBEE)
     val infoBg: Color @Composable get() = if (LocalDark.current) Color(0xFF13303E) else Color(0xFFE3F2FD)

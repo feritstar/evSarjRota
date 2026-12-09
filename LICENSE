@@ -1,0 +1,18 @@
+Copyright (c) 2026 ZeyLa. Tüm hakları saklıdır. All rights reserved.
+
+Bu depodaki yazılım (Rota2Go), kaynak kodu, tasarımı, simgesi ve belgeleri ZeyLa'nın mülküdür.
+Yazılı izin olmadan kopyalanamaz, değiştirilemez, dağıtılamaz, alt lisanslanamaz ya da ticari
+veya ticari olmayan amaçla kullanılamaz. Kodun herkese açık bir depoda görünür olması bir kullanım
+hakkı vermez.
+
+This software (Rota2Go), its source code, design, icon and documentation are the property of ZeyLa.
+No part may be copied, modified, distributed, sublicensed or used for any purpose without prior
+written permission. Public visibility of this repository does not grant any licence.
+
+Üçüncü taraf bileşenler ve veriler kendi lisanslarına tabidir / Third-party components and data
+remain under their own licences:
+- data/epdk/*: EPDK Şarj@TR Serbest Erişim Platformu verisinden türetilmiştir.
+- data/osm/*: © OpenStreetMap katkıcıları, Open Database License (ODbL) 1.0.
+- engine/src/main/resources/tr/evrota/data/stations_corridor.json: OpenChargeMap / OpenStreetMap, ODbL.
+- app/src/main/res/drawable/ic_*.xml: Material Icons, Google, Apache License 2.0.
+- Jetpack Compose, AndroidX, Kotlin, kotlinx.coroutines, osmdroid: Apache License 2.0.

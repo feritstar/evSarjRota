@@ -68,28 +68,12 @@ fun DataScreen(state: AppState) {
 
         InfoCard("Araç kataloğu") {
             val brands = AppData.vehicles.map { it.brand }.distinct().size
-            Text("${AppData.vehicles.size} versiyon, $brands marka. Değerler EV Database'in otoyol (110 km/h) tahminleri.",
+            Text("${AppData.vehicles.size} versiyon, $brands marka. Otoyol (110 km/h) tüketimi; ölçüm yoksa WLTP'den tahmin.",
                 style = MaterialTheme.typography.bodySmall)
         }
 
-        InfoCard("Veri kaynakları ve lisanslar") {
-            listOf(
-                "Harita: © OpenStreetMap katkıcıları (ODbL)" to "https://www.openstreetmap.org/copyright",
-                "Türkiye geneli istasyonlar: EPDK Serbest Erişim Platformu (Şarj@TR)" to "https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisimplatformu--sarj@tr",
-                "Gömülü koridor verisi: © OpenChargeMap / OpenStreetMap (ODbL), araclo.com üzerinden" to "https://openchargemap.org",
-                "Yol, ücretli kesimler, ücretsiz rota: Valhalla (FOSSGIS sunucusu, OpenStreetMap verisi); yedek: OSRM" to "https://valhalla1.openstreetmap.de",
-                "Rakım: Open-Meteo Elevation API, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
-                "Yer arama: Photon (komoot), OpenStreetMap verisi" to "https://photon.komoot.io",
-                "Hava tahmini: Open-Meteo Forecast API (CC BY 4.0)" to "https://open-meteo.com/en/docs",
-                "Dinlenme tesisi, akaryakıt istasyonu, il/ilçe merkezleri: © OpenStreetMap katkıcıları (ODbL), Overpass API ile haftalık" to "https://www.openstreetmap.org/copyright",
-                "Araç değerleri: EV Database ölçümleri ve üretici teknik verileri; ölçüm olmayan versiyonlarda otoyol tüketimi WLTP'den tahmin" to "https://ev-database.org",
-                "Araç verileri: EV Database" to "https://ev-database.org"
-            ).forEach { (text, url) ->
-                Text("• $text", style = MaterialTheme.typography.bodySmall)
-                androidx.compose.material3.TextButton(onClick = { openUrl(context, url) }) { Text("Aç") }
-            }
-        }
-        Text("Rota2Go 0.10 · hobi projesi · github.com/feritstar/evSarjRota", style = MaterialTheme.typography.bodySmall)
+        Text("Kaynaklar ve lisanslar: menü → Hakkında", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

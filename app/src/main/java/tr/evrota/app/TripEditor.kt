@@ -58,22 +58,21 @@ fun TripCard(state: AppState) {
         }
     }
 
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Yolculuk", style = MaterialTheme.typography.labelMedium)
-            PlaceRow("Nereden", if (state.originGps) "Mevcut konum (GPS, planlarken alınır)" else state.origin?.label() ?: "Seç") {
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            PlaceRow(R.drawable.ic_trip_origin, "Nereden", if (state.originGps) "Konumum" else state.origin?.label() ?: "Seç") {
                 editing = "origin"
             }
             state.vias.forEachIndexed { i, v ->
-                PlaceRow("Ara nokta ${i + 1}", v.label(), onRemove = {
+                PlaceRow(R.drawable.ic_place, "Ara nokta", v.label(), onRemove = {
                     state.vias = state.vias.toMutableList().also { it.removeAt(i) }
                     state.result = null
                 }) { editing = "via:$i" }
             }
-            PlaceRow("Nereye", state.destination?.label() ?: "Seç") { editing = "dest" }
+            PlaceRow(R.drawable.ic_flag, "Nereye", state.destination?.label() ?: "Seç") { editing = "dest" }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.vias.size < MAX_VIAS) TextButton(onClick = { editing = "via:new" }) { Text("+ Ara nokta") }
-                TextButton(
+                if (!state.originGps) TextButton(
                     onClick = {
                         val o = state.origin
                         val d = state.destination
@@ -83,20 +82,10 @@ fun TripCard(state: AppState) {
                             state.vias = state.vias.reversed()
                             state.result = null
                         }
-                    },
-                    enabled = !state.originGps
-                ) { Text("Yönü çevir") }
-                TextButton(onClick = { state.useDefaultTrip() }) { Text("Örnek rota") }
+                    }
+                ) { Text("⇅ Yönü çevir") }
             }
-            val last = state.lastTripPoints
-            if (last != null && state.routeKey != null) {
-                Text(
-                    "Son planlanan: ${RouteRepository.tripName(last)} · ${num(state.route.totalKm())} km · ${state.routeSource.label}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            state.routeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            permMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
+            permMsg?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Tone.danger) }
         }
     }
 
@@ -139,14 +128,16 @@ fun TripCard(state: AppState) {
 }
 
 @Composable
-private fun PlaceRow(label: String, value: String, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun PlaceRow(icon: Int, label: String, value: String, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)
     ) {
+        Ico(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelSmall)
-            Text(value, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
         if (onRemove != null) {
             IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, contentDescription = "Kaldır") }

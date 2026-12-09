@@ -125,6 +125,17 @@ fun AppRoot(state: AppState) {
         }
     }
 
+    // Ilk kullanimda bir kez: plan bir tahmindir
+    if (!state.disclaimerSeen && state.onboarded) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { state.disclaimerSeen = true }) { Text("Anladım") } },
+            icon = { Ico(R.drawable.ic_report, size = 28.dp) },
+            title = { Text("Planlar tahmindir") },
+            text = { Text("İstasyonların çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından kontrol et.") }
+        )
+    }
+
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }
     var prevScreen by remember { mutableStateOf(state.screen) }
@@ -157,6 +168,7 @@ fun AppRoot(state: AppState) {
                 }
                 HorizontalDivider()
                 Screen.values().forEach { s ->
+                    if (s == Screen.ABOUT) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
@@ -194,6 +206,7 @@ fun AppRoot(state: AppState) {
                     Screen.PROFILE -> ProfileScreen(state)
                     Screen.SETTINGS -> SettingsScreen(state)
                     Screen.DATA -> DataScreen(state)
+                    Screen.ABOUT -> AboutScreen(state)
                 }
             }
         }

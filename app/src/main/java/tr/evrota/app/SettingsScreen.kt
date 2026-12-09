@@ -34,18 +34,13 @@ fun SettingsScreen(state: AppState) {
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Görünüm", style = MaterialTheme.typography.titleSmall)
+        SectionTitle("Görünüm")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Sistem", "Açık", "Koyu").forEachIndexed { i, label ->
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
-        HorizontalDivider()
-        Text(
-            "Bu ayarlar telefonda saklanır ve tüm planlarda kullanılır. Değerleri düşürmek planı kısaltır ama mahsur kalma riskini artırır.",
-            style = MaterialTheme.typography.bodySmall
-        )
-
+        SectionTitle("Mola")
         SwitchSetting(
             "Mola aralığı sınırı", state.breaksOn, { state.breaksOn = it; state.result = null },
             "Açıkken iki durak arasında en fazla aşağıdaki süre kadar sürülür."
@@ -62,7 +57,7 @@ fun SettingsScreen(state: AppState) {
             "Mola zaten bu kadar sürecekse bu süre şarjla doldurulur."
         )
 
-        HorizontalDivider()
+        SectionTitle("Şarj ve güvenlik")
         SliderSetting(
             "İstasyona varışta en az: ${pct(state.reserve.toDouble())}",
             state.reserve, 5f..25f, 1f, { state.reserve = it; state.result = null }
@@ -108,7 +103,6 @@ fun SettingsScreen(state: AppState) {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Varsayılanlara dön") }
-        Text("Ayarlar değiştirdiğin anda kaydedilir.", style = MaterialTheme.typography.bodySmall)
     }
     // Sabit alt cubuk: plan ekranina gecis
     Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {

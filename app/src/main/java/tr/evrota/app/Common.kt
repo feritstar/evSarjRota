@@ -51,6 +51,10 @@ suspend fun resolveTrip(state: AppState, context: Context): List<Place> {
     } else {
         state.origin ?: throw PlanException("Başlangıç noktasını seç.")
     }
+    // Varis noktasi ara noktalarda da varsa (ornek: Ankara → Bursa, Bursa uzerinden) muhtemelen yanlislikla girilmistir
+    state.vias.firstOrNull { tr.evrota.engine.Geo.distKm(it.lat, it.lon, dest.lat, dest.lon) < 2 }?.let {
+        throw PlanException("Varış noktası (${dest.name}) ara noktalarda da var. Ara noktayı kaldır ya da başka bir yer seç.")
+    }
     return listOf(origin) + state.vias + listOf(dest)
 }
 
@@ -141,8 +145,7 @@ suspend fun runPlan(state: AppState, context: Context) {
         val fc = withContext(Dispatchers.IO) { Weather.forRoute(firstRoute, departMs, state.routeAvgSpeedKmh ?: 90.0) }
         state.forecastTempC = fc?.meanC
         state.weatherText = fc?.let {
-            String.format(TR, "Hava tahmini (yol boyu, geçiş saatlerinde): ortalama %.0f °C (%.0f…%.0f °C). Tüketim buna göre hesaplandı.",
-                it.meanC, it.minC, it.maxC)
+            "Yol boyu, geçiş saatlerinde ortalama ${temp(it.meanC)} (${temp(it.minC)} … ${temp(it.maxC)}). Tüketim buna göre hesaplandı."
         } ?: "Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); ${state.season.label.lowercase(TR)} ortalaması kullanıldı."
 
         state.busyText = "Duraklar hesaplanıyor…"
@@ -208,10 +211,12 @@ private fun choose(list: List<Evaluated>): Pair<Evaluated, String?> {
     val fastest = ok.minBy { it.result.totalMin }
     if (!fastest.night.hasDark()) return fastest to null
     val safer = ok.filter { it.result.totalMin <= fastest.result.totalMin * 1.3 }.minBy { it.night.darkKm }
-    if (safer === fastest) return fastest to null
+    // Alternatife ancak belirgin kazanc varsa gecilir: en az 10 km ve en az %25 daha az karanlik dag yolu
+    val gain = fastest.night.darkKm - safer.night.darkKm
+    if (safer === fastest || gain < 10 || gain < fastest.night.darkKm * 0.25) return fastest to null
     return safer to String.format(TR,
-        "Karanlıkta daha az dağ yolu için alternatif rota seçildi (%.0f km yerine %.0f km karanlık dağlık kesim, +%s).",
-        fastest.night.darkKm, safer.night.darkKm, PlanResult.hm(safer.result.totalMin - fastest.result.totalMin))
+        "Daha az karanlık dağ yolu için alternatif rota seçildi: %.0f km yerine %.0f km, +%s.",
+        fastest.night.darkKm, safer.night.darkKm, dur(safer.result.totalMin - fastest.result.totalMin))
 }
 
 private fun alternativeText(state: AppState, c: RouteRepository.Candidates?, chosen: Evaluated): String? {
@@ -221,14 +226,15 @@ private fun alternativeText(state: AppState, c: RouteRepository.Candidates?, cho
     if (!c.hasToll) return "Bu rotada ücretli otoyol ya da köprü görünmüyor."
     val free = c.free.firstOrNull()
     return if (chosen.loaded?.tollFree == true) {
-        String.format(TR, "Ücretsiz rota kullanılıyor. Ücretli yolları kullanan rota %.0f km, sürüşü yaklaşık %s (bu rota %.0f km, %s).",
-            p.route.totalKm(), PlanResult.hm(p.durationMin), chosen.route.totalKm(), PlanResult.hm(chosen.loaded.durationMin))
+        String.format(TR, "Ücretsiz rota kullanılıyor: %.0f km, sürüş ~%s. Ücretli yollarla: %.0f km, ~%s.",
+            chosen.route.totalKm(), dur(chosen.loaded.durationMin), p.route.totalKm(), dur(p.durationMin))
     } else {
-        String.format(TR, "Bu rota yaklaşık %.0f km ücretli otoyol/köprü kullanıyor.", chosen.loaded?.tollKm ?: p.tollKm) +
+        String.format(TR, "Bu rota ~%.0f km ücretli otoyol/köprü kullanıyor.", chosen.loaded?.tollKm ?: p.tollKm) +
             (free?.let {
-                String.format(TR, " Ücretsiz alternatif: %.0f km, sürüşü yaklaşık %s (%+.0f dk). Ayarlardan ‘Ücretli yolları kullanma’yı seçebilirsin.",
-                    it.route.totalKm(), PlanResult.hm(it.durationMin), it.durationMin - p.durationMin)
-            } ?: (c.freeNote ?: ""))
+                val diff = it.durationMin - p.durationMin
+                String.format(TR, " Ücretsiz alternatif: %.0f km, sürüş ~%s (%s%s).",
+                    it.route.totalKm(), dur(it.durationMin), if (diff >= 0) "+" else "−", dur(diff))
+            } ?: (c.freeNote?.let { " $it" } ?: ""))
     }
 }
 
@@ -363,13 +369,15 @@ fun SliderSetting(
     help: String? = null
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Text(label, style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            if (help != null) InfoButton(label.substringBefore(":"), help)
+        }
         Slider(
             value = value,
             onValueChange = { onChange((Math.round(it / step) * step)) },
             valueRange = range
         )
-        if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -378,8 +386,8 @@ fun SwitchSetting(label: String, checked: Boolean, onChange: (Boolean) -> Unit, 
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (help != null) InfoButton(label, help)
             Switch(checked = checked, onCheckedChange = onChange)
         }
-        if (help != null) Text(help, style = MaterialTheme.typography.bodySmall)
     }
 }

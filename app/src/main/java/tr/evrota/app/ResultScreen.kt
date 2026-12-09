@@ -1,24 +1,31 @@
 package tr.evrota.app
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Tab
@@ -26,15 +33,28 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.launch
+import tr.evrota.engine.NightRisk
 import tr.evrota.engine.PlanResult
 import tr.evrota.engine.Station
+import tr.evrota.engine.Sun
+
+private enum class Sheet { TOLL, NIGHT, WEATHER }
 
 @Composable
 fun ResultScreen(state: AppState) {
@@ -45,17 +65,28 @@ fun ResultScreen(state: AppState) {
     }
     val context = LocalContext.current
     val tab = state.resultTab
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+
+    // Durak saatleri: tam yolculuk planinda kalkis saatinden hesaplanir
+    val info = state.tripInfo?.takeIf { state.planOffsetKm == 0.0 }
+    val tl = remember(r) { NightRisk.timeline(state.planRoute, r, r.paramsUsed.avgSpeedKmh) }
+    val clockAt: (Double) -> Long? = { km -> info?.let { it.departureMs + (tl.minutesAt(km) * 60000).toLong() } }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryCard(state, r)
-            if (r.feasible) {
-                Button(onClick = { openGoogleMaps(context, state) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Google Maps'te navigasyonu başlat")
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Summary(state, r)
+            Chips(state, r, info) { sheet = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (r.feasible) {
+                    Button(onClick = { openGoogleMaps(context, state) }, modifier = Modifier.weight(1f).height(48.dp)) {
+                        Ico(R.drawable.ic_navigate, tint = MaterialTheme.colorScheme.onPrimary)
+                        Text("  Yola çık")
+                    }
                 }
-            }
-            OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.fillMaxWidth()) {
-                Text("Yoldayım: şarjımı gir, kalan yolu güncelle")
+                OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.weight(1f).height(48.dp)) {
+                    Ico(R.drawable.ic_battery, tint = MaterialTheme.colorScheme.primary)
+                    Text("  Yoldayım")
+                }
             }
         }
         TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
@@ -65,7 +96,6 @@ fun ResultScreen(state: AppState) {
         if (tab == 1) {
             Box(Modifier.fillMaxSize()) {
                 RouteMap(state.planRoute, r, modifier = Modifier.fillMaxSize())
-                // Sekme cubugu gorunmese bile listeye donus yolu
                 ExtendedFloatingActionButton(
                     onClick = { state.resultTab = 0 },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
@@ -74,128 +104,206 @@ fun ResultScreen(state: AppState) {
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (state.planOffsetKm == 0.0) state.tripInfo?.let { info -> item { TripInfoCard(state, info) } }
                 if (r.feasible) {
-                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state) }
-                    item {
-                        Text(
-                            String.format(TR, "Son bacak: %.0f km, ~%s → %s, varışta %s",
-                                r.lastLegKm, PlanResult.hm(r.lastLegDriveMin), state.planRoute.end().name,
-                                pct(r.arriveDestSocPct)),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    item { Timeline(state, r, clockAt) }
+                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state, clockAt(s.routeKm)) }
+                    item { Arrival(state, r, clockAt(state.planRoute.totalKm())) }
                 }
                 if (r.warnings.isNotEmpty()) item { WarningsCard(r.warnings) }
             }
         }
     }
+
+    when (sheet) {
+        Sheet.TOLL -> DetailSheet("Ücretli yol", R.drawable.ic_toll, { sheet = null }) {
+            Text(state.tripInfo?.alternativeText ?: "Ücretli yol bilgisi yok.", style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { sheet = null; state.screen = Screen.PLAN }) { Text("Ücretli yol tercihini değiştir") }
+        }
+        Sheet.NIGHT -> DetailSheet("Dağ yolu ve karanlık", R.drawable.ic_mountain, { sheet = null }) { NightDetails(state) { sheet = null } }
+        Sheet.WEATHER -> DetailSheet("Hava ve tüketim", R.drawable.ic_thermo, { sheet = null }) {
+            state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            KeyValue("Hesaplanan tüketim", String.format(TR, "%.0f Wh/km", r.whPerKmUsed))
+            KeyValue("Güven payı", pct(r.paramsUsed.consumptionBufferPct))
+            KeyValue("Batarya sağlığı", pct(state.batteryHealth.toDouble()))
+            KeyValue("Rota verisi", state.resultRouteSource.label)
+        }
+        null -> {}
+    }
 }
 
+/** Ust ozet: rota, buyuk toplam sure, km / durak / varis yuzdesi. */
 @Composable
-private fun SummaryCard(state: AppState, r: PlanResult) {
-    val ok = r.feasible
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (ok) Tone.okBg else Tone.dangerBg)
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Text(state.planRoute.name, style = MaterialTheme.typography.labelMedium)
-            Text(state.vehicle.name, style = MaterialTheme.typography.labelMedium)
-            if (!ok) {
-                Text("Güvenli plan bulunamadı", fontWeight = FontWeight.Bold)
-                Text("Nedeni 'Duraklar' sekmesindeki uyarılarda.", style = MaterialTheme.typography.bodySmall)
-            } else {
-                Text("${r.stops.size} durak · toplam ${PlanResult.hm(r.totalMin)}", fontWeight = FontWeight.Bold)
-                Text(
-                    String.format(TR, "%.0f km · sürüş %s · şarj+mola %s · varışta %s",
-                        r.totalKm, PlanResult.hm(r.driveMin), PlanResult.hm(r.chargeMin), pct(r.arriveDestSocPct)),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            if (state.planOffsetKm > 0) {
-                Text(
-                    String.format(TR, "Kalan yol planı: rota km %.0f'den itibaren, %s şarjla", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
-                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
-                )
-            }
+private fun Summary(state: AppState, r: PlanResult) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Ico(R.drawable.ic_route, size = 16.dp)
+            Text(state.planRoute.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (!r.feasible) {
+            Text("Güvenli plan bulunamadı", style = MaterialTheme.typography.headlineSmall, color = Tone.danger, fontWeight = FontWeight.SemiBold)
+            Text("Nedeni aşağıda.", style = MaterialTheme.typography.bodyMedium)
+            return
+        }
+        Text(dur(r.totalMin), fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            IconText(R.drawable.ic_road, String.format(TR, "%.0f km", r.totalKm))
+            IconText(R.drawable.ic_bolt, "${r.stops.size} durak")
+            IconText(R.drawable.ic_flag, "varış ${pct(r.arriveDestSocPct)}", color = socColor(r.arriveDestSocPct))
+        }
+        if (state.planOffsetKm > 0) Text(
+            String.format(TR, "Kalan yol: km %.0f'den, %s ile", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+/** Ucretli yol, karanlikta dag yolu ve hava icin tek satirlik cipler. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Chips(state: AppState, r: PlanResult, info: TripInfo?, open: (Sheet) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val chosen = info?.chosen
+        if (chosen != null && chosen.tollKm >= 0) {
+            if (chosen.tollKm > 0.5) InfoChip(R.drawable.ic_toll, String.format(TR, "%.0f km ücretli", chosen.tollKm), Tone.warnBg, Tone.warn) { open(Sheet.TOLL) }
+            else InfoChip(R.drawable.ic_toll, if (chosen.tollFree) "Ücretsiz rota" else "Ücretli yol yok", Tone.okBg, Tone.success) { open(Sheet.TOLL) }
+        }
+        val night = info?.night
+        if (info != null && info.mountains.isNotEmpty() && night != null) {
+            if (night.hasDark()) InfoChip(R.drawable.ic_night, String.format(TR, "%.0f km karanlık dağ", night.darkKm), Tone.dangerBg, Tone.danger) { open(Sheet.NIGHT) }
+            else InfoChip(R.drawable.ic_mountain, "Dağlar gündüz", Tone.okBg, Tone.success) { open(Sheet.NIGHT) }
+        }
+        val t = r.paramsUsed.tempOverrideC
+        InfoChip(R.drawable.ic_thermo, if (t != null) temp(t) else r.paramsUsed.season.label, Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
+        if (state.batteryHealth < 100f) InfoChip(R.drawable.ic_health, "Sağlık ${pct(state.batteryHealth.toDouble())}", Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
+    }
+}
+
+/** Karanlik/dag ayrintisi: kesimler, oneri ve tek dokunusla yeniden planlama. */
+@Composable
+private fun NightDetails(state: AppState, close: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val info = state.tripInfo ?: return
+    val night = info.night ?: return
+    Text(
+        if (night.hasDark()) String.format(TR, "Karanlıkta %.0f km dağ yolu var.", night.darkKm) else "Dağlık kesimlerin tamamı gündüz geçiliyor.",
+        style = MaterialTheme.typography.bodyLarge, color = if (night.hasDark()) Tone.danger else Tone.success
+    )
+    if (info.candidateCount > 1) Text(
+        "${info.candidateCount} alternatif rota karşılaştırıldı" +
+            (if (info.darkCandidateCount == info.candidateCount && night.hasDark()) "; hepsi karanlıkta dağdan geçiyor." else "."),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    info.choiceNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    night.segments.forEach { g ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Ico(if (g.dark) R.drawable.ic_night else R.drawable.ic_sun, tint = if (g.dark) Tone.danger else Tone.warn)
             Text(
-                String.format(TR, "%s · %.0f Wh/km · güven payı %s · rota: %s",
-                    r.paramsUsed.tempOverrideC?.let { String.format(TR, "%.0f °C (tahmin)", it) } ?: r.paramsUsed.season.label, r.whPerKmUsed, pct(r.paramsUsed.consumptionBufferPct), state.resultRouteSource.label),
-                style = MaterialTheme.typography.bodySmall
+                String.format(TR, "km %.0f–%.0f · %.0f m · %s", g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs)),
+                style = MaterialTheme.typography.bodyMedium
             )
+        }
+    }
+    info.suggestedDepartureMs?.let { s ->
+        HorizontalDivider()
+        Text("Dağları gündüz geçmek için en yakın kalkış: ${dayClock(s)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Button(onClick = {
+            state.departureMs = s
+            state.season = state.autoSeason
+            close()
+            scope.launch { runPlan(state, context) }
+        }) { Text("Kalkışı ${clock(s)} yap ve yeniden planla") }
+    }
+    if (night.hasDark() && info.suggestedDepartureMs == null)
+        Text("06:00–17:00 arasındaki hiçbir kalkışla dağlar gündüze denk gelmiyor. Yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün.",
+            style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Yatay durak seridi: baslangic, sarj duraklari, varis ve saatleri. */
+@Composable
+private fun Timeline(state: AppState, r: PlanResult, clockAt: (Double) -> Long?) {
+    val nodes = buildList {
+        add(Triple(R.drawable.ic_trip_origin, clockAt(0.0)?.let { clock(it) } ?: "Başlangıç", false))
+        r.stops.forEach { add(Triple(R.drawable.ic_bolt, clockAt(it.routeKm)?.let { t -> clock(t) } ?: "km ${num(it.routeKm)}", true)) }
+        add(Triple(R.drawable.ic_flag, clockAt(state.planRoute.totalKm())?.let { clock(it) } ?: "Varış", false))
+    }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            nodes.forEachIndexed { i, n ->
+                if (i > 0) Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
+                Ico(n.first, size = if (n.third) 22.dp else 18.dp, tint = if (n.third) Tone.success else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            nodes.forEach { Text(it.second, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
 
 @Composable
-private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppState) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("$no. ${s.site.name}", fontWeight = FontWeight.Bold)
-            val info = state.tripInfo
-            if (info != null && state.planOffsetKm == 0.0 && state.result != null) {
-                val tl = tr.evrota.engine.NightRisk.timeline(state.planRoute, state.result, state.result!!.paramsUsed.avgSpeedKmh)
-                val at = info.departureMs + (tl.minutesAt(s.routeKm) * 60000).toLong()
-                val dark = tr.evrota.engine.Sun.isDark(s.site.lat, s.site.lon, at)
-                Text(
-                    "Tahmini varış " + clock(at) + (if (dark) " · karanlık" else " · gündüz") +
-                        (s.site.placeKind().takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (dark && !s.site.isBusyPlace() && s.site.poiChecked()) Tone.danger else Color.Unspecified
-                )
-            }
-            Text(
-                String.format(TR, "km %.0f · önceki noktadan %.0f km, ~%s sürüş",
-                    s.routeKm, s.legKm, PlanResult.hm(s.driveMinFromPrev)),
-                style = MaterialTheme.typography.bodySmall
-            )
-            Text(
-                String.format(TR, "Varış %s → ayrılış %s · ~%.0f dk şarj (%.0f kW'a kadar)",
-                    pct(s.arriveSocPct), pct(s.departSocPct), s.chargeMin, s.site.maxKw()),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            if (s.departSocPct > 80.5) {
-                // %80 ustu DC sarj yavaslar; kullaniciya ve sirada bekleyenlere maliyetini goster
-                val curve = tr.evrota.engine.EnergyModel.ChargeCurve(state.planVehicle)
-                val from = maxOf(80.0, s.arriveSocPct)
-                val extra = curve.minutes(from, s.departSocPct, s.site.maxKw())
-                Text(
-                    String.format(TR, "Bu durakta %%80 üstü şarj: %s → %s yaklaşık %.0f dk sürer (yavaş bölge). Sırada bekleyen varsa ayarlardan şarj üst sınırını %%80 yapmayı düşün.",
-                        pct(from), pct(s.departSocPct), extra),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            val tags = mutableListOf<String>()
-            tags.add("${s.site.dcSockets()} DC soket")
-            tags.add("${s.site.operators().size} operatör")
-            if (s.site.lateralKm > 0) tags.add(String.format(TR, "rotadan %.1f km", s.site.lateralKm))
-            Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-
-            Text("Bu noktadaki istasyonlar:", style = MaterialTheme.typography.labelMedium)
-            s.site.stations.forEach { st ->
-                StationRow(st, context) {
-                    // Istasyon calismiyor: dislanir, konum bu durak olarak ayarlanir, yolda guncelleme ekranina gecilir
-                    if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
-                    val fullKm = state.planOffsetKm + s.routeKm
-                    state.onroadKm = fullKm
-                    state.onroadText = "Durak: ${s.site.name} (rota km ${num(fullKm)})"
-                    state.screen = Screen.ONROAD
+private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppState, at: Long?) {
+    var open by remember { mutableStateOf(false) }
+    val kind = s.site.placeKind()
+    val dark = at != null && Sun.isDark(s.site.lat, s.site.lon, at)
+    val lonely = dark && !s.site.isBusyPlace() && s.site.poiChecked()
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                    Ico(placeIcon(kind), tint = Tone.success, size = 20.dp)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("$no. ${s.site.name}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        at?.let { IconText(if (dark) R.drawable.ic_night else R.drawable.ic_clock, clock(it), color = if (lonely) Tone.danger else Color.Unspecified,
+                            tint = if (lonely) Tone.danger else MaterialTheme.colorScheme.onSurfaceVariant) }
+                        IconText(R.drawable.ic_timer, "${num(s.chargeMin)} dk")
+                        IconText(R.drawable.ic_bolt, "${num(s.site.maxKw())} kW")
+                    }
                 }
             }
-
-            val b = s.backup
-            val backupText = if (b == null) "Yedek: doğrudan varış noktası" else "Yedek: ${b.name} (km ${num(b.routeKm)})"
-            val critical = s.backupArriveSocPct < 0
-            Text(
-                "$backupText — bu durak çalışmazsa oraya ${pct(s.backupArriveSocPct)} ile varılır" +
-                    if (critical) " · KRİTİK" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (critical) Tone.danger else Color.Unspecified
-            )
+            SocBar(s.arriveSocPct, s.departSocPct)
+            if (s.departSocPct > 80.5) {
+                val extra = tr.evrota.engine.EnergyModel.ChargeCurve(state.planVehicle).minutes(maxOf(80.0, s.arriveSocPct), s.departSocPct, s.site.maxKw())
+                Text("%80 üstü yavaş dolar: bu kısım ~${num(extra)} dk", style = MaterialTheme.typography.labelMedium, color = Tone.warn)
+            }
+            if (lonely) Text("Karanlıkta tenha konum", style = MaterialTheme.typography.labelMedium, color = Tone.danger)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${s.site.operators().size} operatör · ${s.site.dcSockets()} soket", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Ico(R.drawable.ic_expand, modifier = Modifier.padding(start = 2.dp))
+                }
+                IconButton(onClick = { openPoint(context, s.site.lat, s.site.lon, s.site.name) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { shareStop(context, s) }) { Ico(R.drawable.ic_share, size = 22.dp, desc = "Paylaş", tint = MaterialTheme.colorScheme.primary) }
+            }
+            if (open) {
+                s.site.stations.forEach { st ->
+                    StationRow(st, context) {
+                        if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
+                        val fullKm = state.planOffsetKm + s.routeKm
+                        state.onroadKm = fullKm
+                        state.onroadText = "Durak: ${s.site.name} (rota km ${num(fullKm)})"
+                        state.screen = Screen.ONROAD
+                    }
+                }
+                val b = s.backup
+                val critical = s.backupArriveSocPct < 0
+                IconText(
+                    R.drawable.ic_backup,
+                    (if (b == null) "Yedek: varış noktası" else "Yedek: ${b.name}") + " · ${pct(s.backupArriveSocPct)}",
+                    color = if (critical) Tone.danger else Color.Unspecified
+                )
+                if (s.site.lateralKm > 0.3) IconText(R.drawable.ic_place, String.format(TR, "Rotadan %.1f km sapma", s.site.lateralKm))
+            }
         }
     }
 }
@@ -204,89 +312,57 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
 private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
+            Text(st.operator + (if (st.hotel) " (otel)" else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "• ${st.operator} — " +
-                    (if (st.kwEstimated) "kW bilinmiyor (${num(st.kw)} kW varsayıldı)" else "${num(st.kw)} kW") +
-                    ", ${st.sockets} soket" + (if (st.hotel) " (otel)" else ""),
-                style = MaterialTheme.typography.bodySmall
+                (if (st.kwEstimated) "~${num(st.kw)} kW?" else "${num(st.kw)} kW") + " · ${st.sockets} soket",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (st.note != null) Text("   ${st.note}", style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = { openPoint(context, st.lat, st.lon, st.name) }) { Text("Git") }
-        TextButton(onClick = onBroken) { Text("Çalışmıyor") }
+        IconButton(onClick = { openPoint(context, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = "Git") }
+        IconButton(onClick = onBroken) { Ico(R.drawable.ic_report, desc = "Çalışmıyor", tint = Tone.danger) }
+    }
+}
+
+/** Son bacak ve varis. */
+@Composable
+private fun Arrival(state: AppState, r: PlanResult, at: Long?) {
+    SoftCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Tone.infoBg), contentAlignment = Alignment.Center) {
+                Ico(R.drawable.ic_flag, size = 20.dp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(state.planRoute.end().name, style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    at?.let { IconText(R.drawable.ic_clock, clock(it)) }
+                    IconText(R.drawable.ic_road, "${num(r.lastLegKm)} km")
+                    IconText(R.drawable.ic_battery, pct(r.arriveDestSocPct), color = socColor(r.arriveDestSocPct))
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun WarningsCard(warnings: List<String>) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Tone.warnBg)
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Uyarılar", fontWeight = FontWeight.Bold)
-            warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            IconText(R.drawable.ic_report, "Dikkat", bold = true, tint = Tone.warn)
+            warnings.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
+}
+
+/** Duragi paylas: arac uygulamasina (Bluelink, Kia Connect vb.) ya da mesajla gondermek icin. */
+private fun shareStop(context: Context, s: PlanResult.Stop) {
+    val url = String.format(java.util.Locale.US, "https://www.google.com/maps/search/?api=1&query=%.6f,%.6f", s.site.lat, s.site.lon)
+    val i = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, s.site.name)
+        putExtra(Intent.EXTRA_TEXT, "${s.site.name}\n$url")
+    }
+    context.startActivity(Intent.createChooser(i, "Durağı gönder"))
 }
 
 private fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", TR).format(java.util.Date(ms))
 private fun dayClock(ms: Long): String = java.text.SimpleDateFormat("d MMM HH:mm", TR).format(java.util.Date(ms))
-
-/** Yolculuk ozeti: ucretli yol, karanlikta daglik kesim, hava tahmini, batarya sagligi. */
-@Composable
-private fun TripInfoCard(state: AppState, info: TripInfo) {
-    val night = info.night
-    val danger = night != null && night.hasDark()
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = if (danger) Tone.dangerBg else Tone.infoBg)
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Yolculuk bilgisi · kalkış ${dayClock(info.departureMs)}", fontWeight = FontWeight.Bold)
-            info.alternativeText?.let { Text("Ücretli yol: $it", style = MaterialTheme.typography.bodySmall) }
-            info.choiceNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold) }
-            if (info.mountains.isEmpty()) {
-                Text("Dağlık kesim: rakım verisinde belirgin dağ geçidi görünmüyor.", style = MaterialTheme.typography.bodySmall)
-            } else if (night != null) {
-                val compared = if (info.candidateCount > 1) "${info.candidateCount} alternatif rota karşılaştırıldı" else "Tek rota bulundu"
-                Text(
-                    if (danger) {
-                        val all = info.candidateCount > 1 && info.darkCandidateCount == info.candidateCount
-                        String.format(TR, "Karanlıkta dağ yolu: %.0f km. ", night.darkKm) + compared +
-                            (if (all) "; hepsi karanlıkta dağdan geçiyor, en az karanlık olan seçildi." else ".")
-                    } else "Dağlık kesimlerin tamamı gündüz geçiliyor. $compared.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = if (danger) FontWeight.Bold else FontWeight.Normal,
-                    color = if (danger) Tone.danger else Color.Unspecified
-                )
-                var open by remember { mutableStateOf(false) }
-                TextButton(onClick = { open = !open }, contentPadding = PaddingValues(0.dp)) {
-                    Text(if (open) "Dağlık kesimleri gizle" else "${night.segments.size} dağlık kesimi göster")
-                }
-                if (open) night.segments.forEach { g ->
-                    Text(
-                        String.format(TR, "• km %.0f–%.0f, en yüksek %.0f m: %s–%s %s",
-                            g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs), clock(g.etaEndMs),
-                            if (g.dark) "(karanlık)" else "(gündüz)"),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                info.suggestedDepartureMs?.let {
-                    Text(
-                        "Dağlık kesimleri gündüz geçmek için en yakın uygun kalkış (06:00–17:00 arası): ${dayClock(it)}. Kalkışı değiştirip yeniden planlayabilirsin.",
-                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold
-                    )
-                }
-                if (danger && info.suggestedDepartureMs == null)
-                    Text("06:00–17:00 arasında hiçbir kalkışla dağlık kesimlerin tamamı gündüz geçilemiyor; yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün.",
-                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-            }
-            Text("Duraklar dinlenme tesisi, akaryakıt istasyonu ve şehir merkezlerine öncelik verir; karanlıkta bu öncelik güçlenir.",
-                style = MaterialTheme.typography.bodySmall)
-            state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (state.batteryHealth < 100f)
-                Text("Batarya sağlığı ${pct(state.batteryHealth.toDouble())} hesaba katıldı.", style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}

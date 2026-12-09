@@ -18,6 +18,13 @@ jobs:
         run: |
           mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/E2E.java
           cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c E2E
+      - name: Yer arama servisleri
+        run: |
+          for q in ankara etimesgut kizilay bolu; do
+            curl -s -o /dev/null -m 25 -A "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)" -w "photon $q: HTTP %{http_code} %{time_total}s %{size_download}B\n" "https://photon.komoot.io/api/?q=$q&limit=8&bbox=25.5,35.5,45.0,42.5" || echo "photon $q: zaman asimi/hata $?"
+            curl -s -o /dev/null -m 25 -A "Rota2Go/0.14 (github.com/feritstar/evSarjRota)" -w "nominatim $q: HTTP %{http_code} %{time_total}s %{size_download}B\n" "https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=tr&limit=8&accept-language=tr&addressdetails=1" || echo "nominatim $q: hata $?"
+            sleep 1
+          done
       - name: EPDK alanlari (fiyat var mi?)
         run: |
           curl -s -m 180 -X GET --data "{}" -A "Rota2Go-probe/1.0" -H "Content-Type: application/json" -H "Accept: application/json" https://apigateway.epdk.gov.tr/sarjIstasyonlari -o e.json || true

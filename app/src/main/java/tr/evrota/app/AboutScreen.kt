@@ -98,6 +98,6 @@ private fun Block(icon: Int, title: String, text: String) {
 private fun LinkRow(text: String, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        IconButton(onClick = onOpen) { Ico(R.drawable.ic_navigate, desc = "Aç", tint = MaterialTheme.colorScheme.primary) }
+        IconButton(onClick = onOpen) { Ico(R.drawable.ic_open, desc = "Aç", tint = MaterialTheme.colorScheme.primary) }
     }
 }

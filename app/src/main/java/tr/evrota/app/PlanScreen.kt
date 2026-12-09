@@ -55,11 +55,11 @@ fun PlanScreen(state: AppState) {
 
             // Arac, kalkis, ucretli yol, mevsim, guvenlik: tek dokunusluk cipler
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(R.drawable.ic_car, "${v.model} ${String.format(TR, "%.0f", v.grossKwh.takeIf { it > 0 } ?: v.usableKwh)} kWh",
+                InfoChip(R.drawable.ic_electric_car, "${v.model} ${kwh(v.grossKwh.takeIf { it > 0 } ?: v.usableKwh)} kWh",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.PROFILE }
                 InfoChip(R.drawable.ic_clock, state.departureMs?.let { shortDate(it) } ?: "Şimdi",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { pickDeparture(context, state) }
-                InfoChip(R.drawable.ic_toll, if (state.avoidTolls) "Ücretsiz yol" else "Ücretli yol serbest",
+                InfoChip(R.drawable.ic_toll, if (state.avoidTolls) "Yalnız ücretsiz yollar" else "Ücretli yollar dahil",
                     if (state.avoidTolls) Tone.okBg else MaterialTheme.colorScheme.surfaceContainer,
                     if (state.avoidTolls) Tone.success else MaterialTheme.colorScheme.onSurface) {
                     state.avoidTolls = !state.avoidTolls
@@ -68,40 +68,42 @@ fun PlanScreen(state: AppState) {
                 }
                 InfoChip(R.drawable.ic_thermo, "${state.season.label} · ${temp(state.season.defaultTempC)}",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { seasonDialog = true }
-                InfoChip(R.drawable.ic_backup, "Güvenlik ayarları",
+                InfoChip(R.drawable.ic_shield, "Güvenlik",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.SETTINGS }
             }
 
-            // Yola cikis sarji
+            // Yola cikis sarji: batarya gorseli + o sarjla yaklasik otoyol menzili
             SoftCard {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Ico(R.drawable.ic_battery, size = 22.dp, tint = MaterialTheme.colorScheme.primary)
+                        Ico(R.drawable.ic_battery_charging, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
                         Text("  Yola çıkış şarjı", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Text(pct(state.startSoc.toDouble()), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = socColor(state.startSoc.toDouble()))
+                        val pv = state.planVehicle
+                        val wh = EnergyModel.whPerKm(pv, state.season.defaultTempC, 0.08)
+                        if (wh > 0) Text(String.format(TR, "≈ %.0f km", pv.usableKwh * state.startSoc / 100 * 1000 / wh),
+                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Slider(value = state.startSoc, onValueChange = { state.startSoc = Math.round(it).toFloat() }, valueRange = 20f..100f)
+                    BatteryGauge(state.startSoc.toDouble())
+                    EnergySlider(state.startSoc, { state.startSoc = Math.round(it).toFloat() }, 20f..100f)
                 }
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
         // Sabit alt cubuk: hata + planla
-        Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.planError?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodyMedium) }
-                Button(
-                    onClick = { scope.launch { runPlan(state, context) } },
-                    enabled = !state.busy,
-                    modifier = Modifier.fillMaxWidth().height(54.dp)
-                ) {
-                    if (state.busy) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                GradientButton("Rotayı planla", { scope.launch { runPlan(state, context) } },
+                    Modifier.fillMaxWidth(), icon = R.drawable.ic_route, enabled = !state.busy) {
+                    if (state.busy) Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(10.dp))
-                        Text(state.busyText, maxLines = 1)
-                    } else {
-                        Ico(R.drawable.ic_route, tint = MaterialTheme.colorScheme.onPrimary)
-                        Text("  Rotayı planla", style = MaterialTheme.typography.titleMedium)
+                        Text(state.busyText, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
+                        Ico(R.drawable.ic_route, tint = Brand.onBrand, size = 20.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Rotayı planla", color = Brand.onBrand, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

@@ -1,7 +1,22 @@
 package tr.evrota.app
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Slider
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +76,7 @@ fun IconText(@DrawableRes res: Int, text: String, color: Color = Color.Unspecifi
 
 /** Renkli bilgi cipi: tek satir, dokununca ayrinti acilir. */
 @Composable
-fun InfoChip(@DrawableRes res: Int, text: String, bg: Color, fg: Color, onClick: (() -> Unit)? = null) {
+fun InfoChip(@DrawableRes res: Int, text: String, bg: Color, fg: Color, maxLines: Int = 1, onClick: (() -> Unit)? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -70,7 +85,7 @@ fun InfoChip(@DrawableRes res: Int, text: String, bg: Color, fg: Color, onClick:
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Ico(res, tint = fg, size = 16.dp)
-        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -79,9 +94,9 @@ fun InfoChip(@DrawableRes res: Int, text: String, bg: Color, fg: Color, onClick:
 fun SocBar(from: Double, to: Double, modifier: Modifier = Modifier) {
     val track = MaterialTheme.colorScheme.surfaceVariant
     val base = MaterialTheme.colorScheme.outline
-    val add = Tone.success
+    val add = Brand.gradient
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(pct(from), style = MaterialTheme.typography.labelLarge, color = socColor(from))
+        Text(pct(from), style = MaterialTheme.typography.labelLarge, color = energyColor(from))
         Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(track)) {
             Row(Modifier.fillMaxHeight()) {
                 val f = (from / 100).coerceIn(0.0, 1.0).toFloat()
@@ -180,3 +195,151 @@ fun dur(min: Double): String {
 
 /** "0 °C" — eksi sifir yazmaz. */
 fun temp(c: Double): String = "${Math.round(c).toInt().let { if (it == 0) 0 else it }} °C"
+
+
+/** Ana eylem dugmesi: enerji gradyani, hap bicimi. */
+@Composable
+fun GradientButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null, enabled: Boolean = true, height: Dp = 54.dp,
+    content: (@Composable () -> Unit)? = null
+) {
+    val bg: Brush = if (enabled) Brand.gradient else SolidColor(MaterialTheme.colorScheme.surfaceContainerHighest)
+    Box(
+        modifier.height(height).clip(RoundedCornerShape(50)).background(bg).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (content != null) content() else Row(verticalAlignment = Alignment.CenterVertically) {
+            val fg = if (enabled) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant
+            icon?.let { Ico(it, tint = fg, size = 20.dp); Spacer(Modifier.width(8.dp)) }
+            Text(text, color = fg, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+    }
+}
+
+/** Duz, gradyanli kaydirici: Material 1.3'un bosluklu/noktali gorunumu yerine. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EnergySlider(value: Float, onValueChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val trackBg = MaterialTheme.colorScheme.surfaceContainerHighest
+    val brush = Brand.gradient
+    val ring = Brand.green
+    Slider(
+        value = value, onValueChange = onValueChange, valueRange = range, modifier = modifier,
+        interactionSource = interaction,
+        thumb = {
+            Box(Modifier.size(26.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White).border(4.dp, ring, CircleShape))
+        },
+        track = { st ->
+            val span = st.valueRange.endInclusive - st.valueRange.start
+            val f = if (span <= 0f) 0f else ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(trackBg)) {
+                if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(brush))
+            }
+        }
+    )
+}
+
+/** Batarya gorseli: doluluk enerji rengiyle, yuzde ortada. */
+@Composable
+fun BatteryGauge(p: Double, modifier: Modifier = Modifier) {
+    val c = energyColor(p)
+    val frame = MaterialTheme.colorScheme.outline
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(16.dp))
+                .border(2.dp, frame, RoundedCornerShape(16.dp)).padding(5.dp)
+        ) {
+            Box(
+                Modifier.fillMaxHeight().fillMaxWidth((p / 100).toFloat().coerceIn(0.03f, 1f)).clip(RoundedCornerShape(11.dp))
+                    .background(Brush.horizontalGradient(listOf(c.copy(alpha = 0.35f), c.copy(alpha = 0.85f))))
+            )
+            Text(pct(p), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+        Box(Modifier.padding(start = 3.dp).width(6.dp).height(24.dp)
+            .clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)).background(frame))
+    }
+}
+
+/**
+ * Yolculuk boyunca batarya: km'ye gore yuzde, sarjda yukari sicrar.
+ * Cizgi rengi batarya duzeyini izler (yesil → amber → kirmizi); kesikli cizgi rezerv.
+ */
+@Composable
+fun EnergyChart(points: List<Pair<Double, Double>>, chargeKm: List<Double>, reservePct: Double, totalKm: Double, modifier: Modifier = Modifier) {
+    val green = Tone.success
+    val warn = Tone.warn
+    val red = Tone.danger
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val dot = Brand.cyan
+    Canvas(modifier.fillMaxWidth().height(130.dp)) {
+        if (points.size < 2 || totalKm <= 0) return@Canvas
+        val w = size.width
+        val h = size.height
+        fun x(km: Double) = (km / totalKm * w).toFloat().coerceIn(0f, w)
+        fun y(p: Double) = (h - p / 100.0 * h).toFloat().coerceIn(0f, h)
+        listOf(25.0, 50.0, 75.0).forEach { g -> drawLine(grid, Offset(0f, y(g)), Offset(w, y(g)), strokeWidth = 1f) }
+        drawLine(red.copy(alpha = 0.7f), Offset(0f, y(reservePct)), Offset(w, y(reservePct)), strokeWidth = 2f,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
+        val line = Path().apply {
+            moveTo(x(points[0].first), y(points[0].second))
+            points.drop(1).forEach { lineTo(x(it.first), y(it.second)) }
+        }
+        val levels = Brush.verticalGradient(
+            0f to green, 0.6f to green, 0.75f to warn, 0.9f to red, 1f to red, startY = 0f, endY = h
+        )
+        val fill = Path().apply {
+            addPath(line)
+            lineTo(x(points.last().first), h)
+            lineTo(x(points[0].first), h)
+            close()
+        }
+        drawPath(fill, Brush.verticalGradient(listOf(green.copy(alpha = 0.22f), green.copy(alpha = 0.02f)), startY = 0f, endY = h))
+        drawPath(line, levels, style = Stroke(width = 6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        chargeKm.forEach { km ->
+            val top = points.filter { kotlin.math.abs(it.first - km) < 1e-6 }.maxOfOrNull { it.second } ?: return@forEach
+            drawCircle(dot, radius = 9f, center = Offset(x(km), y(top)))
+            drawCircle(Color.White, radius = 4f, center = Offset(x(km), y(top)))
+        }
+    }
+}
+
+/** Kucuk istatistik kutusu: simge, buyuk deger, etiket. */
+@Composable
+fun StatTile(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Ico(icon, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Deger rozeti (ayarlarda secili deger). */
+@Composable
+fun ValuePill(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
+}
+
+/** "88,5" / "77" — gereksiz ",0" yazmaz. */
+fun kwh(x: Double): String =
+    if (kotlin.math.abs(x - Math.round(x)) < 0.05) Math.round(x).toString() else String.format(TR, "%.1f", x)
+
+/** "ASTORŞARJ BAŞKENT MOLA PARK" → "Astorşarj Başkent Mola Park"; kisa kisaltmalar (ZES, AVM) korunur. */
+fun prettyName(s: String): String {
+    val letters = s.filter { it.isLetter() }
+    if (letters.isEmpty() || letters.count { it.isUpperCase() } < letters.length * 0.8) return s
+    return s.split(" ").joinToString(" ") { w ->
+        val l = w.filter { it.isLetter() }
+        if (l.length in 1..3) w else w.lowercase(TR).replaceFirstChar { it.titlecase(TR) }
+    }
+}

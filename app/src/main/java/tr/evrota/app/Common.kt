@@ -368,16 +368,15 @@ fun SliderSetting(
     onChange: (Float) -> Unit,
     help: String? = null
 ) {
+    val name = label.substringBefore(": ")
+    val shown = label.substringAfter(": ", "")
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            if (help != null) InfoButton(label.substringBefore(":"), help)
+            Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            if (help != null) InfoButton(name, help)
+            if (shown.isNotEmpty()) ValuePill(shown)
         }
-        Slider(
-            value = value,
-            onValueChange = { onChange((Math.round(it / step) * step)) },
-            valueRange = range
-        )
+        EnergySlider(value, { onChange(Math.round(it / step) * step) }, range)
     }
 }
 

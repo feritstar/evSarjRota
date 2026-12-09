@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,11 +37,10 @@ fun DataScreen(state: AppState) {
         InfoCard("Rota") {
             Text(state.route.name, style = MaterialTheme.typography.bodyMedium)
             Text(state.routeSource.label, style = MaterialTheme.typography.bodySmall)
-            Text("${num(state.route.totalKm())} km · ${state.route.vertices.size} nokta", style = MaterialTheme.typography.bodySmall)
-            state.routeAvgSpeedKmh?.let {
-                Text("Rota motorunun ortalama hızı: ${num(it)} km/h (süre hesabında kullanılır)", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconText(R.drawable.ic_road, "${num(state.route.totalKm())} km")
+                state.routeFetchedAt?.let { IconText(R.drawable.ic_clock, dateText(it)) }
             }
-            state.routeFetchedAt?.let { Text("Alındı: ${dateText(it)}", style = MaterialTheme.typography.bodySmall) }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             OutlinedButton(
                 onClick = { scope.launch { state.busy = true; refreshRoute(state, context); state.busy = false; state.result = null } },
@@ -51,14 +51,16 @@ fun DataScreen(state: AppState) {
 
         InfoCard("Şarj istasyonları") {
             Text(state.stationSource.label, style = MaterialTheme.typography.bodyMedium)
-            Text("${stations.size} DC istasyon · bu rotada ${sites.size} şarj noktası (aynı yerdekiler birleştirildi, yoğun bölgeler seyreltildi)",
-                style = MaterialTheme.typography.bodySmall)
-            state.stationGeneratedAt?.let { Text("Veri tarihi (UTC): $it", style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconText(R.drawable.ic_ev_station, "${stations.size} DC istasyon")
+                IconText(R.drawable.ic_route, "rotada ${sites.size}")
+            }
+            state.stationGeneratedAt?.let { IconText(R.drawable.ic_clock, "Güncel: " + isoLocal(it)) }
             if (state.stationSource == StationSource.EMBEDDED && dates.isNotEmpty())
                 Text("Kayıt tarihleri: ${dates.first()} – ${dates.last()}", style = MaterialTheme.typography.bodySmall)
             state.stationMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Text("Anlık doluluk, arıza ve fiyat bilgisi yok. kW bilgisi olmayan istasyonlarda 50 kW varsayılır.",
-                style = MaterialTheme.typography.bodySmall)
+            Text("Anlık doluluk, arıza ve fiyat bilgisi yok.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(
                 onClick = { scope.launch { state.busy = true; refreshStations(state, context); state.busy = false; state.result = null } },
                 enabled = !state.busy,
@@ -68,8 +70,10 @@ fun DataScreen(state: AppState) {
 
         InfoCard("Araç kataloğu") {
             val brands = AppData.vehicles.map { it.brand }.distinct().size
-            Text("${AppData.vehicles.size} versiyon, $brands marka. Otoyol (110 km/h) tüketimi; ölçüm yoksa WLTP'den tahmin.",
-                style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                IconText(R.drawable.ic_electric_car, "${AppData.vehicles.size} versiyon")
+                IconText(R.drawable.ic_dataset, "$brands marka")
+            }
         }
 
         Text("Kaynaklar ve lisanslar: menü → Hakkında", style = MaterialTheme.typography.labelMedium,
@@ -79,10 +83,17 @@ fun DataScreen(state: AppState) {
 
 @Composable
 private fun InfoCard(title: String, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, fontWeight = FontWeight.Bold)
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             content()
         }
     }
 }
+
+
+/** "2026-12-09T12:48:19Z" → yerel "9 Ara 15:48". */
+private fun isoLocal(iso: String): String = try {
+    val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+    java.text.SimpleDateFormat("d MMM HH:mm", TR).format(f.parse(iso)!!)
+} catch (e: Exception) { iso }

@@ -78,13 +78,10 @@ fun ResultScreen(state: AppState) {
             Chips(state, r, info) { sheet = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (r.feasible) {
-                    Button(onClick = { openGoogleMaps(context, state) }, modifier = Modifier.weight(1f).height(48.dp)) {
-                        Ico(R.drawable.ic_navigate, tint = MaterialTheme.colorScheme.onPrimary)
-                        Text("  Yola çık")
-                    }
+                    GradientButton("Yola çık", { openGoogleMaps(context, state) }, Modifier.weight(1f), icon = R.drawable.ic_navigate, height = 48.dp)
                 }
                 OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.weight(1f).height(48.dp)) {
-                    Ico(R.drawable.ic_battery, tint = MaterialTheme.colorScheme.primary)
+                    Ico(R.drawable.ic_my_location, tint = MaterialTheme.colorScheme.primary)
                     Text("  Yoldayım")
                 }
             }
@@ -108,6 +105,7 @@ fun ResultScreen(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (r.feasible) {
+                    item { EnergyCard(state, r) }
                     item { Timeline(state, r, clockAt) }
                     itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state, clockAt(s.routeKm)) }
                     item { Arrival(state, r, clockAt(state.planRoute.totalKm())) }
@@ -223,6 +221,34 @@ private fun NightDetails(state: AppState, close: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium)
 }
 
+/** Batarya yolculugu grafigi: yuzde km'ye gore, sarjda sicrar; kesikli cizgi istasyon rezervi. */
+@Composable
+private fun EnergyCard(state: AppState, r: PlanResult) {
+    val total = state.planRoute.totalKm()
+    val pts = buildList {
+        add(0.0 to r.paramsUsed.startSocPct)
+        r.stops.forEach { add(it.routeKm to it.arriveSocPct); add(it.routeKm to it.departSocPct) }
+        add(total to r.arriveDestSocPct)
+    }
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_battery_charging, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
+                Text("  Yol boyunca batarya", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text("en düşük ${pct(pts.minOf { it.second })}", style = MaterialTheme.typography.labelLarge,
+                    color = energyColor(pts.minOf { it.second }))
+            }
+            EnergyChart(pts, r.stops.map { it.routeKm }, r.paramsUsed.reserveAtStationPct, total)
+            Row(Modifier.fillMaxWidth()) {
+                Text("0 km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("- - rezerv ${pct(r.paramsUsed.reserveAtStationPct)}", style = MaterialTheme.typography.labelSmall, color = Tone.danger,
+                    modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("${num(total)} km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** Yatay durak seridi: baslangic, sarj duraklari, varis ve saatleri. */
 @Composable
 private fun Timeline(state: AppState, r: PlanResult, clockAt: (Double) -> Long?) {
@@ -234,8 +260,8 @@ private fun Timeline(state: AppState, r: PlanResult, clockAt: (Double) -> Long?)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             nodes.forEachIndexed { i, n ->
-                if (i > 0) Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant))
-                Ico(n.first, size = if (n.third) 22.dp else 18.dp, tint = if (n.third) Tone.success else MaterialTheme.colorScheme.onSurfaceVariant)
+                if (i > 0) Box(Modifier.weight(1f).padding(horizontal = 2.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Brand.gradient))
+                Ico(n.first, size = if (n.third) 22.dp else 18.dp, tint = if (n.third) Brand.green else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -254,11 +280,11 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
-                    Ico(placeIcon(kind), tint = Tone.success, size = 20.dp)
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                    Ico(placeIcon(kind), tint = Tone.success, size = 22.dp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("$no. ${s.site.name}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("$no. ${prettyName(s.site.name)}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         at?.let { IconText(if (dark) R.drawable.ic_night else R.drawable.ic_clock, clock(it), color = if (lonely) Tone.danger else Color.Unspecified,
                             tint = if (lonely) Tone.danger else MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -282,7 +308,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Ico(R.drawable.ic_expand, modifier = Modifier.padding(start = 2.dp))
                 }
-                IconButton(onClick = { openPoint(context, s.site.lat, s.site.lon, s.site.name) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { openPoint(context, s.site.lat, s.site.lon, prettyName(s.site.name)) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
                 IconButton(onClick = { shareStop(context, s) }) { Ico(R.drawable.ic_share, size = 22.dp, desc = "Paylaş", tint = MaterialTheme.colorScheme.primary) }
             }
             if (open) {
@@ -291,7 +317,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                         if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
                         val fullKm = state.planOffsetKm + s.routeKm
                         state.onroadKm = fullKm
-                        state.onroadText = "Durak: ${s.site.name} (rota km ${num(fullKm)})"
+                        state.onroadText = "Durak: ${prettyName(s.site.name)} (rota km ${num(fullKm)})"
                         state.screen = Screen.ONROAD
                     }
                 }
@@ -299,7 +325,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 val critical = s.backupArriveSocPct < 0
                 IconText(
                     R.drawable.ic_backup,
-                    (if (b == null) "Yedek: varış noktası" else "Yedek: ${b.name}") + " · ${pct(s.backupArriveSocPct)}",
+                    (if (b == null) "Yedek: varış noktası" else "Yedek: ${prettyName(b.name)}") + " · ${pct(s.backupArriveSocPct)}",
                     color = if (critical) Tone.danger else Color.Unspecified
                 )
                 if (s.site.lateralKm > 0.3) IconText(R.drawable.ic_place, String.format(TR, "Rotadan %.1f km sapma", s.site.lateralKm))
@@ -312,7 +338,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
 private fun StationRow(st: Station, context: Context, onBroken: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(st.operator + (if (st.hotel) " (otel)" else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(prettyName(st.operator) + (if (st.hotel) " (otel)" else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 (if (st.kwEstimated) "~${num(st.kw)} kW?" else "${num(st.kw)} kW") + " · ${st.sockets} soket",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -358,8 +384,9 @@ private fun shareStop(context: Context, s: PlanResult.Stop) {
     val url = String.format(java.util.Locale.US, "https://www.google.com/maps/search/?api=1&query=%.6f,%.6f", s.site.lat, s.site.lon)
     val i = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, s.site.name)
-        putExtra(Intent.EXTRA_TEXT, "${s.site.name}\n$url")
+        val name = prettyName(s.site.name)
+        putExtra(Intent.EXTRA_SUBJECT, name)
+        putExtra(Intent.EXTRA_TEXT, "$name\n$url")
     }
     context.startActivity(Intent.createChooser(i, "Durağı gönder"))
 }

@@ -131,7 +131,7 @@ fun OnRoadScreen(state: AppState) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("2. Şu anki şarjın: ${pct(soc.toDouble())}", fontWeight = FontWeight.Bold)
-                Slider(value = soc, onValueChange = { soc = Math.round(it).toFloat() }, valueRange = 3f..100f)
+                EnergySlider(soc, { soc = Math.round(it).toFloat() }, 3f..100f)
                 if (predicted != null) {
                     val diff = soc - predicted
                     Text(

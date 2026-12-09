@@ -105,11 +105,9 @@ fun SettingsScreen(state: AppState) {
         ) { Text("Varsayılanlara dön") }
     }
     // Sabit alt cubuk: plan ekranina gecis
-    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Button(
-            onClick = { state.screen = Screen.PLAN },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(52.dp)
-        ) { Text("Rota planla") }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        GradientButton("Rota planla", { state.screen = Screen.PLAN },
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), icon = R.drawable.ic_route)
     }
     }
 }

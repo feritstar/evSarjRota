@@ -1,5 +1,7 @@
 package tr.evrota.app
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -61,27 +63,24 @@ fun HomeScreen(state: AppState) {
                 if (state.userName.isBlank()) "Nereye gidiyoruz?" else "Merhaba ${state.userName}, nereye gidiyoruz?",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
             )
-            Text(state.vehicle.name, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = { state.screen = Screen.PLAN }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text("  Yeni rota planla", style = MaterialTheme.typography.titleMedium)
-            }
+            Spacer(Modifier.height(12.dp))
+            VehicleHero(state)
+            Spacer(Modifier.height(12.dp))
+            GradientButton("Yeni rota planla", { state.screen = Screen.PLAN }, Modifier.fillMaxWidth(), icon = R.drawable.ic_route, height = 56.dp)
             Spacer(Modifier.height(14.dp))
             Text("Geçmiş yolculuklar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (trips.isNotEmpty() && !state.homeHintSeen) {
                 Spacer(Modifier.height(6.dp))
-                InfoChip(R.drawable.ic_info, "Dokun: yeniden planla · Uzun bas: sabitle · Sola kaydır: sil",
-                    Tone.infoBg, MaterialTheme.colorScheme.onSurface) { state.homeHintSeen = true }
+                InfoChip(R.drawable.ic_info, "Dokun: yeniden planla · Basılı tut: sabitle · Sola kaydır: sil",
+                    Tone.infoBg, MaterialTheme.colorScheme.onSurface, maxLines = 2) { state.homeHintSeen = true }
             }
         }
         if (trips.isEmpty()) {
             item {
-                Box(Modifier.fillMaxWidth().padding(top = 48.dp).alpha(0.45f), contentAlignment = Alignment.Center) {
-                    Text(
-                        "Henüz planlanmış rota yok",
-                        textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge
-                    )
+                Column(Modifier.fillMaxWidth().padding(top = 40.dp).alpha(0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Ico(R.drawable.ic_alt_route, size = 56.dp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Henüz planlanmış rota yok", textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -134,8 +133,8 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
             modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { state.togglePin(t) })
         ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
-                    Ico(if (t.pinned) R.drawable.ic_flag else R.drawable.ic_route, tint = Tone.success, size = 22.dp)
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                    Ico(if (t.pinned) R.drawable.ic_flag else R.drawable.ic_route, tint = Brand.green, size = 24.dp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -161,3 +160,33 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
 }
 
 private fun shortDay(ms: Long): String = java.text.SimpleDateFormat("d MMM", TR).format(java.util.Date(ms))
+
+
+/** Arac karti: secili arac, batarya ve mevsime gore yaklasik otoyol menzili. Dokununca profil. */
+@Composable
+private fun VehicleHero(state: AppState) {
+    val v = state.planVehicle
+    val wh = tr.evrota.engine.EnergyModel.whPerKm(v, state.autoSeason.defaultTempC, 0.08)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable { state.screen = Screen.PROFILE }
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Brand.gradient), contentAlignment = Alignment.Center) {
+                Ico(R.drawable.ic_electric_car, tint = Brand.onBrand, size = 32.dp)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("${state.vehicle.brand} ${state.vehicle.model}".trim().ifBlank { state.vehicle.name },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconText(R.drawable.ic_battery, "${kwh(v.usableKwh)} kWh")
+                    if (wh > 0) IconText(R.drawable.ic_road, String.format(TR, "≈ %.0f km", v.usableKwh * 1000 / wh))
+                }
+                Text("${state.autoSeason.label} koşulunda, otoyolda %100 → %0", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Ico(R.drawable.ic_expand, modifier = Modifier.rotate(-90f))
+        }
+    }
+}

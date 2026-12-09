@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.11.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.12.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.12'de yenilenenler
+
+- **"Volt" renk paleti:** gece mavisi zemin, turkuaz→yeşil enerji gradyanı; Material'ın varsayılan mor tonları kaldırıldı.
+- **Yol boyunca batarya grafiği:** şarj yüzdesi km'ye göre, durakta sıçrar; renk batarya düzeyini izler, rezerv kesikli çizgi.
+- **Batarya göstergesi:** plan ekranında yola çıkış şarjı ve yaklaşık otoyol menzili.
+- **Araç kartı:** ana sayfada araç ve menzil; profilde kutucuklar ve mevsime göre menzil çubukları.
+- Düz gradyanlı kaydırıcılar, değer rozetleri, büyük harfli istasyon adlarının düzeltilmesi, sade veri sayfası.
 
 ## 0.11'de yenilenenler
 

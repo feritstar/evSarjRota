@@ -1,5 +1,13 @@
 package tr.evrota.app
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,10 +82,6 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
-        Text(
-            "Profil yalnızca bu telefonda saklanır; hesap yok, konum geçmişi tutulmaz.",
-            style = MaterialTheme.typography.bodySmall
-        )
 
         HorizontalDivider()
         Text("Araç seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -105,46 +109,13 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             variants.firstOrNull { it.variant == label }?.let { pick(it.id) }
         }
         Text(
-            "${variants.size} batarya versiyonu. Yıllar Türkiye satış dönemine göre yaklaşıktır; " +
-                "aracının ruhsatındaki model yılını seç.",
-            style = MaterialTheme.typography.bodySmall
+            "Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        val v = state.vehicle
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(v.name, fontWeight = FontWeight.Bold)
-                Text(
-                    if (v.grossKwh > 0) String.format(TR, "Batarya: %.1f kWh toplam, %.1f kWh kullanılabilir", v.grossKwh, v.usableKwh)
-                    else String.format(TR, "Kullanılabilir batarya: %.1f kWh", v.usableKwh),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                if (v.yearFrom > 0) Text("Satış dönemi: ${v.yearFrom}–${if (v.yearTo >= java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) "bugün" else v.yearTo}",
-                    style = MaterialTheme.typography.bodySmall)
-                if (v.wltpKm > 0) Text(String.format(TR, "Resmi WLTP menzil: %.0f km (karşılaştırma içindir; planlar otoyol tüketimiyle yapılır)", v.wltpKm),
-                    style = MaterialTheme.typography.bodySmall)
-                Text(String.format(TR, "DC şarj: en fazla %.0f kW, %%10→80 ortalama %.0f kW", v.dcMaxKw, v.dcAvgKw10to80),
-                    style = MaterialTheme.typography.bodySmall)
-                Text("Otoyol tüketimi ve %100→%0 menzil (110 km/h, güven payı hariç):", style = MaterialTheme.typography.bodySmall)
-                EnergyModel.Season.values().forEach { s ->
-                    val wh = EnergyModel.whPerKm(v, s.defaultTempC, 0.08)
-                    Text(
-                        String.format(TR, "  %s (%.0f °C): %.0f Wh/km → ~%.0f km", s.label, s.defaultTempC, wh, v.usableKwh * 1000 / wh),
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                if (v.estimatedFields.isNotEmpty()) {
-                    Text("Tahmini alanlar: " + v.estimatedFields.joinToString(", ") { fieldTr(it) },
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                if (v.source.startsWith("http")) TextButton(onClick = { openUrl(context, v.source) }) { Text(if ("ev-database" in v.source) "Kaynak: EV Database" else "Kaynak: üretici") }
-                else Text("Kaynak: " + v.source, style = MaterialTheme.typography.bodySmall)
-            }
-        }
+        VehicleCard(state, context)
 
-        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-            Text(if (onboarding) "Kaydet ve rota belirle" else "Bu araçla planla")
-        }
+        GradientButton(if (onboarding) "Kaydet ve rota belirle" else "Bu araçla planla", onDone, Modifier.fillMaxWidth())
         Text(
             "Aracın listede yoksa bildir; EV Database verisiyle eklenir.",
             style = MaterialTheme.typography.bodySmall
@@ -166,14 +137,69 @@ private fun fieldTr(f: String) = when (f) {
 @Composable
 private fun Picker(label: String, selected: String, options: List<String>, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = MaterialTheme.typography.titleSmall)
-        Box {
-            OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(selected) }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                options.forEach { o ->
-                    DropdownMenuItem(text = { Text(o) }, onClick = { open = false; onPick(o) })
+    Box {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+                .clickable { open = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label.substringAfter(". "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(selected, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Ico(R.drawable.ic_expand, size = 22.dp)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { o ->
+                DropdownMenuItem(text = { Text(o) }, onClick = { open = false; onPick(o) })
+            }
+        }
+    }
+}
+
+/** Secili arac: kutucuklar ve mevsime gore otoyol menzil cubuklari (yazi yigini yerine). */
+@Composable
+private fun VehicleCard(state: AppState, context: android.content.Context) {
+    val v = state.vehicle
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.gradient), contentAlignment = Alignment.Center) {
+                    Ico(R.drawable.ic_electric_car, tint = Brand.onBrand, size = 26.dp)
                 }
+                Column(Modifier.weight(1f)) {
+                    Text("${v.brand} ${v.model}".trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(v.variant, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile(R.drawable.ic_battery, "${kwh(v.usableKwh)} kWh", "kullanılabilir", Modifier.weight(1f))
+                StatTile(R.drawable.ic_road, if (v.wltpKm > 0) "${num(v.wltpKm)} km" else "—", "WLTP", Modifier.weight(1f))
+                StatTile(R.drawable.ic_bolt, "${num(v.dcMaxKw)} kW", "en hızlı DC", Modifier.weight(1f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Otoyolda menzil", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                InfoButton("Otoyolda menzil",
+                    "110 km/h sabit hızda, %100'den %0'a, güven payı hariç. Planlar bu tüketimle yapılır; WLTP yalnızca karşılaştırma içindir." +
+                        (if (v.estimatedFields.isNotEmpty()) "\n\nTahmini değerler: " + v.estimatedFields.joinToString(", ") { fieldTr(it) } else ""))
+            }
+            val ranges = EnergyModel.Season.values().map { s -> s to v.usableKwh * 1000 / EnergyModel.whPerKm(v, s.defaultTempC, 0.08) }
+            val maxR = maxOf(ranges.maxOf { it.second }, v.wltpKm)
+            ranges.forEach { (s, km) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Ico(if (s.name == "SUMMER") R.drawable.ic_sun else R.drawable.ic_thermo, size = 16.dp)
+                    Text(s.label.substringBefore("/") + " " + temp(s.defaultTempC), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.width(104.dp), maxLines = 1)
+                    Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth((km / maxR).toFloat().coerceIn(0.05f, 1f)).clip(RoundedCornerShape(5.dp)).background(Brand.gradient))
+                    }
+                    Text("${num(km)} km", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(64.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                }
+            }
+            if (v.source.startsWith("http")) TextButton(onClick = { openUrl(context, v.source) }) {
+                Ico(R.drawable.ic_open, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+                Text("  " + if ("ev-database" in v.source) "Kaynak: EV Database" else "Kaynak: üretici")
             }
         }
     }

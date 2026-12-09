@@ -17,7 +17,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +27,8 @@ jobs:
         run: python3 tools/osm/test_fetch_poi.py
       - name: Overpass'tan indir
         run: python3 tools/osm/fetch_poi.py
+      - name: Yer adlari (arama icin)
+        run: python3 tools/osm/fetch_places.py
       - name: Degisiklik varsa kaydet
         run: |
           if [ -n "$(git status --porcelain data/osm)" ]; then

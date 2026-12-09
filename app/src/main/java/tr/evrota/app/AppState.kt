@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.List
@@ -44,7 +45,8 @@ enum class Screen(val title: String, val icon: ImageVector) {
     PROFILE("Profil ve araç", Icons.Filled.Person),
     SETTINGS("Planlama ayarları", Icons.Filled.Settings),
     DATA("Veri güncelleme", Icons.Filled.Refresh),
-    ABOUT("Hakkında", Icons.Filled.Info)
+    ABOUT("Hakkında", Icons.Filled.Info),
+    RECOVERY("Durak kaçtı", Icons.Filled.Warning)
 }
 
 /** Istasyon verisinin nereden geldigi. */

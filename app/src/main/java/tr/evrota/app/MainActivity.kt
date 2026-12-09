@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,19 @@ import org.osmdroid.config.Configuration
 import java.io.File
 
 class MainActivity : ComponentActivity() {
+    private var appState: AppState? = null
+
+    /** Bildirimden "durak kacti" ile acildiysa kurtarma ekrani. */
+    private fun handleIntent(i: android.content.Intent?) {
+        if (i?.getBooleanExtra(TripService.EXTRA_OPEN_RECOVERY, false) == true && Journey.missed != null)
+            appState?.screen = Screen.RECOVERY
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -59,6 +73,8 @@ class MainActivity : ComponentActivity() {
         cfg.setOsmdroidTileCache(File(cacheDir, "osmdroid/tiles"))
 
         val state = AppState(applicationContext)
+        appState = state
+        handleIntent(intent)
         setContent {
             Rota2GoTheme(state.themeMode) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -120,6 +136,7 @@ fun AppRoot(state: AppState) {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
+            state.screen == Screen.RECOVERY -> state.screen = Screen.RESULT
             state.screen == Screen.RESULT -> state.screen = Screen.PLAN
             else -> state.screen = Screen.HOME
         }
@@ -135,6 +152,9 @@ fun AppRoot(state: AppState) {
             text = { Text("İstasyonların çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından kontrol et.") }
         )
     }
+
+    // Yolculuk modunda durak kacirilirsa kurtarma ekranina gec
+    LaunchedEffect(Journey.missed) { if (Journey.missed != null) state.screen = Screen.RECOVERY }
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }
@@ -170,6 +190,7 @@ fun AppRoot(state: AppState) {
                 Screen.values().forEach { s ->
                     if (s == Screen.ABOUT) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
+                    if (s == Screen.RECOVERY) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
                         icon = { Icon(s.icon, contentDescription = null) },
@@ -197,7 +218,9 @@ fun AppRoot(state: AppState) {
                 )
             }
         ) { pad ->
-            Box(Modifier.padding(pad).fillMaxSize()) {
+            Column(Modifier.padding(pad).fillMaxSize()) {
+                JourneyBar(state)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)
                     Screen.PLAN -> PlanScreen(state)
@@ -207,6 +230,8 @@ fun AppRoot(state: AppState) {
                     Screen.SETTINGS -> SettingsScreen(state)
                     Screen.DATA -> DataScreen(state)
                     Screen.ABOUT -> AboutScreen(state)
+                    Screen.RECOVERY -> RecoveryScreen(state)
+                }
                 }
             }
         }

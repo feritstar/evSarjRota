@@ -66,6 +66,14 @@ fun ResultScreen(state: AppState) {
     val context = LocalContext.current
     val tab = state.resultTab
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    // Yola cik: konum izni varsa yolculuk modu (sesli durak uyarilari, kacirma alarmi) + Google Maps
+    val startTrip = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { res ->
+        val loc = res[android.Manifest.permission.ACCESS_FINE_LOCATION] == true || res[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (loc) Journey.start(context, state)
+        openGoogleMaps(context, state)
+    }
 
     // Durak saatleri: tam yolculuk planinda kalkis saatinden hesaplanir
     val info = state.tripInfo?.takeIf { state.planOffsetKm == 0.0 }
@@ -78,7 +86,9 @@ fun ResultScreen(state: AppState) {
             Chips(state, r, info) { sheet = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (r.feasible) {
-                    GradientButton("Yola çık", { openGoogleMaps(context, state) }, Modifier.weight(1f), icon = R.drawable.ic_navigate, height = 48.dp)
+                    GradientButton(if (Journey.active) "Navigasyon" else "Yola çık", {
+                        if (Journey.active) { Journey.configure(state); openGoogleMaps(context, state) } else startTrip.launch(tripPermissions())
+                    }, Modifier.weight(1f), icon = R.drawable.ic_navigate, height = 48.dp)
                 }
                 OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.weight(1f).height(48.dp)) {
                     Ico(R.drawable.ic_my_location, tint = MaterialTheme.colorScheme.primary)
@@ -393,3 +403,10 @@ private fun shareStop(context: Context, s: PlanResult.Stop) {
 
 private fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", TR).format(java.util.Date(ms))
 private fun dayClock(ms: Long): String = java.text.SimpleDateFormat("d MMM HH:mm", TR).format(java.util.Date(ms))
+
+
+private fun tripPermissions(): Array<String> = buildList {
+    add(android.Manifest.permission.ACCESS_FINE_LOCATION)
+    add(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+    if (android.os.Build.VERSION.SDK_INT >= 33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+}.toTypedArray()

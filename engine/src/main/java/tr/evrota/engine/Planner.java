@@ -56,7 +56,7 @@ public final class Planner {
     }
 
     double whKm(PlanParams p) {
-        return EnergyModel.whPerKm(vehicle, p.tempC(), p.acPenaltyAt30);
+        return EnergyModel.whPerKm(vehicle, p.tempC(), p.acPenaltyAt30) * EnergyModel.speedFactor(p.cruiseKmh);
     }
 
     // ---- dugum yardimcilari: 0 = baslangic, 1..n = siteler, n+1 = varis ----

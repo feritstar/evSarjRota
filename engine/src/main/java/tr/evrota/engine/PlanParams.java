@@ -32,6 +32,8 @@ public final class PlanParams {
     public boolean requireBackup = true;
     /** Yedek istasyona varista en az kalacak sarj (%). */
     public double backupFloorPct = 3;
+    /** Otoyol seyir hizi (km/h). Tuketim 110 km/h olcumune gore olceklenir; yavaslamak menzili uzatir. */
+    public double cruiseKmh = 110;
     /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
     public long departureEpochMs = 0;
 
@@ -55,6 +57,7 @@ public final class PlanParams {
         p.minStopMin = minStopMin;
         p.maxDriveMin = maxDriveMin;
         p.requireBackup = requireBackup;
+        p.cruiseKmh = cruiseKmh;
         p.backupFloorPct = backupFloorPct;
         p.departureEpochMs = departureEpochMs;
         return p;

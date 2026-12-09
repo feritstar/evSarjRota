@@ -349,7 +349,7 @@ fun openPoint(context: Context, lat: Double, lon: Double, label: String) {
 
 fun openUrl(context: Context, url: String) = launchIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
-private fun launchIntent(context: Context, intent: Intent) {
+fun launchIntent(context: Context, intent: Intent) {
     try {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)

@@ -36,6 +36,15 @@ public final class EnergyModel {
         return v.whKmMild * (1 + acPenaltyAt30 * (t - 23) / 7.0);
     }
 
+    /**
+     * Seyir hizinin tuketime etkisi, 110 km/h = 1. Tuketimin ~%62'si hava direnci (hizin karesiyle),
+     * kalani yuvarlanma ve yan tuketim kabul edilir. 90 km/h ~0,80; 80 km/h ~0,71. Yaklasik.
+     */
+    public static double speedFactor(double kmh) {
+        double r = Math.max(40, Math.min(140, kmh)) / 110.0;
+        return 0.38 + 0.62 * r * r;
+    }
+
     /** Genel DC sarj egrisi bicimi (0..1), SoC yuzdesine gore. */
     static double shape(double soc) {
         if (soc < 10) return 0.8 + 0.02 * soc;

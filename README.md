@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.12.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.13.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.13'te yenilenenler
+
+- **Yolculuk modu:** "Yola çık" ile bildirimli konum servisi açılır (yalnızca uygulama içinden başlatılır, arka plan konum izni gerekmez). Duraktan uzakta 15 sn'de bir, yakında 2 sn'de bir konum.
+- **Kademeli sesli uyarı:** 15 km (durak ve tahmini şarj), 3 km (sağ şeride geç, titreşim), 800 m (şimdi çık).
+- **Durak kaçırma tespiti:** durak 1,5 km geride kaldıysa ve durakta (400 m içinde, 2 dk) durulmadıysa alarm: ses, titreşim, yüksek öncelikli bildirim.
+- **Kurtarma ekranı:** araçtaki şarjı onayla; seçenekler: ileride şarj, kaçan durağa geri dönüş, 100/90/80 km/h ile yavaş plan, acil plan (%5 rezerv, yedeksiz), hiçbiri yoksa güvenli durma ve yardım.
+- Hızın tüketime etkisi modele eklendi (110 km/h = 1; 90 km/h ≈ 0,80; yaklaşık).
 
 ## 0.12'de yenilenenler
 

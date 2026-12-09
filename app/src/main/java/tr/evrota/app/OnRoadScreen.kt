@@ -57,6 +57,13 @@ fun OnRoadScreen(state: AppState) {
     val active = state.result
     var locating by remember { mutableStateOf(false) }
     var locError by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val k = Journey.currentKm
+        if (Journey.active && k != null) {
+            state.onroadKm = k
+            state.onroadText = String.format(TR, "Yolculuk modu: rota km %.0f", k)
+        }
+    }
 
     fun locate() {
         locating = true

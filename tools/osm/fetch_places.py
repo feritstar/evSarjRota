@@ -65,7 +65,12 @@ def build(elements: list) -> dict:
     for e in elements:
         t = e.get("tags", {})
         if e.get("type") == "area":
-            ils.append(il_name(t))
+            n = il_name(t)
+            # Bolge sinirlari (ornek "Ege") il degildir: icindeki noktalar zaten kendi ilinde gelir
+            if n in ("Ege",) or "bölge" in n.casefold():
+                cur = -1
+                continue
+            ils.append(n)
             cur = len(ils) - 1
             continue
         if e.get("type") != "node" or cur < 0 or "lat" not in e:

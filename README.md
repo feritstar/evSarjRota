@@ -1,8 +1,14 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.16.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.17.
 
-**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+**Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.17'de yenilenenler
+- **Araç kataloğu Türkiye'ye göre ayıklandı:** Seçim listesinde yalnızca Türkiye'de resmi satılmış batarya versiyonları görünür (148 versiyon). Türkiye'ye hiç gelmeyenler gizlendi: Tesla Model 3, VW ID.3, Skoda Elroq 85, Kia EV9 76,1 kWh, MG4 77 kWh, Peugeot e-3008 98 kWh vb. (42 versiyon).
+- **Makyajlı / makyaj öncesi etiketi ve Türkiye donanım adı:** örn. "IONIQ 5 · 58 kWh · Advance / Progressive · Makyaj öncesi (2022–2024)", "IONIQ 5 · 63 kWh · Advance · Makyajlı", "Model Y · Premium · Makyajlı (Juniper)", "Kona Electric 1. nesil / 2. nesil".
+- **Türkiye'ye özel versiyonlar eklendi:** BYD SEAL Design 160 kW (61,4 kWh), SEALION 7 Design 160 kW (71,8 kWh), Kia EV9 Prestige arkadan itiş, Kia EV2 (42,2 / 61 kWh). VW ID. Buzz Türkiye değeriyle düzeltildi (84 brüt / 79 net), ID.4 Pure 55/52 kWh.
+- Daha önce gizlenen bir versiyonu seçmiş kullanıcının planı bozulmaz; profil ekranı aracı yeniden seçmesini ister.
 
 ## 0.16'da yenilenenler
 
@@ -65,7 +71,7 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 ## 0.9'da yenilenenler
 
-- **Araç seçimi:** Model yılı → marka → model → batarya. Türkiye'de satılan modellerin tüm batarya versiyonları (185 versiyon; örn. IONIQ 5: 58 / 72,6 / 77,4 / 63 / 84 kWh). Profilde toplam ve kullanılabilir kapasite ile resmi WLTP menzil (yalnızca karşılaştırma için) gösterilir. Ölçüm olmayan versiyonlarda otoyol tüketimi WLTP'den tahmin edilir ve "tahmini" diye işaretlenir.
+- **Araç seçimi:** Model yılı → marka → model → batarya. Türkiye'de satılan modellerin batarya versiyonları. Profilde toplam ve kullanılabilir kapasite ile resmi WLTP menzil (yalnızca karşılaştırma için) gösterilir. Ölçüm olmayan versiyonlarda otoyol tüketimi WLTP'den tahmin edilir ve "tahmini" diye işaretlenir.
 - **Ücretli yol:** Rota ücretli otoyol/köprü kullanıyorsa kaç km olduğu yazılır; "Ücretli yolları kullanma" seçeneğiyle ücretsiz alternatif rota planlanır. Yönlendirme FOSSGIS Valhalla sunucusuna taşındı (OSRM demo sunucusu ücretli yol bilgisi vermiyor; yedek olarak duruyor).
 - **Kalkış saati ve hava tahmini:** Kalkış tarih/saati seçilir; yol boyunca geçiş saatlerindeki sıcaklık (Open-Meteo) tüketime yansır.
 - **Karanlıkta dağ yolu:** Dağlık kesimler rakımdan bulunur; her kesime varış saati hesaplanır, güneş batmışsa uyarılır. Alternatifler arasından karanlıkta en az dağ yolu olan seçilir (en fazla %30 daha uzun sürmek şartıyla) ve dağları gündüz geçmek için en yakın kalkış saati önerilir.

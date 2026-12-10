@@ -33,6 +33,8 @@ import tr.evrota.engine.Vehicle
 /** Uygulamaya gomulu veri: arac katalogu, koridor istasyonlari, sabit rota. */
 object AppData {
     val vehicles: List<Vehicle> by lazy { DataLoader.defaultVehicles() }
+    /** Secim listesi: yalnizca Turkiye'de resmi satilan versiyonlar. */
+    val catalog: List<Vehicle> by lazy { vehicles.filter { it.soldTr } }
     val stations: List<Station> by lazy { DataLoader.defaultStations() }
     val route: Route by lazy { DataLoader.defaultRoute() }
 
@@ -41,7 +43,7 @@ object AppData {
     const val CUSTOM_ID = "custom"
 
     fun vehicle(id: String): Vehicle =
-        if (id == CUSTOM_ID) custom ?: vehicles.first() else vehicles.firstOrNull { it.id == id } ?: vehicles.first()
+        if (id == CUSTOM_ID) custom ?: vehicles.first() else vehicles.firstOrNull { it.id == id } ?: catalog.first()
 
     fun customFromJson(json: String?): Vehicle? = try {
         if (json.isNullOrBlank()) null else {

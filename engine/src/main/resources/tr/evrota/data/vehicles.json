@@ -1,6 +1,6 @@
 {
  "schema": 3,
- "note": "Yillar Turkiye satis donemine gore yaklasiktir. Tuketim 110 km/h otoyol degeridir; olcum yoksa WLTP'den tahmin edilir (estimated alaninda isaretli). WLTP yalnizca karsilastirma icin gosterilir, planlamada kullanilmaz.",
+ "note": "Yillar Turkiye satis donemine gore yaklasiktir. Tuketim 110 km/h otoyol degeridir; olcum yoksa WLTP'den tahmin edilir (estimated alaninda isaretli). WLTP yalnizca karsilastirma icin gosterilir, planlamada kullanilmaz. tr=false olan kayitlar Turkiye'de resmi satilmamis versiyonlardir; secim listesinde gosterilmez, yalnizca eski secimler icin tutulur.",
  "vehicles": [
   {
    "id": "audi-etron-55",
@@ -108,25 +108,27 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "bmw-i4-m50",
+   "id": "bmw-i4-35",
    "brand": "BMW",
    "model": "i4",
-   "variant": "83,9 kWh · M50 · Uzun menzil · 4x4",
-   "yearFrom": 2022,
+   "variant": "70,2 kWh · eDrive35 · Standart menzil · Arkadan itiş",
+   "yearFrom": 2023,
    "yearTo": 2026,
-   "grossKwh": 83.9,
-   "usableKwh": 80.7,
-   "wltpKm": 520,
-   "whKmMild": 211,
-   "whKmCold": 272,
-   "dcMaxKw": 205,
-   "dcAvgKw10to80": 140,
-   "massKg": 2250,
+   "grossKwh": 70.2,
+   "usableKwh": 67,
+   "wltpKm": 483,
+   "whKmMild": 189,
+   "whKmCold": 244,
+   "dcMaxKw": 180,
+   "dcAvgKw10to80": 120,
+   "massKg": 2050,
    "estimated": [
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR listesinde yok"
   },
   {
    "id": "bmw-i4-40",
@@ -150,20 +152,20 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "bmw-i4-35",
+   "id": "bmw-i4-m50",
    "brand": "BMW",
    "model": "i4",
-   "variant": "70,2 kWh · eDrive35 · Standart menzil · Arkadan itiş",
-   "yearFrom": 2023,
+   "variant": "83,9 kWh · M50 · Uzun menzil · 4x4",
+   "yearFrom": 2022,
    "yearTo": 2026,
-   "grossKwh": 70.2,
-   "usableKwh": 67,
-   "wltpKm": 483,
-   "whKmMild": 189,
-   "whKmCold": 244,
-   "dcMaxKw": 180,
-   "dcAvgKw10to80": 120,
-   "massKg": 2050,
+   "grossKwh": 83.9,
+   "usableKwh": 80.7,
+   "wltpKm": 520,
+   "whKmMild": 211,
+   "whKmCold": 272,
+   "dcMaxKw": 205,
+   "dcAvgKw10to80": 140,
+   "massKg": 2250,
    "estimated": [
     "whKmCold",
     "whKmMild"
@@ -195,9 +197,9 @@
    "id": "bmw-ix-40",
    "brand": "BMW",
    "model": "iX",
-   "variant": "76,6 kWh · xDrive40 · Standart menzil · 4x4",
+   "variant": "76,6 kWh · xDrive40 · Standart menzil · 4x4 · Makyaj öncesi",
    "yearFrom": 2022,
-   "yearTo": 2026,
+   "yearTo": 2025,
    "grossKwh": 76.6,
    "usableKwh": 71,
    "wltpKm": 425,
@@ -216,9 +218,9 @@
    "id": "bmw-ix-50",
    "brand": "BMW",
    "model": "iX",
-   "variant": "111,5 kWh · xDrive50 · Uzun menzil · 4x4",
+   "variant": "111,5 kWh · xDrive50 · Uzun menzil · 4x4 · Makyaj öncesi",
    "yearFrom": 2022,
-   "yearTo": 2026,
+   "yearTo": 2025,
    "grossKwh": 111.5,
    "usableKwh": 105.2,
    "wltpKm": 630,
@@ -227,27 +229,6 @@
    "dcMaxKw": 195,
    "dcAvgKw10to80": 145,
    "massKg": 2550,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "bmw-ix1-x30",
-   "brand": "BMW",
-   "model": "iX1",
-   "variant": "66,5 kWh · xDrive30 · 4x4",
-   "yearFrom": 2023,
-   "yearTo": 2026,
-   "grossKwh": 66.5,
-   "usableKwh": 64.7,
-   "wltpKm": 440,
-   "whKmMild": 200,
-   "whKmCold": 258,
-   "dcMaxKw": 130,
-   "dcAvgKw10to80": 95,
-   "massKg": 2100,
    "estimated": [
     "whKmCold",
     "whKmMild"
@@ -275,6 +256,27 @@
    "source": "https://ev-database.org/car/3458/BMW-iX1-eDrive20"
   },
   {
+   "id": "bmw-ix1-x30",
+   "brand": "BMW",
+   "model": "iX1",
+   "variant": "66,5 kWh · xDrive30 · 4x4",
+   "yearFrom": 2023,
+   "yearTo": 2026,
+   "grossKwh": 66.5,
+   "usableKwh": 64.7,
+   "wltpKm": 440,
+   "whKmMild": 200,
+   "whKmCold": 258,
+   "dcMaxKw": 130,
+   "dcAvgKw10to80": 95,
+   "massKg": 2100,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
    "id": "bmw-ix2-e20",
    "brand": "BMW",
    "model": "iX2",
@@ -299,7 +301,7 @@
    "id": "bmw-ix3-g08",
    "brand": "BMW",
    "model": "iX3",
-   "variant": "80 kWh · Arkadan itiş",
+   "variant": "80 kWh · Arkadan itiş · 1. nesil",
    "yearFrom": 2021,
    "yearTo": 2024,
    "grossKwh": 80,
@@ -320,8 +322,8 @@
    "id": "bmw-ix3-50",
    "brand": "BMW",
    "model": "iX3",
-   "variant": "108,7 kWh · 50 xDrive · 4x4",
-   "yearFrom": 2025,
+   "variant": "108,7 kWh · 50 xDrive · 4x4 · Yeni nesil (Neue Klasse)",
+   "yearFrom": 2026,
    "yearTo": 2026,
    "grossKwh": 108.7,
    "usableKwh": 108.7,
@@ -340,7 +342,7 @@
    "id": "byd-atto2-451",
    "brand": "BYD",
    "model": "ATTO 2",
-   "variant": "45,1 kWh · Standart menzil · Önden çekiş",
+   "variant": "45,1 kWh · Standart menzil · Önden çekiş · Boost / Comfort",
    "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 45.1,
@@ -374,7 +376,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3268/BYD-ATTO-2-648-kWh"
+   "source": "https://ev-database.org/car/3268/BYD-ATTO-2-648-kWh",
+   "tr": false,
+   "trNote": "TR'de yalnız 45,1 kWh"
   },
   {
    "id": "byd-atto3",
@@ -382,7 +386,7 @@
    "model": "ATTO 3",
    "variant": "60,5 kWh · Önden çekiş",
    "yearFrom": 2023,
-   "yearTo": 2025,
+   "yearTo": 2026,
    "grossKwh": 60.5,
    "usableKwh": 60.5,
    "wltpKm": 420,
@@ -415,27 +419,9 @@
     "dcAvgKw10to80",
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3474/BYD-ATTO-3-Evo-RWD-Design"
-  },
-  {
-   "id": "byd-dolphin-604",
-   "brand": "BYD",
-   "model": "DOLPHIN",
-   "variant": "60,4 kWh · Uzun menzil · Önden çekiş",
-   "yearFrom": 2023,
-   "yearTo": 2026,
-   "grossKwh": 60.4,
-   "usableKwh": 60.5,
-   "wltpKm": 427,
-   "whKmMild": 192,
-   "whKmCold": 247,
-   "dcMaxKw": 110,
-   "dcAvgKw10to80": 75,
-   "massKg": 1850,
-   "estimated": [
-    "massKg"
-   ],
-   "source": "https://ev-database.org/car/3297/BYD-DOLPHIN-604-kWh"
+   "source": "https://ev-database.org/car/3474/BYD-ATTO-3-Evo-RWD-Design",
+   "tr": false,
+   "trNote": "TR satışı teyit edilmedi"
   },
   {
    "id": "byd-dolphin-449",
@@ -456,7 +442,29 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR Dolphin 60,4 kWh"
+  },
+  {
+   "id": "byd-dolphin-604",
+   "brand": "BYD",
+   "model": "DOLPHIN",
+   "variant": "60,4 kWh · Uzun menzil · Önden çekiş · Comfort / Design",
+   "yearFrom": 2023,
+   "yearTo": 2026,
+   "grossKwh": 60.4,
+   "usableKwh": 60.5,
+   "wltpKm": 427,
+   "whKmMild": 192,
+   "whKmCold": 247,
+   "dcMaxKw": 110,
+   "dcAvgKw10to80": 75,
+   "massKg": 1850,
+   "estimated": [
+    "massKg"
+   ],
+   "source": "https://ev-database.org/car/3297/BYD-DOLPHIN-604-kWh"
   },
   {
    "id": "byd-han-854",
@@ -480,10 +488,33 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
+   "id": "byd-seal-614-rwd",
+   "brand": "BYD",
+   "model": "SEAL",
+   "variant": "61,4 kWh · Design 160 kW · Arkadan itiş",
+   "yearFrom": 2025,
+   "yearTo": 2026,
+   "grossKwh": 61.4,
+   "usableKwh": 61.4,
+   "wltpKm": 460,
+   "whKmMild": 170,
+   "whKmCold": 222,
+   "dcMaxKw": 110,
+   "dcAvgKw10to80": 80,
+   "massKg": 2050,
+   "estimated": [
+    "whKmMild",
+    "whKmCold",
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "BYD Türkiye basın bülteni (Türkiye'ye özel 160 kW); tüketim tahmin"
+  },
+  {
    "id": "byd-seal-825-awd",
    "brand": "BYD",
    "model": "SEAL",
-   "variant": "82,5 kWh · 4x4",
+   "variant": "82,5 kWh · 4x4 · Excellence",
    "yearFrom": 2023,
    "yearTo": 2026,
    "grossKwh": 82.5,
@@ -515,7 +546,32 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3515/BYD-SEAL-825-kWh-RWD-Design"
+   "source": "https://ev-database.org/car/3515/BYD-SEAL-825-kWh-RWD-Design",
+   "tr": false,
+   "trNote": "TR'de RWD 61,4 kWh Design"
+  },
+  {
+   "id": "byd-sealion7-718-rwd",
+   "brand": "BYD",
+   "model": "SEALION 7",
+   "variant": "71,8 kWh · Design 160 kW · Arkadan itiş",
+   "yearFrom": 2025,
+   "yearTo": 2026,
+   "grossKwh": 71.8,
+   "usableKwh": 71.8,
+   "wltpKm": 440,
+   "whKmMild": 205,
+   "whKmCold": 265,
+   "dcMaxKw": 150,
+   "dcAvgKw10to80": 110,
+   "massKg": 2250,
+   "estimated": [
+    "whKmMild",
+    "whKmCold",
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "BYD Türkiye basın bülteni (Türkiye'ye özel 160 kW); tüketim tahmin"
   },
   {
    "id": "byd-sealion7-825-rwd",
@@ -536,13 +592,15 @@
     "dcAvgKw10to80",
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3070/BYD-SEALION-7-825-kWh-RWD-Comfort"
+   "source": "https://ev-database.org/car/3070/BYD-SEALION-7-825-kWh-RWD-Comfort",
+   "tr": false,
+   "trNote": "TR'de RWD 71,8 kWh Design"
   },
   {
    "id": "byd-sealion7-913-awd",
    "brand": "BYD",
    "model": "SEALION 7",
-   "variant": "91,3 kWh · 4x4",
+   "variant": "91,3 kWh · 4x4 · Excellence",
    "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 91.3,
@@ -721,14 +779,16 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de yalnız 77 kWh"
   },
   {
    "id": "cupra-born-77",
    "brand": "CUPRA",
    "model": "Born",
    "variant": "82 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2023,
+   "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 82,
    "usableKwh": 77,
@@ -749,7 +809,7 @@
    "brand": "Dacia",
    "model": "Spring",
    "variant": "26,8 kWh · Önden çekiş",
-   "yearFrom": 2022,
+   "yearFrom": 2023,
    "yearTo": 2026,
    "grossKwh": 26.8,
    "usableKwh": 25,
@@ -805,7 +865,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de 42 kWh"
   },
   {
    "id": "fiat-500e-42",
@@ -890,15 +952,17 @@
     "massKg",
     "wltpKm"
    ],
-   "source": "https://ev-database.org/car/3866/Fiat-Grande-Panda-54-kWh"
+   "source": "https://ev-database.org/car/3866/Fiat-Grande-Panda-54-kWh",
+   "tr": false,
+   "trNote": "TR'de 44 kWh"
   },
   {
    "id": "ford-mache-sr",
    "brand": "Ford",
    "model": "Mustang Mach-E",
    "variant": "75,7 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2021,
-   "yearTo": 2026,
+   "yearFrom": 2023,
+   "yearTo": 2025,
    "grossKwh": 75.7,
    "usableKwh": 70,
    "wltpKm": 440,
@@ -932,7 +996,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de yalnız Standart Range"
   },
   {
    "id": "ford-puma-gene",
@@ -1015,14 +1081,16 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR 58 kWh arkadan itiş"
   },
   {
    "id": "hyundai-ioniq5-58-rwd",
    "brand": "Hyundai",
    "model": "IONIQ 5",
-   "variant": "58 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2021,
+   "variant": "58 kWh · Standart menzil · Arkadan itiş · Advance / Progressive · Makyaj öncesi",
+   "yearFrom": 2022,
    "yearTo": 2024,
    "grossKwh": 58,
    "usableKwh": 54,
@@ -1039,12 +1107,33 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
+   "id": "hyundai-ioniq5-63-rwd",
+   "brand": "Hyundai",
+   "model": "IONIQ 5",
+   "variant": "63 kWh · Standart menzil · Arkadan itiş · Advance · Makyajlı",
+   "yearFrom": 2024,
+   "yearTo": 2026,
+   "grossKwh": 63,
+   "usableKwh": 60,
+   "wltpKm": 440,
+   "whKmMild": 185,
+   "whKmCold": 239,
+   "dcMaxKw": 230,
+   "dcAvgKw10to80": 150,
+   "massKg": 2050,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
    "id": "hyundai-ioniq5-726-awd",
    "brand": "Hyundai",
    "model": "IONIQ 5",
-   "variant": "72,6 kWh · Uzun menzil · 4x4",
-   "yearFrom": 2021,
-   "yearTo": 2022,
+   "variant": "72,6 kWh · Uzun menzil · 4x4 · Progressive · Makyaj öncesi",
+   "yearFrom": 2022,
+   "yearTo": 2023,
    "grossKwh": 72.6,
    "usableKwh": 70,
    "wltpKm": 430,
@@ -1072,14 +1161,16 @@
    "dcAvgKw10to80": 170,
    "massKg": 2050,
    "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR 72,6 kWh 4x4"
   },
   {
    "id": "hyundai-ioniq5-774-awd",
    "brand": "Hyundai",
    "model": "IONIQ 5",
-   "variant": "77,4 kWh · Uzun menzil · 4x4",
-   "yearFrom": 2022,
+   "variant": "77,4 kWh · Uzun menzil · 4x4 · Progressive · Makyaj öncesi",
+   "yearFrom": 2023,
    "yearTo": 2024,
    "grossKwh": 77.4,
    "usableKwh": 74.0,
@@ -1113,28 +1204,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/1662/Hyundai-IONIQ-5-Long-Range-2WD"
-  },
-  {
-   "id": "hyundai-ioniq5-63-rwd",
-   "brand": "Hyundai",
-   "model": "IONIQ 5",
-   "variant": "63 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2024,
-   "yearTo": 2026,
-   "grossKwh": 63,
-   "usableKwh": 60,
-   "wltpKm": 440,
-   "whKmMild": 185,
-   "whKmCold": 239,
-   "dcMaxKw": 230,
-   "dcAvgKw10to80": 150,
-   "massKg": 2050,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "https://ev-database.org/car/1662/Hyundai-IONIQ-5-Long-Range-2WD",
+   "tr": false,
+   "trNote": "TR'de yok"
   },
   {
    "id": "hyundai-ioniq5n-84",
@@ -1177,14 +1249,16 @@
     "dcMaxKw",
     "massKg"
    ],
-   "source": "https://ev-database.org/car/2237/Hyundai-IONIQ-5-84-kWh-AWD"
+   "source": "https://ev-database.org/car/2237/Hyundai-IONIQ-5-84-kWh-AWD",
+   "tr": false,
+   "trNote": "TR'de 84 kWh arkadan itiş"
   },
   {
    "id": "hyundai-ioniq5-84-rwd",
    "brand": "Hyundai",
    "model": "IONIQ 5",
-   "variant": "84 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2024,
+   "variant": "84 kWh · Uzun menzil · Arkadan itiş · Advance · Makyajlı",
+   "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 84,
    "usableKwh": 80.0,
@@ -1204,7 +1278,7 @@
    "id": "hyundai-ioniq6-53-rwd",
    "brand": "Hyundai",
    "model": "IONIQ 6",
-   "variant": "53 kWh · Standart menzil · Arkadan itiş",
+   "variant": "53 kWh · Standart menzil · Arkadan itiş · Progressive / Advance · Makyaj öncesi",
    "yearFrom": 2023,
    "yearTo": 2025,
    "grossKwh": 53,
@@ -1222,10 +1296,31 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
+   "id": "hyundai-ioniq6-63-rwd",
+   "brand": "Hyundai",
+   "model": "IONIQ 6",
+   "variant": "63 kWh · Standart menzil · Arkadan itiş · Advance · Makyajlı",
+   "yearFrom": 2026,
+   "yearTo": 2026,
+   "grossKwh": 63,
+   "usableKwh": 60,
+   "wltpKm": 485,
+   "whKmMild": 168,
+   "whKmCold": 217,
+   "dcMaxKw": 230,
+   "dcAvgKw10to80": 150,
+   "massKg": 1900,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
    "id": "hyundai-ioniq6-774-awd",
    "brand": "Hyundai",
    "model": "IONIQ 6",
-   "variant": "77,4 kWh · Uzun menzil · 4x4",
+   "variant": "77,4 kWh · Uzun menzil · 4x4 · Progressive · Makyaj öncesi",
    "yearFrom": 2023,
    "yearTo": 2025,
    "grossKwh": 77.4,
@@ -1255,35 +1350,16 @@
    "dcAvgKw10to80": 175,
    "massKg": 1950,
    "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "hyundai-ioniq6-63-rwd",
-   "brand": "Hyundai",
-   "model": "IONIQ 6",
-   "variant": "63 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2025,
-   "yearTo": 2026,
-   "grossKwh": 63,
-   "usableKwh": 60,
-   "wltpKm": 485,
-   "whKmMild": 168,
-   "whKmCold": 217,
-   "dcMaxKw": 230,
-   "dcAvgKw10to80": 150,
-   "massKg": 1900,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR uzun menzil 4x4"
   },
   {
    "id": "hyundai-ioniq6-84-rwd",
    "brand": "Hyundai",
    "model": "IONIQ 6",
-   "variant": "84 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2025,
+   "variant": "84 kWh · Uzun menzil · Arkadan itiş · Progressive · Makyajlı",
+   "yearFrom": 2026,
    "yearTo": 2026,
    "grossKwh": 84,
    "usableKwh": 80.0,
@@ -1346,8 +1422,8 @@
    "id": "hyundai-kona-39",
    "brand": "Hyundai",
    "model": "Kona Electric",
-   "variant": "39,2 kWh · Standart menzil · Önden çekiş",
-   "yearFrom": 2019,
+   "variant": "39,2 kWh · Standart menzil · Önden çekiş · 1. nesil (makyajlı)",
+   "yearFrom": 2021,
    "yearTo": 2023,
    "grossKwh": 39.2,
    "usableKwh": 39.2,
@@ -1364,31 +1440,10 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "hyundai-kona-64",
-   "brand": "Hyundai",
-   "model": "Kona Electric",
-   "variant": "64 kWh · Uzun menzil · Önden çekiş",
-   "yearFrom": 2019,
-   "yearTo": 2023,
-   "grossKwh": 64,
-   "usableKwh": 64,
-   "wltpKm": 484,
-   "whKmMild": 180,
-   "whKmCold": 232,
-   "dcMaxKw": 77,
-   "dcAvgKw10to80": 56,
-   "massKg": 1800,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
    "id": "hyundai-kona-48",
    "brand": "Hyundai",
    "model": "Kona Electric",
-   "variant": "48,4 kWh · Standart menzil · Önden çekiş",
+   "variant": "48,4 kWh · Standart menzil · Önden çekiş · 2. nesil · Advance",
    "yearFrom": 2023,
    "yearTo": 2026,
    "grossKwh": 48.4,
@@ -1399,6 +1454,27 @@
    "dcMaxKw": 102,
    "dcAvgKw10to80": 70,
    "massKg": 1700,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
+   "id": "hyundai-kona-64",
+   "brand": "Hyundai",
+   "model": "Kona Electric",
+   "variant": "64 kWh · Uzun menzil · Önden çekiş · 1. nesil (makyajlı)",
+   "yearFrom": 2021,
+   "yearTo": 2023,
+   "grossKwh": 64,
+   "usableKwh": 64,
+   "wltpKm": 484,
+   "whKmMild": 180,
+   "whKmCold": 232,
+   "dcMaxKw": 77,
+   "dcAvgKw10to80": 56,
+   "massKg": 1800,
    "estimated": [
     "whKmCold",
     "whKmMild"
@@ -1423,7 +1499,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/1830/Hyundai-Kona-Electric-65-kWh"
+   "source": "https://ev-database.org/car/1830/Hyundai-Kona-Electric-65-kWh",
+   "tr": false,
+   "trNote": "TR 2. nesil yalnız 48,4 kWh"
   },
   {
    "id": "jaguar-ipace",
@@ -1528,7 +1606,55 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de satılmadı"
+  },
+  {
+   "id": "kia-ev2-sr",
+   "brand": "Kia",
+   "model": "EV2",
+   "variant": "42,2 kWh · Standart menzil · Önden çekiş",
+   "yearFrom": 2026,
+   "yearTo": 2026,
+   "grossKwh": 42.2,
+   "usableKwh": 40,
+   "wltpKm": 317,
+   "whKmMild": 165,
+   "whKmCold": 214,
+   "dcMaxKw": 80,
+   "dcAvgKw10to80": 60,
+   "massKg": 1550,
+   "estimated": [
+    "whKmMild",
+    "whKmCold",
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "Kia Türkiye lansmanı (Ağu 2026); tüketim WLTP'den tahmin"
+  },
+  {
+   "id": "kia-ev2-lr",
+   "brand": "Kia",
+   "model": "EV2",
+   "variant": "61 kWh · Uzun menzil · Önden çekiş",
+   "yearFrom": 2026,
+   "yearTo": 2026,
+   "grossKwh": 61,
+   "usableKwh": 58,
+   "wltpKm": 453,
+   "whKmMild": 170,
+   "whKmCold": 221,
+   "dcMaxKw": 105,
+   "dcAvgKw10to80": 78,
+   "massKg": 1650,
+   "estimated": [
+    "whKmMild",
+    "whKmCold",
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "Kia Türkiye lansmanı (Ağu 2026); tüketim WLTP'den tahmin"
   },
   {
    "id": "kia-ev3-sr",
@@ -1591,49 +1717,36 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de 77,4 kWh ile başladı"
   },
   {
-   "id": "kia-ev6-774-awd",
+   "id": "kia-ev6-63-rwd",
    "brand": "Kia",
    "model": "EV6",
-   "variant": "77,4 kWh · Uzun menzil · 4x4",
-   "yearFrom": 2021,
-   "yearTo": 2024,
-   "grossKwh": 77.4,
-   "usableKwh": 74,
-   "wltpKm": 506,
-   "whKmMild": 207,
-   "whKmCold": 263,
-   "dcMaxKw": 233,
-   "dcAvgKw10to80": 175,
-   "massKg": 2150,
-   "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "kia-ev6-774-rwd",
-   "brand": "Kia",
-   "model": "EV6",
-   "variant": "77,4 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2021,
-   "yearTo": 2024,
-   "grossKwh": 77.4,
-   "usableKwh": 74,
-   "wltpKm": 528,
-   "whKmMild": 200,
-   "whKmCold": 256,
-   "dcMaxKw": 233,
-   "dcAvgKw10to80": 175,
+   "variant": "63 kWh · Standart menzil · Arkadan itiş · Elegance · Makyajlı",
+   "yearFrom": 2024,
+   "yearTo": 2026,
+   "grossKwh": 63,
+   "usableKwh": 60,
+   "wltpKm": 428,
+   "whKmMild": 191,
+   "whKmCold": 246,
+   "dcMaxKw": 230,
+   "dcAvgKw10to80": 150,
    "massKg": 2050,
-   "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "https://www.kia.com/tr/modeller/yeni-ev6.html"
   },
   {
    "id": "kia-ev6gt-774",
    "brand": "Kia",
    "model": "EV6",
-   "variant": "77,4 kWh · GT · Uzun menzil · 4x4",
+   "variant": "77,4 kWh · GT · Uzun menzil · 4x4 · Makyaj öncesi",
    "yearFrom": 2022,
    "yearTo": 2024,
    "grossKwh": 77.4,
@@ -1651,25 +1764,40 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "kia-ev6-63-rwd",
+   "id": "kia-ev6-774-awd",
    "brand": "Kia",
    "model": "EV6",
-   "variant": "63 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2024,
-   "yearTo": 2026,
-   "grossKwh": 63,
-   "usableKwh": 60,
-   "wltpKm": 428,
-   "whKmMild": 191,
-   "whKmCold": 246,
-   "dcMaxKw": 230,
-   "dcAvgKw10to80": 150,
+   "variant": "77,4 kWh · Uzun menzil · 4x4 · GT-Line · Makyaj öncesi",
+   "yearFrom": 2022,
+   "yearTo": 2024,
+   "grossKwh": 77.4,
+   "usableKwh": 74,
+   "wltpKm": 506,
+   "whKmMild": 207,
+   "whKmCold": 263,
+   "dcMaxKw": 233,
+   "dcAvgKw10to80": 175,
+   "massKg": 2150,
+   "estimated": [],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
+   "id": "kia-ev6-774-rwd",
+   "brand": "Kia",
+   "model": "EV6",
+   "variant": "77,4 kWh · Uzun menzil · Arkadan itiş · Prestige · Makyaj öncesi",
+   "yearFrom": 2022,
+   "yearTo": 2024,
+   "grossKwh": 77.4,
+   "usableKwh": 74,
+   "wltpKm": 528,
+   "whKmMild": 200,
+   "whKmCold": 256,
+   "dcMaxKw": 233,
+   "dcAvgKw10to80": 175,
    "massKg": 2050,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "https://www.kia.com/tr/modeller/yeni-ev6.html"
+   "estimated": [],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
    "id": "kia-ev6-84-awd",
@@ -1689,7 +1817,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3029/Kia-EV6-Long-Range-AWD"
+   "source": "https://ev-database.org/car/3029/Kia-EV6-Long-Range-AWD",
+   "tr": false,
+   "trNote": "TR makyajlı yalnız 63 kWh"
   },
   {
    "id": "kia-ev6-84-rwd",
@@ -1711,7 +1841,9 @@
     "dcMaxKw",
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3028/Kia-EV6-Long-Range-2WD"
+   "source": "https://ev-database.org/car/3028/Kia-EV6-Long-Range-2WD",
+   "tr": false,
+   "trNote": "TR makyajlı yalnız 63 kWh"
   },
   {
    "id": "kia-ev9-761-rwd",
@@ -1732,13 +1864,38 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de 99,8 kWh"
+  },
+  {
+   "id": "kia-ev9-998-rwd",
+   "brand": "Kia",
+   "model": "EV9",
+   "variant": "99,8 kWh · Prestige 7 koltuk · Arkadan itiş",
+   "yearFrom": 2024,
+   "yearTo": 2026,
+   "grossKwh": 99.8,
+   "usableKwh": 96,
+   "wltpKm": 563,
+   "whKmMild": 228,
+   "whKmCold": 287,
+   "dcMaxKw": 210,
+   "dcAvgKw10to80": 190,
+   "massKg": 2600,
+   "estimated": [
+    "whKmMild",
+    "whKmCold",
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "https://ev-database.org/car/1834/Kia-EV9-998-kWh-RWD; Kia Türkiye listesi"
   },
   {
    "id": "kia-ev9-998-awd",
    "brand": "Kia",
    "model": "EV9",
-   "variant": "99,8 kWh · Uzun menzil · 4x4",
+   "variant": "99,8 kWh · Uzun menzil · 4x4 · GT-Line",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 99.8,
@@ -1966,8 +2123,8 @@
    "id": "mg-mg4-51",
    "brand": "MG",
    "model": "MG4",
-   "variant": "51 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2022,
+   "variant": "51 kWh · Standart menzil · Arkadan itiş · Comfort",
+   "yearFrom": 2023,
    "yearTo": 2026,
    "grossKwh": 51,
    "usableKwh": 50.8,
@@ -1987,8 +2144,8 @@
    "id": "mg-mg4-64",
    "brand": "MG",
    "model": "MG4",
-   "variant": "64 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2022,
+   "variant": "64 kWh · Uzun menzil · Arkadan itiş · Luxury",
+   "yearFrom": 2023,
    "yearTo": 2026,
    "grossKwh": 64,
    "usableKwh": 61.7,
@@ -2022,7 +2179,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/1973/MG-MG4-Electric-77-kWh"
+   "source": "https://ev-database.org/car/1973/MG-MG4-Electric-77-kWh",
+   "tr": false,
+   "trNote": "TR'de 51/64 kWh"
   },
   {
    "id": "mg-mg5-61",
@@ -2043,14 +2202,16 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de satılmadı"
   },
   {
    "id": "mg-zs-445",
    "brand": "MG",
    "model": "ZS EV",
-   "variant": "44,5 kWh · Önden çekiş",
-   "yearFrom": 2020,
+   "variant": "44,5 kWh · Önden çekiş · İlk kasa",
+   "yearFrom": 2021,
    "yearTo": 2021,
    "grossKwh": 44.5,
    "usableKwh": 44.5,
@@ -2070,7 +2231,7 @@
    "id": "mg-zs-51",
    "brand": "MG",
    "model": "ZS EV",
-   "variant": "51 kWh · Standart menzil · Önden çekiş",
+   "variant": "51 kWh · Standart menzil · Önden çekiş · Makyajlı",
    "yearFrom": 2022,
    "yearTo": 2026,
    "grossKwh": 51,
@@ -2091,7 +2252,7 @@
    "id": "mg-zs-726",
    "brand": "MG",
    "model": "ZS EV",
-   "variant": "72,6 kWh · Uzun menzil · Önden çekiş",
+   "variant": "72,6 kWh · Uzun menzil · Önden çekiş · Makyajlı",
    "yearFrom": 2022,
    "yearTo": 2026,
    "grossKwh": 72.6,
@@ -2544,7 +2705,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de 73 kWh"
   },
   {
    "id": "peugeot-e308-54",
@@ -2592,7 +2755,7 @@
    "id": "porsche-taycan-79",
    "brand": "Porsche",
    "model": "Taycan",
-   "variant": "79,2 kWh · Standart menzil · Arkadan itiş",
+   "variant": "79,2 kWh · Standart menzil · Arkadan itiş · Makyaj öncesi",
    "yearFrom": 2020,
    "yearTo": 2024,
    "grossKwh": 79.2,
@@ -2610,31 +2773,10 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "porsche-taycan-93",
-   "brand": "Porsche",
-   "model": "Taycan",
-   "variant": "93,4 kWh · Performance Plus · Uzun menzil · 4x4",
-   "yearFrom": 2020,
-   "yearTo": 2024,
-   "grossKwh": 93.4,
-   "usableKwh": 83.7,
-   "wltpKm": 484,
-   "whKmMild": 235,
-   "whKmCold": 303,
-   "dcMaxKw": 270,
-   "dcAvgKw10to80": 190,
-   "massKg": 2300,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
    "id": "porsche-taycan-89",
    "brand": "Porsche",
    "model": "Taycan",
-   "variant": "89 kWh · Standart menzil · Arkadan itiş",
+   "variant": "89 kWh · Standart menzil · Arkadan itiş · Makyajlı",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 89,
@@ -2652,10 +2794,31 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
+   "id": "porsche-taycan-93",
+   "brand": "Porsche",
+   "model": "Taycan",
+   "variant": "93,4 kWh · Performance Plus · Uzun menzil · 4x4 · Makyaj öncesi",
+   "yearFrom": 2020,
+   "yearTo": 2024,
+   "grossKwh": 93.4,
+   "usableKwh": 83.7,
+   "wltpKm": 484,
+   "whKmMild": 235,
+   "whKmCold": 303,
+   "dcMaxKw": 270,
+   "dcAvgKw10to80": 190,
+   "massKg": 2300,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
    "id": "porsche-taycan-105",
    "brand": "Porsche",
    "model": "Taycan",
-   "variant": "105 kWh · Performance Plus · Uzun menzil · 4x4",
+   "variant": "105 kWh · Performance Plus · Uzun menzil · 4x4 · Makyajlı",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 105,
@@ -2732,13 +2895,15 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de EV60"
   },
   {
    "id": "renault-megane-ev60",
    "brand": "Renault",
    "model": "Megane E-Tech",
-   "variant": "60 kWh · Uzun menzil · Önden çekiş",
+   "variant": "60 kWh · Uzun menzil · Önden çekiş · 220 hp · Makyaj öncesi",
    "yearFrom": 2022,
    "yearTo": 2026,
    "grossKwh": 60,
@@ -2770,13 +2935,15 @@
    "dcAvgKw10to80": 80,
    "massKg": 1850,
    "estimated": [],
-   "source": "https://ev-database.org/car/3218/Renault-Scenic-E-Tech-EV60-170hp"
+   "source": "https://ev-database.org/car/3218/Renault-Scenic-E-Tech-EV60-170hp",
+   "tr": false,
+   "trNote": "TR'de EV87"
   },
   {
    "id": "renault-scenic-87",
    "brand": "Renault",
    "model": "Scenic E-Tech",
-   "variant": "87 kWh · Uzun menzil · Önden çekiş",
+   "variant": "87 kWh · Uzun menzil · Önden çekiş · Esprit Alpine",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 87,
@@ -2818,7 +2985,7 @@
    "id": "skoda-elroq-60",
    "brand": "Skoda",
    "model": "Elroq",
-   "variant": "63 kWh · Standart menzil · Arkadan itiş",
+   "variant": "63 kWh · Standart menzil · Arkadan itiş · e-Prestige",
    "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 63,
@@ -2853,17 +3020,19 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3033/Skoda-Elroq-85"
+   "source": "https://ev-database.org/car/3033/Skoda-Elroq-85",
+   "tr": false,
+   "trNote": "TR'de yalnız 60"
   },
   {
    "id": "skoda-enyaq-60",
    "brand": "Skoda",
    "model": "Enyaq",
-   "variant": "62 kWh · Standart menzil · Arkadan itiş",
+   "variant": "63 kWh · Standart menzil · Arkadan itiş · e-Prestige",
    "yearFrom": 2023,
-   "yearTo": 2024,
-   "grossKwh": 62,
-   "usableKwh": 58,
+   "yearTo": 2026,
+   "grossKwh": 63,
+   "usableKwh": 59,
    "wltpKm": 412,
    "whKmMild": 191,
    "whKmCold": 246,
@@ -2901,7 +3070,7 @@
    "id": "skoda-enyaq-85",
    "brand": "Skoda",
    "model": "Enyaq",
-   "variant": "82 kWh · Uzun menzil · Arkadan itiş",
+   "variant": "82 kWh · Uzun menzil · Arkadan itiş · Coupé 85 / RS",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 82,
@@ -3022,7 +3191,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3403/Tesla-Model-3-RWD"
+   "source": "https://ev-database.org/car/3403/Tesla-Model-3-RWD",
+   "tr": false,
+   "trNote": "Model 3 TR'de resmi satılmadı"
   },
   {
    "id": "tesla-model-3-perf",
@@ -3040,7 +3211,9 @@
    "dcAvgKw10to80": 165,
    "massKg": 1900,
    "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "Model 3 TR'de resmi satılmadı"
   },
   {
    "id": "tesla-model-3-lr-awd",
@@ -3058,7 +3231,9 @@
    "dcAvgKw10to80": 165,
    "massKg": 1850,
    "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "Model 3 TR'de resmi satılmadı"
   },
   {
    "id": "tesla-model-3-lr-rwd",
@@ -3078,15 +3253,17 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3330/Tesla-Model-3-Long-Range-RWD"
+   "source": "https://ev-database.org/car/3330/Tesla-Model-3-Long-Range-RWD",
+   "tr": false,
+   "trNote": "Model 3 TR'de resmi satılmadı"
   },
   {
    "id": "tesla-model-y-rwd-2023",
    "brand": "Tesla",
    "model": "Model Y",
-   "variant": "60 kWh · Standart menzil · Arkadan itiş",
+   "variant": "60 kWh · Standart menzil · Arkadan itiş · Makyaj öncesi",
    "yearFrom": 2023,
-   "yearTo": 2024,
+   "yearTo": 2025,
    "grossKwh": 60,
    "usableKwh": 57.5,
    "wltpKm": 455,
@@ -3099,49 +3276,10 @@
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
-   "id": "tesla-model-y-perf-2023",
-   "brand": "Tesla",
-   "model": "Model Y",
-   "variant": "78,1 kWh · Performance · Uzun menzil · 4x4",
-   "yearFrom": 2023,
-   "yearTo": 2024,
-   "grossKwh": 78.1,
-   "usableKwh": 75,
-   "wltpKm": 514,
-   "whKmMild": 192,
-   "whKmCold": 246,
-   "dcMaxKw": 250,
-   "dcAvgKw10to80": 165,
-   "massKg": 2050,
-   "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "tesla-model-y-lr-awd",
-   "brand": "Tesla",
-   "model": "Model Y",
-   "variant": "78,1 kWh · Uzun menzil · 4x4",
-   "yearFrom": 2023,
-   "yearTo": 2024,
-   "grossKwh": 78.1,
-   "usableKwh": 75.0,
-   "wltpKm": 533,
-   "whKmMild": 181,
-   "whKmCold": 234,
-   "dcMaxKw": 250,
-   "dcAvgKw10to80": 165,
-   "massKg": 2200,
-   "estimated": [
-    "dcAvgKw10to80",
-    "massKg"
-   ],
-   "source": "https://ev-database.org/car/1619/Tesla-Model-Y-Long-Range-AWD"
-  },
-  {
    "id": "tesla-model-y-rwd-2025",
    "brand": "Tesla",
    "model": "Model Y",
-   "variant": "62,5 kWh · Standart menzil · Arkadan itiş",
+   "variant": "62,5 kWh · Standart menzil · Arkadan itiş · Makyajlı (Juniper)",
    "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 62.5,
@@ -3159,7 +3297,7 @@
    "id": "tesla-model-y-std-2025",
    "brand": "Tesla",
    "model": "Model Y",
-   "variant": "64 kWh · Standard · Standart menzil · Arkadan itiş",
+   "variant": "64 kWh · Standard · Standart menzil · Arkadan itiş · Makyajlı",
    "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 64,
@@ -3175,64 +3313,6 @@
     "whKmMild"
    ],
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "tesla-model-y-perf-2025",
-   "brand": "Tesla",
-   "model": "Model Y",
-   "variant": "78,4 kWh · Performance · Uzun menzil · 4x4",
-   "yearFrom": 2025,
-   "yearTo": 2026,
-   "grossKwh": 78.4,
-   "usableKwh": 77,
-   "wltpKm": 580,
-   "whKmMild": 185,
-   "whKmCold": 240,
-   "dcMaxKw": 250,
-   "dcAvgKw10to80": 165,
-   "massKg": 2100,
-   "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "tesla-model-y-lr-awd-2025",
-   "brand": "Tesla",
-   "model": "Model Y",
-   "variant": "78,4 kWh · Uzun menzil · 4x4",
-   "yearFrom": 2025,
-   "yearTo": 2026,
-   "grossKwh": 78.4,
-   "usableKwh": 77,
-   "wltpKm": 586,
-   "whKmMild": 174,
-   "whKmCold": 226,
-   "dcMaxKw": 250,
-   "dcAvgKw10to80": 165,
-   "massKg": 2050,
-   "estimated": [],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "tesla-model-y-lr-rwd-2025",
-   "brand": "Tesla",
-   "model": "Model Y",
-   "variant": "78,4 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2025,
-   "yearTo": 2026,
-   "grossKwh": 78.4,
-   "usableKwh": 77.0,
-   "wltpKm": 622,
-   "whKmMild": 167,
-   "whKmCold": 220,
-   "dcMaxKw": 250,
-   "dcAvgKw10to80": 165,
-   "massKg": 2150,
-   "estimated": [
-    "dcAvgKw10to80",
-    "dcMaxKw",
-    "massKg"
-   ],
-   "source": "https://ev-database.org/car/3417/Tesla-Model-Y-Long-Range-RWD"
   },
   {
    "id": "tesla-model-y-stdlr-2026",
@@ -3253,7 +3333,106 @@
     "whKmCold",
     "whKmMild"
    ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR satışı teyit edilmedi"
+  },
+  {
+   "id": "tesla-model-y-perf-2023",
+   "brand": "Tesla",
+   "model": "Model Y",
+   "variant": "78,1 kWh · Performance · Uzun menzil · 4x4 · Makyaj öncesi",
+   "yearFrom": 2023,
+   "yearTo": 2025,
+   "grossKwh": 78.1,
+   "usableKwh": 75,
+   "wltpKm": 514,
+   "whKmMild": 192,
+   "whKmCold": 246,
+   "dcMaxKw": 250,
+   "dcAvgKw10to80": 165,
+   "massKg": 2050,
+   "estimated": [],
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
+   "id": "tesla-model-y-lr-awd",
+   "brand": "Tesla",
+   "model": "Model Y",
+   "variant": "78,1 kWh · Uzun menzil · 4x4 · Makyaj öncesi",
+   "yearFrom": 2023,
+   "yearTo": 2025,
+   "grossKwh": 78.1,
+   "usableKwh": 75.0,
+   "wltpKm": 533,
+   "whKmMild": 181,
+   "whKmCold": 234,
+   "dcMaxKw": 250,
+   "dcAvgKw10to80": 165,
+   "massKg": 2200,
+   "estimated": [
+    "dcAvgKw10to80",
+    "massKg"
+   ],
+   "source": "https://ev-database.org/car/1619/Tesla-Model-Y-Long-Range-AWD"
+  },
+  {
+   "id": "tesla-model-y-perf-2025",
+   "brand": "Tesla",
+   "model": "Model Y",
+   "variant": "78,4 kWh · Performance · Uzun menzil · 4x4 · Makyajlı (Juniper)",
+   "yearFrom": 2025,
+   "yearTo": 2026,
+   "grossKwh": 78.4,
+   "usableKwh": 77,
+   "wltpKm": 580,
+   "whKmMild": 185,
+   "whKmCold": 240,
+   "dcMaxKw": 250,
+   "dcAvgKw10to80": 165,
+   "massKg": 2100,
+   "estimated": [],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
+   "id": "tesla-model-y-lr-awd-2025",
+   "brand": "Tesla",
+   "model": "Model Y",
+   "variant": "78,4 kWh · Uzun menzil · 4x4 · Premium · Makyajlı (Juniper)",
+   "yearFrom": 2025,
+   "yearTo": 2026,
+   "grossKwh": 78.4,
+   "usableKwh": 77,
+   "wltpKm": 586,
+   "whKmMild": 174,
+   "whKmCold": 226,
+   "dcMaxKw": 250,
+   "dcAvgKw10to80": 165,
+   "massKg": 2050,
+   "estimated": [],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+  },
+  {
+   "id": "tesla-model-y-lr-rwd-2025",
+   "brand": "Tesla",
+   "model": "Model Y",
+   "variant": "78,4 kWh · Uzun menzil · Arkadan itiş · Premium · Makyajlı (Juniper)",
+   "yearFrom": 2025,
+   "yearTo": 2026,
+   "grossKwh": 78.4,
+   "usableKwh": 77.0,
+   "wltpKm": 622,
+   "whKmMild": 167,
+   "whKmCold": 220,
+   "dcMaxKw": 250,
+   "dcAvgKw10to80": 165,
+   "massKg": 2150,
+   "estimated": [
+    "dcAvgKw10to80",
+    "dcMaxKw",
+    "massKg"
+   ],
+   "source": "https://ev-database.org/car/3417/Tesla-Model-Y-Long-Range-RWD"
   },
   {
    "id": "togg-t10f-sr-rwd",
@@ -3341,26 +3520,6 @@
    "source": "https://ev-database.org/car/3301/TOGG-T10X-Standard-Range-RWD"
   },
   {
-   "id": "togg-t10x-lr-rwd",
-   "brand": "Togg",
-   "model": "T10X",
-   "variant": "88,5 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2023,
-   "yearTo": 2026,
-   "grossKwh": 88.5,
-   "usableKwh": 85.0,
-   "wltpKm": 523,
-   "whKmMild": 213,
-   "whKmCold": 270,
-   "dcMaxKw": 180,
-   "dcAvgKw10to80": 115,
-   "massKg": 2300,
-   "estimated": [
-    "massKg"
-   ],
-   "source": "https://ev-database.org/car/3302/TOGG-T10X-Long-Range-RWD"
-  },
-  {
    "id": "togg-t10x-lr-awd",
    "brand": "Togg",
    "model": "T10X",
@@ -3379,6 +3538,26 @@
     "massKg"
    ],
    "source": "https://ev-database.org/car/3303/TOGG-T10X-Long-Range-AWD"
+  },
+  {
+   "id": "togg-t10x-lr-rwd",
+   "brand": "Togg",
+   "model": "T10X",
+   "variant": "88,5 kWh · Uzun menzil · Arkadan itiş",
+   "yearFrom": 2023,
+   "yearTo": 2026,
+   "grossKwh": 88.5,
+   "usableKwh": 85.0,
+   "wltpKm": 523,
+   "whKmMild": 213,
+   "whKmCold": 270,
+   "dcMaxKw": 180,
+   "dcAvgKw10to80": 115,
+   "massKg": 2300,
+   "estimated": [
+    "massKg"
+   ],
+   "source": "https://ev-database.org/car/3302/TOGG-T10X-Long-Range-RWD"
   },
   {
    "id": "toyota-bz4x-fwd",
@@ -3420,28 +3599,30 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de önden çekiş"
   },
   {
    "id": "vw-idbuzz-77",
    "brand": "Volkswagen",
    "model": "ID. Buzz",
-   "variant": "77 kWh · Arkadan itiş",
-   "yearFrom": 2023,
+   "variant": "84 kWh · Arkadan itiş",
+   "yearFrom": 2024,
    "yearTo": 2026,
-   "grossKwh": 77,
-   "usableKwh": 77,
-   "wltpKm": 423,
+   "grossKwh": 84,
+   "usableKwh": 79,
+   "wltpKm": 460,
    "whKmMild": 248,
    "whKmCold": 320,
-   "dcMaxKw": 185,
-   "dcAvgKw10to80": 130,
+   "dcMaxKw": 200,
+   "dcAvgKw10to80": 140,
    "massKg": 2500,
    "estimated": [
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "VW Ticari Araç Türkiye basın bülteni (84 kWh brüt / 79 kWh net); otoyol tüketimi WLTP'den tahmin"
   },
   {
    "id": "vw-id3-45",
@@ -3462,7 +3643,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "ID.3 TR'de resmi satılmadı"
   },
   {
    "id": "vw-id3-58",
@@ -3483,7 +3666,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "ID.3 TR'de resmi satılmadı"
   },
   {
    "id": "vw-id3-77",
@@ -3504,16 +3689,18 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "ID.3 TR'de resmi satılmadı"
   },
   {
    "id": "vw-id4-52",
    "brand": "Volkswagen",
    "model": "ID.4",
-   "variant": "52 kWh · Standart menzil · Arkadan itiş",
-   "yearFrom": 2022,
+   "variant": "52 kWh · Standart menzil · Arkadan itiş · Pure",
+   "yearFrom": 2024,
    "yearTo": 2026,
-   "grossKwh": 52,
+   "grossKwh": 55,
    "usableKwh": 52,
    "wltpKm": 362,
    "whKmMild": 195,
@@ -3546,7 +3733,9 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de yalnız Pure"
   },
   {
    "id": "vw-id4-pro-4motion",
@@ -3568,7 +3757,9 @@
     "dcMaxKw",
     "massKg"
    ],
-   "source": "https://ev-database.org/car/2029/Volkswagen-ID4-Pro-4MOTION"
+   "source": "https://ev-database.org/car/2029/Volkswagen-ID4-Pro-4MOTION",
+   "tr": false,
+   "trNote": "TR'de yalnız Pure"
   },
   {
    "id": "vw-id4-pro",
@@ -3588,7 +3779,9 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3250/Volkswagen-ID4-Pro"
+   "source": "https://ev-database.org/car/3250/Volkswagen-ID4-Pro",
+   "tr": false,
+   "trNote": "TR'de yalnız Pure"
   },
   {
    "id": "vw-id7-pro",
@@ -3608,14 +3801,16 @@
    "estimated": [
     "massKg"
    ],
-   "source": "https://ev-database.org/car/3256/Volkswagen-ID7-Pro"
+   "source": "https://ev-database.org/car/3256/Volkswagen-ID7-Pro",
+   "tr": false,
+   "trNote": "TR'de Pro S 86 kWh"
   },
   {
    "id": "vw-id7-pros-86",
    "brand": "Volkswagen",
    "model": "ID.7",
-   "variant": "86 kWh · Uzun menzil · Arkadan itiş",
-   "yearFrom": 2024,
+   "variant": "86 kWh · Uzun menzil · Arkadan itiş · Pro S",
+   "yearFrom": 2025,
    "yearTo": 2026,
    "grossKwh": 86,
    "usableKwh": 86,
@@ -3632,7 +3827,7 @@
    "id": "volvo-ec40-82",
    "brand": "Volvo",
    "model": "EC40",
-   "variant": "82 kWh · Uzun menzil · Arkadan itiş",
+   "variant": "82 kWh · Uzun menzil · Arkadan itiş · Single Motor Extended Range",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 82,
@@ -3668,13 +3863,15 @@
     "whKmCold",
     "whKmMild"
    ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR'de Extended Range"
   },
   {
    "id": "volvo-ex30-twin",
    "brand": "Volvo",
    "model": "EX30",
-   "variant": "69 kWh · Uzun menzil · 4x4",
+   "variant": "69 kWh · Uzun menzil · 4x4 · Twin Motor Performance",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 69,
@@ -3695,7 +3892,7 @@
    "id": "volvo-ex30-er",
    "brand": "Volvo",
    "model": "EX30",
-   "variant": "69 kWh · Uzun menzil · Arkadan itiş",
+   "variant": "69 kWh · Uzun menzil · Arkadan itiş · Single Motor Extended Range",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 69,
@@ -3715,7 +3912,7 @@
    "id": "volvo-ex40-78-twin",
    "brand": "Volvo",
    "model": "EX40",
-   "variant": "78 kWh · Uzun menzil · 4x4",
+   "variant": "78 kWh · Uzun menzil · 4x4 · Twin Motor",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 78,
@@ -3736,7 +3933,7 @@
    "id": "volvo-ex40-82",
    "brand": "Volvo",
    "model": "EX40",
-   "variant": "82 kWh · Uzun menzil · Arkadan itiş",
+   "variant": "82 kWh · Uzun menzil · Arkadan itiş · Single Motor Extended Range",
    "yearFrom": 2024,
    "yearTo": 2026,
    "grossKwh": 82,
@@ -3772,6 +3969,29 @@
     "whKmCold",
     "whKmMild"
    ],
+   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin",
+   "tr": false,
+   "trNote": "TR listesinde yok"
+  },
+  {
+   "id": "volvo-xc40-p6",
+   "brand": "Volvo",
+   "model": "XC40 Recharge",
+   "variant": "69 kWh · Standart menzil · Önden çekiş",
+   "yearFrom": 2022,
+   "yearTo": 2023,
+   "grossKwh": 69,
+   "usableKwh": 67,
+   "wltpKm": 423,
+   "whKmMild": 215,
+   "whKmCold": 277,
+   "dcMaxKw": 130,
+   "dcAvgKw10to80": 95,
+   "massKg": 2100,
+   "estimated": [
+    "whKmCold",
+    "whKmMild"
+   ],
    "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
   },
   {
@@ -3789,27 +4009,6 @@
    "dcMaxKw": 150,
    "dcAvgKw10to80": 110,
    "massKg": 2200,
-   "estimated": [
-    "whKmCold",
-    "whKmMild"
-   ],
-   "source": "Üretici teknik verileri; otoyol tüketimi WLTP'den tahmin"
-  },
-  {
-   "id": "volvo-xc40-p6",
-   "brand": "Volvo",
-   "model": "XC40 Recharge",
-   "variant": "69 kWh · Standart menzil · Önden çekiş",
-   "yearFrom": 2022,
-   "yearTo": 2023,
-   "grossKwh": 69,
-   "usableKwh": 67,
-   "wltpKm": 423,
-   "whKmMild": 215,
-   "whKmCold": 277,
-   "dcMaxKw": 130,
-   "dcAvgKw10to80": 95,
-   "massKg": 2100,
    "estimated": [
     "whKmCold",
     "whKmMild"

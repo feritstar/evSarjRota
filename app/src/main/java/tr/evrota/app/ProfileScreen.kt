@@ -45,7 +45,7 @@ import tr.evrota.engine.EnergyModel
 @Composable
 fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Unit = { state.screen = Screen.PLAN }) {
     val context = LocalContext.current
-    val all = AppData.vehicles
+    val all = AppData.catalog
     val collator = remember { Collator.getInstance(TR) }
     val current = state.vehicle
     val years = remember { (2017..java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)).toList().reversed() }
@@ -134,11 +134,17 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             pick(inYear.filter { it.brand == brand && it.model == m }.minBy { it.grossKwh }.id)
         }
         val sel = variants.firstOrNull { it.id == state.vehicleId }
+        if (!current.soldTr && state.vehicleId != AppData.CUSTOM_ID) {
+            Text(
+                "Kayıtlı aracın (${current.name}) Türkiye'de resmi satılmamış bir versiyon; listeden kaldırıldı. Lütfen aracını yeniden seç.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error
+            )
+        }
         Picker("4. Batarya", sel?.let { variantLabel(it) } ?: "Seç", variants.map { variantLabel(it) }) { label ->
             variants.firstOrNull { variantLabel(it) == label }?.let { pick(it.id) }
         }
         Text(
-            "Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.",
+            "Yalnızca Türkiye'de resmi satılan versiyonlar listelenir. Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.",
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 

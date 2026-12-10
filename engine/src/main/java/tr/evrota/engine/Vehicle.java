@@ -27,6 +27,8 @@ public final class Vehicle {
     public double grossKwh;
     /** Resmi WLTP karma menzil (km); yalnizca karsilastirma icin, planlamada kullanilmaz. */
     public double wltpKm;
+    /** Turkiye'de resmi olarak satilan bir versiyon mu? false ise secim listesinde gosterilmez. */
+    public boolean soldTr = true;
 
     /** Yil filtresi: kayitta yil yoksa her yil icin gecerli sayilir. */
     public boolean soldIn(int year) {
@@ -39,7 +41,7 @@ public final class Vehicle {
         if (f >= 0.999) return this;
         Vehicle v = new Vehicle(id, brand, model, variant, usableKwh * f, whKmMild, whKmCold, dcMaxKw,
                 dcAvgKw10to80, massKg, estimatedFields, source);
-        v.yearFrom = yearFrom; v.yearTo = yearTo; v.grossKwh = grossKwh; v.wltpKm = wltpKm;
+        v.yearFrom = yearFrom; v.yearTo = yearTo; v.grossKwh = grossKwh; v.wltpKm = wltpKm; v.soldTr = soldTr;
         return v;
     }
 

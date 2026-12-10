@@ -48,6 +48,7 @@ public final class DataLoader {
             v.yearTo = (int) MiniJson.num(m, "yearTo", 0);
             v.grossKwh = MiniJson.num(m, "grossKwh", 0);
             v.wltpKm = MiniJson.num(m, "wltpKm", 0);
+            v.soldTr = !m.containsKey("tr") || MiniJson.bool(m, "tr");
             out.add(v);
         }
         return out;

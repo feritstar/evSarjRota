@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -62,7 +64,9 @@ enum class Screen(val title: String, val icon: ImageVector) {
     DATA("Veri güncelleme", Icons.Filled.Refresh),
     ABOUT("Hakkında", Icons.Filled.Info),
     FREE("Serbest sürüş", Icons.Filled.Info),
-    RECOVERY("Durak kaçtı", Icons.Filled.Warning)
+    RECOVERY("Durak kaçtı", Icons.Filled.Warning),
+    FINDER("İstasyon bul", Icons.Filled.Search),
+    LOG("Sürüş geçmişi", Icons.Filled.DateRange)
 }
 
 /** Istasyon verisinin nereden geldigi. */
@@ -236,7 +240,36 @@ class AppState(context: Context) {
         else -> -1
     }
 
+    /** Zorunlu sarj duraklari: (istasyon id, gorunen ad). */
+    var forcedStations by mutableStateOf<List<Pair<String, String>>>(emptyList())
+
+    // ---- surus gunlugu: olculen tuketim ----
+    data class DriveLog(val time: Long, val name: String, val km: Double, val ratio: Double, val adjustAt: Double, val vehicleId: String)
+    private var driveLogJson: String by stringPref("driveLog", "[]")
+    val driveLogs: List<DriveLog>
+        get() = try {
+            val a = org.json.JSONArray(driveLogJson)
+            (0 until a.length()).map { a.getJSONObject(it) }.map {
+                DriveLog(it.getLong("t"), it.optString("n"), it.getDouble("km"), it.getDouble("r"), it.optDouble("adj", 0.0), it.optString("v"))
+            }
+        } catch (e: Exception) { emptyList() }
+    fun addDriveLog(l: DriveLog) {
+        val list = (listOf(l) + driveLogs).take(30)
+        driveLogJson = org.json.JSONArray(list.map {
+            org.json.JSONObject().put("t", it.time).put("n", it.name).put("km", it.km).put("r", it.ratio).put("adj", it.adjustAt).put("v", it.vehicleId)
+        }).toString()
+    }
+    fun clearDriveLogs() { driveLogJson = "[]" }
+    /** Bu aracin son olcumlerinden onerilen tuketim duzeltmesi (en az 100 km olcum); yoksa null. */
+    fun suggestedAdjust(): Double? {
+        val l = driveLogs.filter { it.vehicleId == vehicleId }.take(5)
+        val km = l.sumOf { it.km }
+        if (km < 100) return null
+        return Math.round(l.sumOf { tr.evrota.engine.Calibrator.suggestedAdjustPct(it.adjustAt, it.ratio) * it.km } / km).toDouble()
+    }
+
     fun siteFilter(): tr.evrota.engine.Site.Filter = tr.evrota.engine.Site.Filter().also { f ->
+        f.keepStationIds = forcedStations.map { it.first }.toMutableSet()
         f.minSockets = minSockets
         f.excludeOperators = excludedOps.map { tr.evrota.engine.Prices.norm(it) }.toMutableSet()
     }
@@ -384,6 +417,7 @@ class AppState(context: Context) {
         p.consumptionAdjustPct = consumptionAdjust.toDouble()
         p.extraStopPenaltyMin = when (stopPref) { 1 -> 15.0; 2 -> 45.0; else -> 0.0 }
         p.preferredOperators = preferredOps.map { tr.evrota.engine.Prices.norm(it) }.toMutableSet()
+        p.forcedStationIds = forcedStations.map { it.first }.toMutableSet()
         p.departureEpochMs = departureMs ?: System.currentTimeMillis()
         p.tempOverrideC = when (weatherMode) { 1 -> null; 2 -> manualTemp.toDouble(); else -> forecastTempC }
         p.costWeightMinPerTl = when (planPriority) { 0 -> 0.0; 2 -> 0.25; else -> 0.05 }

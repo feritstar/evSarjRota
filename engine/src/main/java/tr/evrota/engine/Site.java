@@ -63,6 +63,12 @@ public final class Site {
         return false;
     }
 
+    public boolean containsStation(java.util.Set<String> ids) {
+        if (ids == null || ids.isEmpty()) return false;
+        for (Station s : stations) if (ids.contains(s.id)) return true;
+        return false;
+    }
+
     public int dcSockets() {
         int n = 0;
         for (Station s : stations) n += s.sockets;
@@ -196,7 +202,9 @@ public final class Site {
         List<Site> sites = new ArrayList<>();
         int n = 0;
         for (List<Station> c : clusters) {
-            if (f.minSockets > 1) {
+            boolean forced = false;
+            for (Station st : c) if (f.keepStationIds.contains(st.id)) forced = true;
+            if (f.minSockets > 1 && !forced) {
                 int so = 0;
                 for (Station st : c) so += st.sockets;
                 if (so < f.minSockets) continue;
@@ -223,6 +231,8 @@ public final class Site {
                     @Override public int compare(Site a, Site b) { return Double.compare(b.quality(), a.quality()); }
                 });
                 kept.addAll(l.subList(0, Math.min(f.keepPerWindow, l.size())));
+                for (Site s : l.subList(Math.min(f.keepPerWindow, l.size()), l.size()))
+                    if (s.containsStation(f.keepStationIds)) kept.add(s);
             }
             sites = kept;
         }
@@ -289,5 +299,7 @@ public final class Site {
         public Set<String> excludeOperators = new java.util.HashSet<>();
         /** Bir sitede en az bu kadar DC soket (tek soketli noktalari ele). */
         public int minSockets = 1;
+        /** Bu istasyonlari iceren siteler filtre ve seyreltmeden etkilenmez (zorunlu duraklar). */
+        public Set<String> keepStationIds = new java.util.HashSet<>();
     }
 }

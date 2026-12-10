@@ -246,7 +246,7 @@ fun JourneyBar(state: AppState) {
                     Journey.message ?: if (Journey.currentKm == null) "GPS bekleniyor" else null
                 ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = { Journey.stop(context) }) { Text("Bitir") }
+            TextButton(onClick = { Journey.end(context, state) }) { Text("Bitir") }
         }
         return
     }
@@ -273,6 +273,45 @@ fun JourneyBar(state: AppState) {
                 Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
-        TextButton(onClick = { Journey.stop(context) }) { Text("Bitir") }
+        TextButton(onClick = { Journey.end(context, state) }) { Text("Bitir") }
     }
+}
+
+
+/** Durakta / varista sarj sorusu: gelis (ve cikis) yuzdesi. Tahminleri ve tuketim olcumunu duzeltir. */
+@Composable
+fun ChargeDialog(state: AppState) {
+    val a = Journey.askCharge ?: return
+    val onlyArrive = a.expDepart.isNaN()
+    var arr by remember(a) { mutableFloatStateOf((if (a.expArrive.isNaN()) 30.0 else a.expArrive).toFloat().coerceIn(1f, 100f)) }
+    var dep by remember(a) { mutableFloatStateOf((if (onlyArrive) 80.0 else a.expDepart).toFloat().coerceIn(1f, 100f)) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { },
+        title = { Text(if (onlyArrive) "Varışta şarj kaç?" else "${a.name}: şarj") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (onlyArrive) "Araç ekranındaki değeri gir; gerçek tüketimin ölçülür." else "Şarja başlarken ve bitirirken araç ekranındaki yüzde.",
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (onlyArrive) "Şimdi" else "Geldiğimde", modifier = Modifier.weight(1f))
+                    ValuePill(pct(arr.toDouble()))
+                }
+                EnergySlider(arr, { arr = Math.round(it).toFloat() }, 1f..100f)
+                if (!onlyArrive) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Çıkarken", modifier = Modifier.weight(1f))
+                        ValuePill(pct(dep.toDouble()))
+                    }
+                    EnergySlider(dep, { dep = Math.round(it).toFloat() }, 1f..100f)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = onlyArrive || dep >= arr, onClick = {
+                Journey.recordCharge(arr.toDouble(), if (onlyArrive) null else dep.toDouble())
+                if (onlyArrive) Journey.finishLog(state)
+            }) { Text("Kaydet") }
+        },
+        dismissButton = { TextButton(onClick = { Journey.askCharge = null; if (onlyArrive) Journey.finishLog(state) }) { Text("Atla") } }
+    )
 }

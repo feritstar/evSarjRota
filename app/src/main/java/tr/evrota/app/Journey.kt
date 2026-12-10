@@ -72,6 +72,56 @@ object Journey {
     /** Serbest surus: duzenli anons araligi (km). */
     var announceKm = 0.0
 
+    // ---- sarj sorusu ve tuketim olcumu ----
+    /** Duraktan ayrilinca / varista sorulan sarj: ad, km, tahmini gelis ve cikis (cikis NaN = yalnizca varis). */
+    data class AskCharge(val name: String, val km: Double, val expArrive: Double, val expDepart: Double)
+    var askCharge by mutableStateOf<AskCharge?>(null)
+    private var refKm: Double? = null
+    private var refSoc: Double? = null
+    private var startSocForRef = 0.0
+    private val segments = mutableListOf<tr.evrota.engine.Calibrator.Segment>()
+    private var tripName = ""
+
+    internal fun startLog(name: String, soc: Double) {
+        segments.clear(); refKm = null; refSoc = null; startSocForRef = soc; tripName = name
+    }
+
+    /** Ilk konumda referans: girilen yola cikis sarji bu km'de. */
+    internal fun anchor(km: Double) { if (refKm == null && !km.isNaN()) { refKm = km; refSoc = startSocForRef } }
+
+    private fun observe(km: Double, soc: Double) {
+        val rk = refKm; val rs = refSoc
+        val route = ctxRoute; val v = ctxVehicle; val p = ctxParams
+        if (rk != null && rs != null && route != null && v != null && p != null)
+            tr.evrota.engine.Calibrator.segment(route, v, p, rk, rs, km, soc)?.let { segments += it }
+    }
+
+    /** Durakta: gelis ve cikis sarji girildi. */
+    fun recordCharge(arrive: Double, depart: Double?) {
+        val a = askCharge ?: return
+        observe(a.km, arrive)
+        if (depart != null && !depart.isNaN()) {
+            refKm = a.km; refSoc = depart
+            free?.let { it.confirmSoc(depart); refreshFree(it) }
+            if (free == null && !a.expDepart.isNaN() && depart < a.expDepart - 5)
+                message = "Plandan düşük şarjla çıktın: ‘Yoldayım’dan planı güncelle"
+        } else { refKm = null; refSoc = null }
+        askCharge = null
+    }
+
+    /** Yolculuk sonu: olcum varsa gunluk kaydi. */
+    fun finishLog(state: AppState) {
+        if (segments.isEmpty()) return
+        val r = tr.evrota.engine.Calibrator.ratio(segments)
+        if (r.isNaN()) return
+        state.addDriveLog(AppState.DriveLog(System.currentTimeMillis(), tripName, segments.sumOf { it.km() }, r,
+            ctxParams?.consumptionAdjustPct ?: 0.0, state.vehicleId))
+        segments.clear()
+    }
+
+    /** Yolculugu bitir: olcumu kaydet, servisi durdur. */
+    fun end(context: Context, state: AppState) { finishLog(state); stop(context) }
+
     // ---- planli yolculukta daha iyi istasyon ----
     var offer by mutableStateOf<Opportunity.Offer?>(null)
     var offersOn = true
@@ -132,6 +182,8 @@ object Journey {
 
     fun start(context: Context, state: AppState) {
         configure(state)
+        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Yolculuk",
+            if (state.planOffsetKm > 0) state.result?.paramsUsed?.startSocPct ?: state.startSoc.toDouble() else state.startSoc.toDouble())
         ContextCompat.startForegroundService(context, Intent(context, TripService::class.java))
         active = true
     }
@@ -144,6 +196,7 @@ object Journey {
         val sites = Site.build(state.route, state.stations, state.siteFilter())
         allSites = sites
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
+        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Serbest sürüş", state.startSoc.toDouble())
         freeActive = true
         freeSoc = state.startSoc.toDouble()
         freeAhead = free!!.ahead(12)
@@ -157,6 +210,8 @@ object Journey {
     /** Surucu gercek sarji girdi (serbest surus). */
     fun confirmSoc(soc: Double) {
         val f = free ?: return
+        // Elle girilen sarj: onceki referanstan bu yana olcum, sonra yeni referans
+        f.km().takeIf { !it.isNaN() }?.let { k -> observe(k, soc); refKm = k; refSoc = soc }
         f.confirmSoc(soc)
         askSoc = null
         refreshFree(f)
@@ -216,6 +271,7 @@ object Journey {
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
         free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList()
+        // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir
     }
 
     /** Servis calisiyorsa sesli soyletir. */
@@ -236,6 +292,7 @@ object Journey {
     internal fun onEvents(m: TripMonitor, events: List<TripMonitor.Event>): List<String> {
         val say = mutableListOf<String>()
         currentKm = m.km().takeIf { !it.isNaN() }
+        currentKm?.let { anchor(it) }
         offRoute = m.isOffRoute()
         val n = m.nextStop()
         if (n >= 0) {
@@ -259,7 +316,11 @@ object Journey {
                 }
                 TripMonitor.Kind.OFF_ROUTE -> message = "Rotanın dışındasın"
                 TripMonitor.Kind.BACK_ON_ROUTE -> message = null
-                TripMonitor.Kind.DESTINATION -> say += "Varış noktasına ulaştın. Yolculuk modu kapanıyor."
+                TripMonitor.Kind.LEFT_STOP -> askCharge = AskCharge(t!!.name, t.km, expectedAt(t.km - 0.05) ?: Double.NaN, expectedAt(t.km + 0.05) ?: Double.NaN)
+                TripMonitor.Kind.DESTINATION -> {
+                    say += "Varış noktasına ulaştın. Yolculuk modu kapanıyor."
+                    m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge("Varış", it, expectedAt(it) ?: Double.NaN, Double.NaN) }
+                }
             }
         }
         return say
@@ -334,6 +395,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         lines.forEach { speak(it) }
         if (events.any { it.kind == TripMonitor.Kind.APPROACH_NEAR || it.kind == TripMonitor.Kind.APPROACH_EXIT }) vibrate(longArrayOf(0, 300))
         events.firstOrNull { it.kind == TripMonitor.Kind.MISSED }?.let { missedAlert() }
+        events.firstOrNull { it.kind == TripMonitor.Kind.LEFT_STOP }?.let { e -> askSocAlert(m.stops()[e.stop].name) }
         if (events.any { it.kind == TripMonitor.Kind.DESTINATION }) { finishTrip(); return }
         checkOffer(m)
         val d = Journey.nextDistKm
@@ -363,6 +425,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     private fun onFree(f: FreeDrive, loc: Location, speed: Double) {
         val events = f.update(loc.latitude, loc.longitude, loc.time, speed, Journey.announceKm)
         Journey.refreshFree(f)
+        f.km().takeIf { !it.isNaN() }?.let { Journey.anchor(it) }
         for (e in events) {
             val name = e.site?.let { prettyName(it.name) } ?: ""
             when (e.kind) {
@@ -381,10 +444,17 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
                     missedAlert()
                 }
                 FreeDrive.Kind.PERIODIC -> speak("En yakın istasyon ${num(e.distKm)} kilometre sonra: $name.")
-                FreeDrive.Kind.STOPPED_AT_STATION -> { Journey.askSoc = name; askSocAlert(name) }
+                FreeDrive.Kind.STOPPED_AT_STATION -> Journey.message = "$name: durdun"
+                FreeDrive.Kind.LEFT_STATION -> {
+                    Journey.askCharge = Journey.AskCharge(name, e.site!!.routeKm, e.socAtSite, Journey.ctxParams?.maxChargePct ?: 80.0)
+                    askSocAlert(name)
+                }
                 FreeDrive.Kind.OFF_ROUTE -> Journey.message = "Rotanın dışındasın"
                 FreeDrive.Kind.BACK_ON_ROUTE -> Journey.message = null
-                FreeDrive.Kind.DESTINATION -> { speak("Varış noktasına ulaştın. Yolculuk modu kapanıyor."); finishTrip(); return }
+                FreeDrive.Kind.DESTINATION -> {
+                    Journey.askCharge = Journey.AskCharge("Varış", f.km(), f.socNow(), Double.NaN)
+                    speak("Varış noktasına ulaştın. Yolculuk modu kapanıyor."); finishTrip(); return
+                }
             }
         }
         val ls = f.lastSafe()
@@ -453,8 +523,8 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     private fun askSocAlert(name: String) {
         val n = NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_battery_charging)
-            .setContentTitle("Şarjın şimdi yüzde kaç?")
-            .setContentText("$name: yola çıkmadan şarjı gir, tahminler düzelsin")
+            .setContentTitle("Şarj kaç?")
+            .setContentText("$name: geliş ve çıkış şarjını gir; tahminler ve tüketim ölçümü düzelsin")
             .setAutoCancel(true)
             .setContentIntent(openApp(false))
             .build()

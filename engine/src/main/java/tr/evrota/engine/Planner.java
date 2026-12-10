@@ -43,6 +43,12 @@ public final class Planner {
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
+        if (!p.forcedStationIds.isEmpty()) {
+            p.forcedStationIds = new java.util.HashSet<>();
+            relaxed.add("Seçtiğin zorunlu şarj durağıyla güvenli plan çıkmadı; durak serbest bırakıldı.");
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
         List<String> w = new ArrayList<>(relaxed);
         w.add(diagnoseInfeasible(params));
         return PlanResult.infeasible(route.totalKm(), whKm(params), w, params);
@@ -114,6 +120,13 @@ public final class Planner {
         for (int i = 0; i < nodes; i++)
             for (int j = i + 1; j < nodes; j++) { e[i][j] = legPct(i, j, p); t[i][j] = driveMin(i, j, p); }
 
+        // Zorunlu duraklar: bir bacak, siradaki zorunlu dugumu atlayamaz
+        boolean[] forcedNode = new boolean[nodes];
+        for (int s = 0; s < n; s++) forcedNode[s + 1] = sites.get(s).containsStation(p.forcedStationIds);
+        int[] nextForced = new int[nodes];
+        int nf = nodes - 1;
+        for (int k = nodes - 1; k >= 0; k--) { nextForced[k] = nf; if (forcedNode[k]) nf = k; }
+
         double inf = Double.MAX_VALUE / 4;
         double[][] best = new double[nodes][101];
         int[][] pNode = new int[nodes][101], pArr = new int[nodes][101], pDep = new int[nodes][101];
@@ -130,13 +143,14 @@ public final class Planner {
             double minHigher = inf;
             for (int a = 100; a >= 0; a--) {
                 if (best[i][a] >= inf) continue;
-                boolean expandable = i == 0 || a < maxC;
+                boolean expandable = i == 0 || a < maxC || forcedNode[i];
                 if (expandable && best[i][a] < minHigher - 1e-9) { keep[a] = true; minHigher = best[i][a]; }
             }
             for (int a = 0; a <= 100; a++) {
                 if (!keep[a]) continue;
                 int dFrom, dTo;
                 if (i == 0) { dFrom = a; dTo = a; }
+                else if (forcedNode[i]) { dFrom = a; dTo = Math.max(a, maxC); }
                 else { if (a >= maxC) continue; dFrom = a + 1; dTo = maxC; }
                 for (int d = dFrom; d <= dTo; d++) {
                     double stopCost = 0;
@@ -152,6 +166,7 @@ public final class Planner {
                                 - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
                     for (int j = i + 1; j <= n + 1; j++) {
+                        if (j > nextForced[i]) break;
                         if (nodeKm(j) - nodeKm(i) > maxReachKm) break;
                         boolean dest = j == n + 1;
                         double arrive = d - e[i][j];

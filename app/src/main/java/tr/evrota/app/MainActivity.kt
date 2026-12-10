@@ -140,6 +140,7 @@ fun AppRoot(state: AppState) {
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
             state.screen == Screen.RECOVERY -> state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
             state.screen == Screen.FREE -> state.screen = Screen.HOME
+            state.screen == Screen.FINDER || state.screen == Screen.LOG -> state.screen = Screen.HOME
             state.screen == Screen.RESULT -> state.screen = Screen.PLAN
             else -> state.screen = Screen.HOME
         }
@@ -162,7 +163,7 @@ fun AppRoot(state: AppState) {
     val ctxForPrices = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (state.prices == null) loadPrices(state, ctxForPrices, allowNetwork = false) }
     // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
-    LaunchedEffect(Journey.askSoc) { if (Journey.askSoc != null && Journey.freeActive) state.screen = Screen.FREE }
+    ChargeDialog(state)
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }
@@ -241,6 +242,8 @@ fun AppRoot(state: AppState) {
                     Screen.ABOUT -> AboutScreen(state)
                     Screen.RECOVERY -> RecoveryScreen(state)
                     Screen.FREE -> FreeDriveScreen(state)
+                    Screen.FINDER -> FinderScreen(state)
+                    Screen.LOG -> DriveLogScreen(state)
                 }
                 }
             }

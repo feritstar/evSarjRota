@@ -86,7 +86,7 @@ fun FreeDriveScreen(state: AppState) {
         if (ahead.isEmpty()) item { Text("Önünde istasyon görünmüyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(ahead, key = { it.site.id }) { a -> AheadRow(a) { openPoint(context, a.site.lat, a.site.lon, prettyName(a.site.name)) } }
         item {
-            TextButton(onClick = { Journey.stop(context); state.screen = Screen.HOME }, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = { Journey.end(context, state); state.screen = Screen.HOME }, modifier = Modifier.fillMaxWidth()) {
                 Text("Serbest sürüşü bitir", color = Tone.danger)
             }
         }

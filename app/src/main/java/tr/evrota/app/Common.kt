@@ -202,6 +202,9 @@ suspend fun runPlan(state: AppState, context: Context) {
             if (slow != null) pick = slow.first to listOfNotNull(pick.second,
                 "Normal hızla plan çıkmadı: otoyolda en fazla ${num(slow.second)} km/h ile gidersen mümkün. Klima ve ısıtmayı kıs.").joinToString(" ")
         }
+        val forcedMissing = state.forcedStations.filter { fs -> pick.first.result.stops.none { it.site.containsStation(setOf(fs.first)) } }
+        if (forcedMissing.isNotEmpty() && pick.first.result.feasible) pick = pick.first to listOfNotNull(pick.second,
+            "Seçtiğin şarj durağı plana alınamadı: ${forcedMissing.joinToString { it.second }} (rotadan uzak ya da güvenli plana uymuyor).").joinToString(" ")
         val chosen = pick.first
         chosen.loaded?.let { applyRoute(state, it, state.routeSource, state.routeKey ?: "") }
         val suggestion = if (chosen.night.hasDark())

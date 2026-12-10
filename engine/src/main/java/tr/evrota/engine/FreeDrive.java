@@ -19,7 +19,7 @@ public final class FreeDrive {
     public static final double COMFORT_SCAN_KM = 60;
 
     public enum Kind { DESTINATION_REACHABLE, COMFORT_ZONE, GOOD_STATION_AHEAD, LAST_SAFE_FAR, LAST_SAFE_NEAR,
-        PASSED_LAST_SAFE, PERIODIC, STOPPED_AT_STATION, OFF_ROUTE, BACK_ON_ROUTE, DESTINATION }
+        PASSED_LAST_SAFE, PERIODIC, STOPPED_AT_STATION, LEFT_STATION, OFF_ROUTE, BACK_ON_ROUTE, DESTINATION }
 
     public static final class Event {
         public final Kind kind;
@@ -55,6 +55,7 @@ public final class FreeDrive {
     private Site lastSafeSeen;
     private double lastPeriodicKm = Double.NaN;
     private String dwellSite;
+    private Site stoppedAt;
     private long dwellStart;
 
     public FreeDrive(Route route, List<Site> sites, Vehicle v, PlanParams p, double startSoc) {
@@ -153,9 +154,15 @@ public final class FreeDrive {
         for (Site s : sites) if (Geo.distKm(lat, lon, s.lat, s.lon) <= TripMonitor.ARRIVE_RADIUS_KM) { near = s; break; }
         if (near != null && slow) {
             if (!near.id.equals(dwellSite)) { dwellSite = near.id; dwellStart = timeMs; }
-            else if (timeMs - dwellStart >= TripMonitor.ARRIVE_DWELL_MS && stopped.add(near.id))
+            else if (timeMs - dwellStart >= TripMonitor.ARRIVE_DWELL_MS && stopped.add(near.id)) {
+                stoppedAt = near;
                 out.add(new Event(Kind.STOPPED_AT_STATION, near, 0, socNow(), 0));
+            }
         } else dwellSite = null;
+        if (stoppedAt != null && Geo.distKm(lat, lon, stoppedAt.lat, stoppedAt.lon) > TripMonitor.LEAVE_KM) {
+            out.add(new Event(Kind.LEFT_STATION, stoppedAt, 0, socNow(), 0));
+            stoppedAt = null;
+        }
 
         if (Double.isNaN(km)) return out;
         double soc = socNow();

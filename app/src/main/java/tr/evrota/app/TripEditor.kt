@@ -1,5 +1,11 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import kotlinx.coroutines.launch
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -64,13 +70,54 @@ fun TripCard(state: AppState) {
             PlaceRow(R.drawable.ic_trip_origin, "Nereden", if (state.originGps) "Konumum" else state.origin?.label() ?: "Seç") {
                 editing = "origin"
             }
+            // Ara noktalar: tutamaktan surukleyerek siralama
+            var dragIndex by remember { mutableStateOf(-1) }
+            var dragOffset by remember { mutableStateOf(0f) }
+            var rowH by remember { mutableStateOf(1f) }
             state.vias.forEachIndexed { i, v ->
-                PlaceRow(R.drawable.ic_place, "Ara nokta", v.label(), onRemove = {
-                    state.vias = state.vias.toMutableList().also { it.removeAt(i) }
-                    state.result = null
-                }) { editing = "via:$i" }
+                val handle = if (state.vias.size < 2) null else Modifier.pointerInput(state.vias.size) {
+                    detectDragGestures(
+                        onDragStart = { dragIndex = i; dragOffset = 0f },
+                        onDragEnd = { dragIndex = -1; dragOffset = 0f },
+                        onDragCancel = { dragIndex = -1; dragOffset = 0f }
+                    ) { change, amount ->
+                        change.consume()
+                        if (dragIndex < 0) return@detectDragGestures
+                        dragOffset += amount.y
+                        val target = (dragIndex + Math.round(dragOffset / rowH)).coerceIn(0, state.vias.size - 1)
+                        if (target != dragIndex) {
+                            val l = state.vias.toMutableList()
+                            val item = l.removeAt(dragIndex)
+                            l.add(target, item)
+                            state.vias = l
+                            dragOffset -= (target - dragIndex) * rowH
+                            dragIndex = target
+                            state.result = null
+                        }
+                    }
+                }
+                Box(
+                    Modifier.onSizeChanged { if (it.height > 0) rowH = it.height.toFloat() }
+                        .zIndex(if (i == dragIndex) 1f else 0f)
+                        .graphicsLayer { translationY = if (i == dragIndex) dragOffset else 0f }
+                ) {
+                    PlaceRow(R.drawable.ic_place, "Ara nokta", v.label(), dragHandle = handle, onRemove = {
+                        state.vias = state.vias.toMutableList().also { it.removeAt(i) }
+                        state.result = null
+                    }) { editing = "via:$i" }
+                }
             }
             PlaceRow(R.drawable.ic_flag, "Nereye", state.destination?.label() ?: "Seç") { editing = "dest" }
+            // Kullanicinin sectigi zorunlu sarj duraklari (Istasyon bul ekranindan)
+            state.forcedStations.forEach { fs ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 2.dp)) {
+                    Ico(R.drawable.ic_ev_station, size = 18.dp, tint = Brand.green)
+                    Text("  Şarj durağı: ${fs.second}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
+                    IconButton(onClick = { state.forcedStations = state.forcedStations - fs; state.result = null }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Kaldır")
+                    }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (state.vias.size < MAX_VIAS) TextButton(onClick = { editing = "via:new" }) { Text("+ Ara nokta") }
                 if (!state.originGps) TextButton(
@@ -129,13 +176,14 @@ fun TripCard(state: AppState) {
 }
 
 @Composable
-private fun PlaceRow(icon: Int, label: String, value: String, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun PlaceRow(icon: Int, label: String, value: String, dragHandle: Modifier? = null, onRemove: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)
     ) {
-        Ico(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+        if (dragHandle != null) Ico(R.drawable.ic_drag, size = 22.dp, modifier = dragHandle, desc = "Sürükle")
+        else Ico(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1)

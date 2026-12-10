@@ -18,7 +18,9 @@ public final class TripMonitor {
     /** Rotaya bu yanal uzakliktan fazlasi "rota disi" (km). */
     public static final double OFF_ROUTE_KM = 2.5;
 
-    public enum Kind { APPROACH_FAR, APPROACH_NEAR, APPROACH_EXIT, ARRIVED, MISSED, OFF_ROUTE, BACK_ON_ROUTE, DESTINATION }
+    public enum Kind { APPROACH_FAR, APPROACH_NEAR, APPROACH_EXIT, ARRIVED, LEFT_STOP, MISSED, OFF_ROUTE, BACK_ON_ROUTE, DESTINATION }
+    /** Varistan sonra bu mesafeden uzaklasinca "duraktan ayrildi" (km). */
+    public static final double LEAVE_KM = 0.6;
 
     public static final class Target {
         public final String name;
@@ -41,6 +43,7 @@ public final class TripMonitor {
     private final St[] st;
     private final boolean[][] said; // [durak][far, near, exit]
     private final long[] dwellStart;
+    private final boolean[] leftSaid;
     private double km = Double.NaN;
     private double lateral = 0;
     private boolean offRoute = false;
@@ -54,6 +57,7 @@ public final class TripMonitor {
         st = new St[n];
         said = new boolean[n][3];
         dwellStart = new long[n];
+        leftSaid = new boolean[n];
         for (int i = 0; i < n; i++) st[i] = St.PENDING;
     }
 
@@ -103,6 +107,13 @@ public final class TripMonitor {
                 if (dwellStart[i] == 0) dwellStart[i] = timeMs;
                 if (timeMs - dwellStart[i] >= ARRIVE_DWELL_MS) { st[i] = St.ARRIVED; out.add(new Event(Kind.ARRIVED, i, 0)); }
             } else dwellStart[i] = 0;
+        }
+
+        // Duraktan ayrilma: sarj bitti, yeni sarj degeri sorulabilir
+        for (int i = 0; i < st.length; i++) {
+            if (st[i] != St.ARRIVED || leftSaid[i]) continue;
+            Target t = stops.get(i);
+            if (Geo.distKm(lat, lon, t.lat, t.lon) > LEAVE_KM) { leftSaid[i] = true; out.add(new Event(Kind.LEFT_STOP, i, 0)); }
         }
 
         if (Double.isNaN(km)) return out;

@@ -79,6 +79,13 @@ fun SettingsScreen(state: AppState) {
             "Aracın katalogdakinden fazla harcıyorsa artı, az harcıyorsa eksi. Örnek: araç ekranı otoyolda 200 Wh/km, " +
                 "katalog 180 diyorsa +11%."
         )
+        state.suggestedAdjust()?.let { s ->
+            if (kotlin.math.abs(s - state.consumptionAdjust) >= 2) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(String.format(TR, "Ölçümlerine göre öneri: %+.0f%%", s), style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                TextButton(onClick = { state.consumptionAdjust = s.toFloat(); state.result = null }) { Text("Uygula") }
+            }
+        }
         SliderSetting(
             "Göreli hız: %${num(state.relSpeed.toDouble())}",
             state.relSpeed, 70f..120f, 5f, { state.relSpeed = it; state.result = null },

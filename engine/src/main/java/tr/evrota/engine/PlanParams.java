@@ -46,6 +46,8 @@ public final class PlanParams {
     /** Tercih edilen isletmeciler (Prices.norm bicimi). Bos degilse tercih disi sitelere ceza. */
     public java.util.Set<String> preferredOperators = new java.util.HashSet<>();
     public double nonPreferredPenaltyMin = 10;
+    /** Kullanicinin sectigi zorunlu sarj istasyonlari (Station.id). Plan bu sitelerde mutlaka durur. */
+    public java.util.Set<String> forcedStationIds = new java.util.HashSet<>();
     /** Otoyol seyir hizi (km/h). Tuketim 110 km/h olcumune gore olceklenir; yavaslamak menzili uzatir. */
     public double cruiseKmh = 110;
     /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
@@ -76,6 +78,7 @@ public final class PlanParams {
         p.extraStopPenaltyMin = extraStopPenaltyMin;
         p.preferredOperators = new java.util.HashSet<>(preferredOperators);
         p.nonPreferredPenaltyMin = nonPreferredPenaltyMin;
+        p.forcedStationIds = new java.util.HashSet<>(forcedStationIds);
         p.costWeightMinPerTl = costWeightMinPerTl;
         p.defaultPriceTlKwh = defaultPriceTlKwh;
         p.backupFloorPct = backupFloorPct;

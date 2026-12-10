@@ -143,11 +143,13 @@ fun FinderScreen(state: AppState) {
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OperatorMenu(state, op) { op = it }
-                Spacer(Modifier.weight(1f))
-                listOf("Mesafe", "Hız", "Fiyat").forEachIndexed { i, l ->
-                    FilterChip(selected = sort == i, onClick = { sort = i }, label = { Text(l) })
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OperatorMenu(state, op, Modifier.fillMaxWidth()) { op = it }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Sırala", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf("Mesafe", "Hız", "Fiyat").forEachIndexed { i, l ->
+                        FilterChip(selected = sort == i, onClick = { sort = i }, label = { Text(l, maxLines = 1, softWrap = false) })
+                    }
                 }
             }
         }
@@ -168,13 +170,15 @@ fun FinderScreen(state: AppState) {
 }
 
 @Composable
-private fun OperatorMenu(state: AppState, selected: String?, onPick: (String?) -> Unit) {
+private fun OperatorMenu(state: AppState, selected: String?, modifier: Modifier = Modifier, onPick: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val names = remember(state.stations) {
         state.stations.groupingBy { prettyName(it.priceName ?: it.operator) }.eachCount().entries.sortedByDescending { it.value }.take(40).map { it.key }
     }
-    Box {
-        OutlinedButton(onClick = { open = true }) { Text(selected ?: "Tüm işletmeciler", maxLines = 1) }
+    Box(modifier) {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text((selected ?: "Tüm işletmeciler") + "  ▾", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text("Tüm işletmeciler") }, onClick = { onPick(null); open = false })
             names.forEach { n -> DropdownMenuItem(text = { Text(n) }, onClick = { onPick(n); open = false }) }

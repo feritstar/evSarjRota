@@ -39,6 +39,13 @@ public final class PlanParams {
     public double costWeightMinPerTl = 0;
     /** Fiyati bilinmeyen istasyon icin varsayilan TL/kWh. */
     public double defaultPriceTlKwh = 13.0;
+    /** Surus profili: tuketim duzeltmesi (%, ornek +10 = %10 fazla tuketim). */
+    public double consumptionAdjustPct = 0;
+    /** Durak tercihi: her durak icin amac fonksiyonuna eklenen ek dakika (daha az durak icin). */
+    public double extraStopPenaltyMin = 0;
+    /** Tercih edilen isletmeciler (Prices.norm bicimi). Bos degilse tercih disi sitelere ceza. */
+    public java.util.Set<String> preferredOperators = new java.util.HashSet<>();
+    public double nonPreferredPenaltyMin = 10;
     /** Otoyol seyir hizi (km/h). Tuketim 110 km/h olcumune gore olceklenir; yavaslamak menzili uzatir. */
     public double cruiseKmh = 110;
     /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
@@ -65,10 +72,19 @@ public final class PlanParams {
         p.maxDriveMin = maxDriveMin;
         p.requireBackup = requireBackup;
         p.cruiseKmh = cruiseKmh;
+        p.consumptionAdjustPct = consumptionAdjustPct;
+        p.extraStopPenaltyMin = extraStopPenaltyMin;
+        p.preferredOperators = new java.util.HashSet<>(preferredOperators);
+        p.nonPreferredPenaltyMin = nonPreferredPenaltyMin;
         p.costWeightMinPerTl = costWeightMinPerTl;
         p.defaultPriceTlKwh = defaultPriceTlKwh;
         p.backupFloorPct = backupFloorPct;
         p.departureEpochMs = departureEpochMs;
         return p;
+    }
+
+    /** Bu parametrelerle tuketim (Wh/km): sicaklik, hiz ve surus profili duzeltmesi dahil, guven payi haric. */
+    public double whPerKm(Vehicle v) {
+        return EnergyModel.whPerKm(v, tempC(), acPenaltyAt30) * EnergyModel.speedFactor(cruiseKmh) * (1 + consumptionAdjustPct / 100.0);
     }
 }

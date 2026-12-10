@@ -1,8 +1,19 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.14.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.15.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, 31 markadan 185 araç versiyonu (yıla göre), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.15'te yenilenenler
+
+- **Hazır ayar:** Güvenli / Dengeli / Hızlı (rezervler, güven payı, yedek istasyon, en kısa durak). Varsayılan Dengeli.
+- **Zorunlu mola kalktı:** Mola aralığı sınırı varsayılan kapalı (eski kurulumlarda bir kez kapatılır). En kısa durak süresi 0–60 dk.
+- **Sürüş profili:** tüketim düzeltmesi (±%), göreli hız (%), en yüksek hız.
+- **Duraklar:** Dengeli / Daha az / En az durak; en az soket sayısı (1, 2+, 4+); işletmeci tercihi ve hariç tutma.
+- **Rota:** otoyoldan ve feribottan kaçınma (Valhalla); "yetmiyorsa yavaşla" (100/90/80 km/h ile yeniden dener, açıkça söyler).
+- **Hava:** Tahmin / Mevsimsel / Elle sıcaklık.
+- **Araç:** net kWh etiketi ("59 kWh net (63 brüt)"), araç arama, katalogda olmayan araç için kendi değerlerini girme.
+- **Plan özeti:** sürüş süresi, şarj süresi ve şarj edilen kWh ayrı.
 
 ## 0.14'te yenilenenler
 

@@ -35,6 +35,13 @@ object RouteRepository {
         fun preferred(avoidTolls: Boolean): List<Loaded> = if (avoidTolls && hasToll && free.isNotEmpty()) free else fast
     }
 
+    /** Rota tercihleri (Valhalla): otoyoldan / feribottan kacin. Onbellek anahtarina eklenir. */
+    @Volatile var avoidHighways = false
+    @Volatile var avoidFerries = false
+    private fun hw(): Double? = if (avoidHighways) 0.0 else null
+    private fun fe(): Double? = if (avoidFerries) 0.0 else null
+    fun cacheKey(points: List<Place>): String = key(points) + (if (avoidHighways) "h" else "") + (if (avoidFerries) "f" else "")
+
     /** Yolculuk anahtari: noktalar ~100 m hassasiyetle. */
     fun key(points: List<Place>): String =
         Integer.toHexString(points.joinToString(";") { String.format(Locale.US, "%.3f,%.3f", it.lat, it.lon) }.hashCode())
@@ -52,7 +59,7 @@ object RouteRepository {
     private fun elevFile(ctx: Context, k: String, kind: String, i: Int) = File(ctx.filesDir, "trip_${k}_${kind}${i}_elev.json")
 
     fun loadCached(ctx: Context, points: List<Place>): Candidates? {
-        val k = key(points)
+        val k = cacheKey(points)
         val of = osrmFile(ctx, k, "fast")
         if (!of.exists()) return null
         return try {
@@ -71,11 +78,11 @@ object RouteRepository {
      */
     fun fetch(ctx: Context, points: List<Place>): Candidates {
         val wps = points.map { it.toPoint() }
-        val k = key(points)
+        val k = cacheKey(points)
         var freeNote: String? = null
         // 1) Valhalla: ucretli yol bilgili rota (+ iki noktali yolculukta alternatif). Ulasilamazsa OSRM (ucret bilgisi yok).
         val fastJson = try {
-            httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, null, true)).also { RouteBuilder.parseValhalla(it) }
+            httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, null, hw(), fe(), true)).also { RouteBuilder.parseValhalla(it) }
         } catch (e: Exception) {
             freeNote = "Ücretli yol bilgisi alınamadı (yönlendirme servisi: ${e.message ?: e.javaClass.simpleName}); ücretsiz alternatif yok."
             val alt = if (points.size == 2) "&alternatives=1" else ""
@@ -87,7 +94,7 @@ object RouteRepository {
         val ff = osrmFile(ctx, k, "free")
         if (fastRoutes[0].tollKm > 0.5) {
             try {
-                val freeJson = httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, 0.0, true))
+                val freeJson = httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, 0.0, hw(), fe(), true))
                 val freeRoutes = RouteBuilder.parseValhalla(freeJson)
                 ff.writeText(freeJson)
                 fetchElevations(ctx, k, "free", freeRoutes)

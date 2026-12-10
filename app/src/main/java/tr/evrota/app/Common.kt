@@ -63,7 +63,9 @@ suspend fun resolveTrip(state: AppState, context: Context): List<Place> {
  * Ornek rota icin ag yoksa gomulu yaklasik rotaya doner; diger yolculuklarda hata verir.
  */
 suspend fun ensureRoute(state: AppState, context: Context, points: List<Place>, force: Boolean = false) {
-    val key = RouteRepository.key(points)
+    RouteRepository.avoidHighways = state.avoidHighways
+    RouteRepository.avoidFerries = state.avoidFerries
+    val key = RouteRepository.cacheKey(points)
     if (!force && state.routeKey == key && state.routeSource != RouteSource.EMBEDDED && state.candidates != null) return
     if (!force) {
         val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, points) }
@@ -141,13 +143,18 @@ suspend fun runPlan(state: AppState, context: Context) {
         }
         loadPrices(state, context, allowNetwork = true)
         val departMs = state.departureMs ?: System.currentTimeMillis()
-        state.busyText = "Yolculuk günü hava tahmini alınıyor…"
         val firstRoute = state.route
-        val fc = withContext(Dispatchers.IO) { Weather.forRoute(firstRoute, departMs, state.routeAvgSpeedKmh ?: 90.0) }
+        if (state.weatherMode == 0) state.busyText = "Yolculuk günü hava tahmini alınıyor…"
+        val fc = if (state.weatherMode != 0) null
+            else withContext(Dispatchers.IO) { Weather.forRoute(firstRoute, departMs, state.routeAvgSpeedKmh ?: 90.0) }
         state.forecastTempC = fc?.meanC
         state.weatherText = fc?.let {
             "Yol boyu, geçiş saatlerinde ortalama ${temp(it.meanC)} (${temp(it.minC)} … ${temp(it.maxC)}). Tüketim buna göre hesaplandı."
-        } ?: "Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); ${state.season.label.lowercase(TR)} ortalaması kullanıldı."
+        } ?: when (state.weatherMode) {
+            1 -> "Mevsim ortalaması kullanıldı: ${state.season.label.lowercase(TR)}."
+            2 -> "Elle girilen sıcaklık kullanıldı: ${temp(state.manualTemp.toDouble())}."
+            else -> "Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); ${state.season.label.lowercase(TR)} ortalaması kullanıldı."
+        }
 
         state.busyText = "Duraklar hesaplanıyor…"
         // Yeni plan: yolda yapilan dislama ve kalibrasyon sifirlanir
@@ -158,6 +165,7 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.onroadText = null
         val vehicle = state.planVehicle
         val baseParams = state.params()
+        val filter = state.siteFilter()
         val stations = state.stations
         val cands = state.candidates
         val options: List<RouteRepository.Loaded?> = cands?.preferred(state.avoidTolls) ?: listOf(null)
@@ -167,14 +175,33 @@ suspend fun runPlan(state: AppState, context: Context) {
                 val route = l?.route ?: fallbackRoute
                 val p = baseParams.copy()
                 l?.let { p.avgSpeedKmh = it.avgSpeedKmh }
-                val sites = Site.build(route, stations, Site.Filter())
+                val sites = Site.build(route, stations, filter)
                 val res = Planner(route, sites, vehicle).planWithFallback(p)
                 val m = Terrain.mountainSegments(route)
                 val tl = NightRisk.timeline(route, res, p.avgSpeedKmh)
                 Evaluated(l, route, res, m, tl, NightRisk.analyze(route, m, tl, departMs))
             }
         }
-        val pick = choose(evaluated)
+        var pick = choose(evaluated)
+        if (!pick.first.result.feasible && state.allowSlow) {
+            // Plan cikmadiysa daha dusuk otoyol hiziyla dene (tuketim azalir); bulunan ilk hiz kullanilir
+            val e = pick.first
+            val slow = withContext(Dispatchers.Default) {
+                listOf(100.0, 90.0, 80.0).filter { it < baseParams.cruiseKmh }.firstNotNullOfOrNull { kmh ->
+                    val q = baseParams.copy()
+                    e.loaded?.let { q.avgSpeedKmh = it.avgSpeedKmh }
+                    q.cruiseKmh = kmh
+                    q.avgSpeedKmh = minOf(q.avgSpeedKmh, kmh * 0.9)
+                    val res = Planner(e.route, Site.build(e.route, stations, filter), vehicle).planWithFallback(q)
+                    if (!res.feasible) null else {
+                        val tl = NightRisk.timeline(e.route, res, q.avgSpeedKmh)
+                        Evaluated(e.loaded, e.route, res, e.mountains, tl, NightRisk.analyze(e.route, e.mountains, tl, departMs)) to kmh
+                    }
+                }
+            }
+            if (slow != null) pick = slow.first to listOfNotNull(pick.second,
+                "Normal hızla plan çıkmadı: otoyolda en fazla ${num(slow.second)} km/h ile gidersen mümkün. Klima ve ısıtmayı kıs.").joinToString(" ")
+        }
         val chosen = pick.first
         chosen.loaded?.let { applyRoute(state, it, state.routeSource, state.routeKey ?: "") }
         val suggestion = if (chosen.night.hasDark())
@@ -315,7 +342,7 @@ suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
         val excluded = state.excludedIds.toSet()
         val stations = state.stations
         val rp = withContext(Dispatchers.Default) {
-            Replanner.planFrom(route, stations, excluded, vehicle, params, fullKm, socNow, Site.Filter())
+            Replanner.planFrom(route, stations, excluded, vehicle, params, fullKm, socNow, state.siteFilter())
         }
         state.checkIns.add(CheckIn(fullKm, cal?.predictedSoc, socNow, cal?.ratio, System.currentTimeMillis(), cal?.message))
         state.result = rp.result

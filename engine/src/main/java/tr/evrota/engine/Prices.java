@@ -59,7 +59,7 @@ public final class Prices {
     }
 
     /** Tr harflerini sadelestir, kucult, bosluklari tekle. */
-    static String norm(String s) {
+    public static String norm(String s) {
         String t = s.toLowerCase(new Locale("tr")).replace('ş', 's').replace('ı', 'i').replace('ç', 'c')
                 .replace('ğ', 'g').replace('ö', 'o').replace('ü', 'u').replace('İ', 'i').replace("i̇", "i");
         return t.replaceAll("[^a-z0-9&\\- ]", " ").replaceAll("\\s+", " ").trim();

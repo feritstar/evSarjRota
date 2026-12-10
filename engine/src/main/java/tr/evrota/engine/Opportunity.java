@@ -49,13 +49,18 @@ public final class Opportunity {
      */
     public static Offer evaluate(Route full, Collection<Station> stations, Set<String> excluded, Vehicle v, PlanParams p,
                                  PlanResult base, double planOffset, Site cand, double arriveSoc) {
+        return evaluate(full, stations, excluded, v, p, base, planOffset, cand, arriveSoc, new Site.Filter());
+    }
+
+    public static Offer evaluate(Route full, Collection<Station> stations, Set<String> excluded, Vehicle v, PlanParams p,
+                                 PlanResult base, double planOffset, Site cand, double arriveSoc, Site.Filter filter) {
         if (base == null || !base.feasible) return null;
         if (arriveSoc < p.reserveAtStationPct) return null;
         double depart = p.maxChargePct;
         if (arriveSoc >= depart - 5) return null;
         double ch = new EnergyModel.ChargeCurve(v).minutes(arriveSoc, depart, cand.maxKw());
         double stopMin = Math.max(ch + p.stopOverheadMin, p.minStopMin) + cand.detourKm / p.detourSpeedKmh * 60.0;
-        Replanner.Replan after = Replanner.planFrom(full, stations, excluded, v, p, cand.routeKm, depart, new Site.Filter());
+        Replanner.Replan after = Replanner.planFrom(full, stations, excluded, v, p, cand.routeKm, depart, filter);
         if (!after.result.feasible) return null;
         double kmInPlan = cand.routeKm - planOffset;
         double baseRemaining = base.totalMin - elapsedAt(base, kmInPlan);

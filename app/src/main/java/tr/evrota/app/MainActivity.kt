@@ -105,9 +105,11 @@ fun AppRoot(state: AppState) {
         val d = state.destination
         if (!state.originGps && o != null && d != null) {
             val pts = listOf(o) + state.vias + listOf(d)
+            RouteRepository.avoidHighways = state.avoidHighways
+            RouteRepository.avoidFerries = state.avoidFerries
             val cached = withContext(Dispatchers.IO) { RouteRepository.loadCached(context, pts) }
             if (cached != null) {
-                applyCandidates(state, cached, RouteSource.CACHE, RouteRepository.key(pts))
+                applyCandidates(state, cached, RouteSource.CACHE, RouteRepository.cacheKey(pts))
                 state.lastTripPoints = pts
             }
         }
@@ -190,7 +192,7 @@ fun AppRoot(state: AppState) {
                         if (state.userName.isBlank()) "Profil adı girilmedi" else state.userName,
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    Text(state.vehicle.name, style = MaterialTheme.typography.bodySmall)
+                    Text(vehicleShort(state.vehicle), style = MaterialTheme.typography.bodySmall)
                 }
                 HorizontalDivider()
                 Screen.values().forEach { s ->

@@ -29,7 +29,7 @@ fun DataScreen(state: AppState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val stations = state.stations
-    val sites = remember(state.route, stations) { Site.build(state.route, stations, Site.Filter()) }
+    val sites = remember(state.route, stations) { Site.build(state.route, stations, state.siteFilter()) }
     val dates = stations.map { it.retrieved }.filter { it.isNotBlank() }.sorted()
 
     Column(

@@ -67,7 +67,7 @@ fun RecoveryScreen(state: AppState) {
             val params = state.params()
             val list = withContext(Dispatchers.Default) {
                 Recovery.options(state.route, state.stations, state.excludedIds.toSet(), state.planVehicle, params,
-                    km, s.toDouble(), Site.Filter(), m?.fullKm ?: Double.NaN, m?.lateralKm ?: 0.0)
+                    km, s.toDouble(), state.siteFilter(), m?.fullKm ?: Double.NaN, m?.lateralKm ?: 0.0)
             }
             // Geri donus 10 km'den kisaysa en ustte: genelde en guvenli ve en hizli cozum
             options = list.sortedBy { o ->

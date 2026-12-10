@@ -73,7 +73,7 @@ fun PlanScreen(state: AppState) {
 
             // Arac, kalkis, ucretli yol, mevsim, guvenlik: tek dokunusluk cipler
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(R.drawable.ic_electric_car, "${v.model} ${kwh(v.grossKwh.takeIf { it > 0 } ?: v.usableKwh)} kWh",
+                InfoChip(R.drawable.ic_electric_car, "${v.model} ${kwh(state.vehicle.usableKwh)} kWh",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.PROFILE }
                 InfoChip(R.drawable.ic_clock, state.departureMs?.let { shortDate(it) } ?: "Şimdi",
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { pickDeparture(context, state) }
@@ -91,7 +91,7 @@ fun PlanScreen(state: AppState) {
                     when (state.planPriority) { 0 -> "En hızlı"; 2 -> "En ucuz"; else -> "Dengeli" },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface
                 ) { state.planPriority = (state.planPriority + 1) % 3; state.result = null }
-                InfoChip(R.drawable.ic_shield, "Güvenlik",
+                InfoChip(R.drawable.ic_shield, when (state.currentPreset()) { 0 -> "Güvenli"; 1 -> "Dengeli"; 2 -> "Hızlı"; else -> "Özel ayar" },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.SETTINGS }
             }
 

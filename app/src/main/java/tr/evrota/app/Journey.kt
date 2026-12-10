@@ -83,6 +83,7 @@ object Journey {
     internal var ctxExcluded: Set<String> = emptySet()
     internal var ctxVehicle: Vehicle? = null
     internal var ctxParams: PlanParams? = null
+    internal var ctxFilter: Site.Filter = Site.Filter()
     internal var allSites: List<Site>? = null
     internal var plannedIds: Set<String> = emptySet()
     internal var planResult: PlanResult? = null
@@ -94,6 +95,7 @@ object Journey {
         ctxExcluded = state.excludedIds.toSet()
         ctxVehicle = state.planVehicle
         ctxParams = state.params()
+        ctxFilter = state.siteFilter()
         allSites = null
         announceKm = state.announceKm.toDouble()
         offersOn = state.offerAlerts
@@ -139,7 +141,7 @@ object Journey {
         captureContext(state)
         monitor = null; result = null; offer = null; missed = null; askSoc = null
         val p = ctxParams!!
-        val sites = Site.build(state.route, state.stations, Site.Filter())
+        val sites = Site.build(state.route, state.stations, state.siteFilter())
         allSites = sites
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
         freeActive = true
@@ -409,7 +411,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         evaluating = true
         worker.execute {
             try {
-                val sites = Journey.allSites ?: Site.build(route, Journey.ctxStations, Site.Filter()).also { Journey.allSites = it }
+                val sites = Journey.allSites ?: Site.build(route, Journey.ctxStations, Journey.ctxFilter).also { Journey.allSites = it }
                 val cand = sites.firstOrNull { s ->
                     val d = s.routeKm - km
                     d in 5.5..9.0 && s.routeKm < nextKm - 3 && s.id !in Journey.plannedIds && s.id !in Journey.evaluated
@@ -418,7 +420,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
                     Journey.evaluated.add(cand.id)
                     val arrive = Journey.expectedAt(cand.routeKm)
                     val offer = arrive?.let {
-                        Opportunity.evaluate(route, Journey.ctxStations, Journey.ctxExcluded, v, p, base, Journey.planOffsetKm, cand, it)
+                        Opportunity.evaluate(route, Journey.ctxStations, Journey.ctxExcluded, v, p, base, Journey.planOffsetKm, cand, it, Journey.ctxFilter)
                     }
                     if (offer != null) main.post { announceOffer(offer) }
                 }

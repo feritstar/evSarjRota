@@ -343,3 +343,14 @@ fun prettyName(s: String): String {
         if (l.length in 1..3) w else w.lowercase(TR).replaceFirstChar { it.titlecase(TR) }
     }
 }
+
+
+/** Batarya etiketi net kapasiteyle: "59 kWh net (63 brüt) · Standart menzil · Arkadan itiş". */
+fun variantLabel(v: tr.evrota.engine.Vehicle): String {
+    val rest = v.variant.replaceFirst(Regex("^[0-9]+([.,][0-9]+)? kWh( net)?"), "").trim().trimStart('·').trim()
+    val head = if (v.grossKwh > v.usableKwh + 0.5) "${kwh(v.usableKwh)} kWh net (${kwh(v.grossKwh)} brüt)" else "${kwh(v.usableKwh)} kWh net"
+    return if (rest.isBlank()) head else "$head · $rest"
+}
+
+/** Kisa arac adi: "Skoda Elroq 59 kWh". */
+fun vehicleShort(v: tr.evrota.engine.Vehicle): String = "${v.brand} ${v.model}".trim().ifBlank { v.name } + " ${kwh(v.usableKwh)} kWh"

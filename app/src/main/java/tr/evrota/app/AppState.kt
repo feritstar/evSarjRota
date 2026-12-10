@@ -34,7 +34,22 @@ object AppData {
     val stations: List<Station> by lazy { DataLoader.defaultStations() }
     val route: Route by lazy { DataLoader.defaultRoute() }
 
-    fun vehicle(id: String): Vehicle = vehicles.firstOrNull { it.id == id } ?: vehicles.first()
+    /** Kullanicinin kendi girdigi arac (katalogda yoksa). */
+    @Volatile var custom: Vehicle? = null
+    const val CUSTOM_ID = "custom"
+
+    fun vehicle(id: String): Vehicle =
+        if (id == CUSTOM_ID) custom ?: vehicles.first() else vehicles.firstOrNull { it.id == id } ?: vehicles.first()
+
+    fun customFromJson(json: String?): Vehicle? = try {
+        if (json.isNullOrBlank()) null else {
+            val o = org.json.JSONObject(json)
+            val kwh = o.getDouble("kwh"); val wh = o.getDouble("wh"); val dc = o.getDouble("dc")
+            Vehicle(CUSTOM_ID, "Kendi aracım", o.optString("name", "Aracım"), "${kwh.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }} kWh net",
+                kwh, wh, wh * 1.29, dc, dc * 0.65, o.optDouble("mass", 2000.0),
+                listOf("whKmCold", "dcAvgKw10to80", "massKg"), "kullanici").also { v -> v.grossKwh = kwh }
+        }
+    } catch (e: Exception) { null }
 }
 
 enum class Screen(val title: String, val icon: ImageVector) {
@@ -80,6 +95,12 @@ const val MAX_VIAS = 3
 
 class AppState(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("evrota", Context.MODE_PRIVATE)
+
+    init {
+        // 0.15: zorunlu mola kalkti (surucu molasini kendisi verir); eski kurulumlarda bir kez kapatilir
+        if (!prefs.getBoolean("mig015", false)) prefs.edit().putBoolean("breaksOn", false).putBoolean("mig015", true).apply()
+        AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
+    }
 
     // ---- kalici: profil ----
     var userName: String by stringPref("userName", "")
@@ -161,6 +182,65 @@ class AppState(context: Context) {
     var disclaimerSeen: Boolean by boolPref("disclaimerSeen", false)
     /** 0 = sistem, 1 = acik, 2 = koyu */
     var themeMode: Int by intPref("themeMode", 0)
+    // ---- kalici: surus profili ve rota tercihleri (0.15) ----
+    /** Tuketim duzeltmesi (%): arac katalogdakinden fazla/az harcıyorsa. */
+    var consumptionAdjust: Float by floatPref("consumptionAdjust", 0f)
+    /** Goreli hiz (%): 100 = yol hiz duzeyi; 90 = daha sakin surus. */
+    var relSpeed: Float by floatPref("relSpeed", 100f)
+    /** Azami seyir hizi (km/h). */
+    var maxSpeed: Float by floatPref("maxSpeed", 130f)
+    /** 0 = dengeli, 1 = daha az durak, 2 = en az durak */
+    var stopPref: Int by intPref("stopPref", 0)
+    /** Bir sitede en az DC soket. */
+    var minSockets: Int by intPref("minSockets", 1)
+    var avoidHighways: Boolean by boolPref("avoidHighways", false)
+    var avoidFerries: Boolean by boolPref("avoidFerries", false)
+    /** Plan cikmazsa daha dusuk hizla yeniden dene. */
+    var allowSlow: Boolean by boolPref("allowSlow", true)
+    /** 0 = otomatik (tahmin), 1 = mevsimsel ortalama, 2 = elle */
+    var weatherMode: Int by intPref("weatherMode", 0)
+    var manualTemp: Float by floatPref("manualTemp", 10f)
+    private var preferredOpsJson: String by stringPref("preferredOps", "[]")
+    private var excludedOpsJson: String by stringPref("excludedOps", "[]")
+    private fun readSet(j: String): Set<String> = try {
+        val a = org.json.JSONArray(j); (0 until a.length()).map { a.getString(it) }.toSet()
+    } catch (e: Exception) { emptySet() }
+    var preferredOps: Set<String>
+        get() = readSet(preferredOpsJson)
+        set(v) { preferredOpsJson = org.json.JSONArray(v.toList()).toString() }
+    var excludedOps: Set<String>
+        get() = readSet(excludedOpsJson)
+        set(v) { excludedOpsJson = org.json.JSONArray(v.toList()).toString() }
+    private var customVehicleJson: String by stringPref("customVehicle", "")
+    fun setCustomVehicle(name: String, kwh: Double, wh: Double, dc: Double) {
+        val o = org.json.JSONObject().put("name", name).put("kwh", kwh).put("wh", wh).put("dc", dc)
+        customVehicleJson = o.toString()
+        AppData.custom = AppData.customFromJson(customVehicleJson)
+        vehicleId = AppData.CUSTOM_ID
+    }
+    fun customVehicleData(): org.json.JSONObject? = try { if (customVehicleJson.isBlank()) null else org.json.JSONObject(customVehicleJson) } catch (e: Exception) { null }
+
+    /** Guvenlik hazir ayari: 0 guvenli, 1 dengeli, 2 hizli. Mola zorunlulugu acmaz. */
+    fun applyPreset(i: Int) {
+        when (i) {
+            0 -> { reserve = 20f; reserveDest = 15f; bufferPct = 10f; requireBackup = true; minStopMin = 15f }
+            1 -> { reserve = 12f; reserveDest = 12f; bufferPct = 7f; requireBackup = true; minStopMin = 0f }
+            else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f }
+        }
+    }
+    /** Ayarlarin hangi hazir ayara uydugu; -1 = ozel. */
+    fun currentPreset(): Int = when {
+        reserve == 20f && reserveDest == 15f && bufferPct == 10f && requireBackup && minStopMin == 15f -> 0
+        reserve == 12f && reserveDest == 12f && bufferPct == 7f && requireBackup && minStopMin == 0f -> 1
+        reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f -> 2
+        else -> -1
+    }
+
+    fun siteFilter(): tr.evrota.engine.Site.Filter = tr.evrota.engine.Site.Filter().also { f ->
+        f.minSockets = minSockets
+        f.excludeOperators = excludedOps.map { tr.evrota.engine.Prices.norm(it) }.toMutableSet()
+    }
+
     // ---- kalici: oncelik, serbest surus, anonslar ----
     /** 0 = en hizli, 1 = dengeli, 2 = en ucuz */
     var planPriority: Int by intPref("planPriority", 1)
@@ -194,7 +274,8 @@ class AppState(context: Context) {
 
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
     fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, bufferPct,
-        requireBackup, batteryHealth, avoidTolls, planPriority).joinToString("|")
+        requireBackup, batteryHealth, avoidTolls, planPriority, consumptionAdjust, relSpeed, maxSpeed, stopPref, minSockets,
+        avoidHighways, avoidFerries, allowSlow, weatherMode, manualTemp, preferredOpsJson, excludedOpsJson).joinToString("|")
 
     /** Ayarlar sayfasinda degisiklik yapildi; sayfadan cikarken bilgi seridi gosterilir. */
     var settingsDirty = false
@@ -214,13 +295,13 @@ class AppState(context: Context) {
 
     // ---- kalici: planlama ayarlari ----
     var reserve: Float by floatPref("reserve", 12f)
-    var reserveDest: Float by floatPref("reserveDest", 15f)
+    var reserveDest: Float by floatPref("reserveDest", 12f)
     var maxCharge: Float by floatPref("maxCharge", 80f)
-    var breaksOn: Boolean by boolPref("breaksOn", true)
+    var breaksOn: Boolean by boolPref("breaksOn", false)
     var breakMin: Float by floatPref("breakMin", 120f)
-    var minStopMin: Float by floatPref("minStopMin", 15f)
+    var minStopMin: Float by floatPref("minStopMin", 0f)
     var requireBackup: Boolean by boolPref("requireBackup", true)
-    var bufferPct: Float by floatPref("bufferPct", 10f)
+    var bufferPct: Float by floatPref("bufferPct", 7f)
     /** Ucretli otoyol/kopru kullanilmasin. */
     var avoidTolls: Boolean by boolPref("avoidTolls", false)
     /** Batarya sagligi (%): kullanilabilir kapasite bu oranda kuculur. */
@@ -296,8 +377,15 @@ class AppState(context: Context) {
         p.requireBackup = requireBackup
         p.consumptionBufferPct = maxOf(bufferPct.toDouble(), effectiveBufferPct ?: 0.0)
         routeAvgSpeedKmh?.let { p.avgSpeedKmh = it }
+        // Surus profili: goreli hiz ortalama hizi ve otoyol seyrini olcekler; azami hiz sinirlar
+        val rel = relSpeed / 100.0
+        p.avgSpeedKmh = minOf(p.avgSpeedKmh * rel, maxSpeed * 0.85)
+        p.cruiseKmh = minOf(110.0 * rel, maxSpeed.toDouble())
+        p.consumptionAdjustPct = consumptionAdjust.toDouble()
+        p.extraStopPenaltyMin = when (stopPref) { 1 -> 15.0; 2 -> 45.0; else -> 0.0 }
+        p.preferredOperators = preferredOps.map { tr.evrota.engine.Prices.norm(it) }.toMutableSet()
         p.departureEpochMs = departureMs ?: System.currentTimeMillis()
-        p.tempOverrideC = forecastTempC
+        p.tempOverrideC = when (weatherMode) { 1 -> null; 2 -> manualTemp.toDouble(); else -> forecastTempC }
         p.costWeightMinPerTl = when (planPriority) { 0 -> 0.0; 2 -> 0.25; else -> 0.05 }
         prices?.let { p.defaultPriceTlKwh = it.defaultDc }
         return p

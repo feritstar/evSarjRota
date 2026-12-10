@@ -56,6 +56,13 @@ public final class Site {
         return Double.isNaN(best) ? tesla : best;
     }
 
+    /** Sitede verilen isletmecilerden (Prices.norm bicimi) biri var mi. */
+    public boolean hasOperator(java.util.Set<String> normNames) {
+        for (Station s : stations) if (s.operator != null && normNames.contains(Prices.norm(s.operator))) return true;
+        for (Station s : stations) if (s.priceName != null && normNames.contains(Prices.norm(s.priceName))) return true;
+        return false;
+    }
+
     public int dcSockets() {
         int n = 0;
         for (Station s : stations) n += s.sockets;
@@ -159,6 +166,8 @@ public final class Site {
         for (Station s : all) {
             if (!s.isCcs() || s.kw < f.minKw) continue;
             if (!f.operators.isEmpty() && !f.operators.contains(s.operator)) continue;
+            if (!f.excludeOperators.isEmpty() && s.operator != null && (f.excludeOperators.contains(Prices.norm(s.operator))
+                    || (s.priceName != null && f.excludeOperators.contains(Prices.norm(s.priceName))))) continue;
             if (s.lat < minLa - padLa || s.lat > maxLa + padLa || s.lon < minLo - padLo || s.lon > maxLo + padLo) continue;
             if (!cells.contains(cellKey(s.lat, s.lon))) continue;
             Route.Projection p = route.project(s.lat, s.lon);
@@ -187,6 +196,11 @@ public final class Site {
         List<Site> sites = new ArrayList<>();
         int n = 0;
         for (List<Station> c : clusters) {
+            if (f.minSockets > 1) {
+                int so = 0;
+                for (Station st : c) so += st.sockets;
+                if (so < f.minSockets) continue;
+            }
             double la = 0, lo = 0;
             for (Station s : c) { la += s.lat; lo += s.lon; }
             Route.Projection p = route.project(la / c.size(), lo / c.size());
@@ -271,5 +285,9 @@ public final class Site {
         public int keepPerWindow = 3;
         /** Bos ise tum operatorler. */
         public Set<String> operators = new LinkedHashSet<>();
+        /** Haric tutulan isletmeciler (Prices.norm bicimi; istasyon adi ya da fiyat tablosu adi). */
+        public Set<String> excludeOperators = new java.util.HashSet<>();
+        /** Bir sitede en az bu kadar DC soket (tek soketli noktalari ele). */
+        public int minSockets = 1;
     }
 }

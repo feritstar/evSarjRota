@@ -181,6 +181,15 @@ private fun Summary(state: AppState, r: PlanResult) {
             IconText(R.drawable.ic_bolt, "${r.stops.size} durak")
             IconText(R.drawable.ic_flag, "varış ${pct(r.arriveDestSocPct)}", color = socColor(r.arriveDestSocPct))
         }
+        if (r.feasible) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val pv = state.planVehicle
+            IconText(R.drawable.ic_car, "sürüş ${dur(r.driveMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (r.stops.isNotEmpty()) {
+                IconText(R.drawable.ic_timer, "şarj ${dur(r.totalMin - r.driveMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconText(R.drawable.ic_battery_charging, String.format(TR, "%.0f kWh", r.stops.sumOf { it.energyKwh(pv) }),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         if (state.planOffsetKm > 0) Text(
             String.format(TR, "Kalan yol: km %.0f'den, %s ile", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary

@@ -48,8 +48,7 @@ public final class Recovery {
         if (!Double.isNaN(missedKm) && fromKm > missedKm) {
             double d = fromKm - missedKm;
             double toStation = d + 2 + missedLateralKm;
-            double wh = EnergyModel.whPerKm(v, p.tempC(), p.acPenaltyAt30) * EnergyModel.speedFactor(p.cruiseKmh)
-                    * (1 + p.consumptionBufferPct / 100.0);
+            double wh = p.whPerKm(v) * (1 + p.consumptionBufferPct / 100.0);
             double arrive = socNow - toStation * wh / (v.usableKwh * 10.0);
             if (arrive >= Math.max(5, p.reserveAtStationPct / 2)) {
                 double extraKm = 2 * d + 4;

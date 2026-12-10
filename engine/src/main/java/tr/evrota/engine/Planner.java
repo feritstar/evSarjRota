@@ -56,7 +56,7 @@ public final class Planner {
     }
 
     double whKm(PlanParams p) {
-        return EnergyModel.whPerKm(vehicle, p.tempC(), p.acPenaltyAt30) * EnergyModel.speedFactor(p.cruiseKmh);
+        return p.whPerKm(vehicle);
     }
 
     // ---- dugum yardimcilari: 0 = baslangic, 1..n = siteler, n+1 = varis ----
@@ -144,6 +144,8 @@ public final class Planner {
                         Site si = sites.get(i - 1);
                         stopCost = Math.max(cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin, p.minStopMin)
                                 + si.preferencePenaltyMin()
+                                + p.extraStopPenaltyMin
+                                + (p.preferredOperators.isEmpty() || si.hasOperator(p.preferredOperators) ? 0 : p.nonPreferredPenaltyMin)
                                 + si.placePenaltyMin(p.departureEpochMs > 0
                                     && Sun.isDark(si.lat, si.lon, p.departureEpochMs + (long) (best[i][a] * 60000)))
                                 + p.costWeightMinPerTl * tlPerPct[i - 1] * (d - a)

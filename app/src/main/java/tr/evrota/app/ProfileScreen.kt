@@ -85,6 +85,35 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
 
         HorizontalDivider()
         Text("Araç seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        var q by remember { mutableStateOf("") }
+        OutlinedTextField(
+            value = q, onValueChange = { q = it.take(30) }, singleLine = true,
+            label = { Text("Araç ara (ör. elroq, ioniq 5, t10x)") },
+            leadingIcon = { Ico(R.drawable.ic_search) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (q.trim().length >= 2) {
+            val f = PlaceIndex.fold(q)
+            val hits = all.filter { PlaceIndex.fold("${it.brand} ${it.model} ${it.variant}").contains(f) }
+                .sortedWith(compareBy({ it.brand }, { it.model }, { it.usableKwh })).take(12)
+            if (hits.isEmpty()) Text("Bulunamadı. Aşağıdan kendi aracını girebilirsin.", style = MaterialTheme.typography.labelMedium)
+            hits.forEach { v ->
+                Row(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .background(if (v.id == state.vehicleId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable {
+                            year = if (v.soldIn(year)) year else (v.yearTo.takeIf { it > 0 } ?: years.first())
+                            brand = v.brand; model = v.model; pick(v.id); q = ""
+                        }.padding(12.dp)
+                ) {
+                    Column {
+                        Text("${v.brand} ${v.model}", style = MaterialTheme.typography.titleSmall)
+                        Text(variantLabel(v) + (if (v.yearFrom > 0) " · ${v.yearFrom}–${if (v.yearTo >= 2026 || v.yearTo <= 0) "" else v.yearTo}" else ""),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
 
         Picker("1. Model yılı", year.toString(), years.map { it.toString() }) { y ->
             year = y.toInt()
@@ -105,8 +134,8 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             pick(inYear.filter { it.brand == brand && it.model == m }.minBy { it.grossKwh }.id)
         }
         val sel = variants.firstOrNull { it.id == state.vehicleId }
-        Picker("4. Batarya", sel?.variant ?: "Seç", variants.map { it.variant }) { label ->
-            variants.firstOrNull { it.variant == label }?.let { pick(it.id) }
+        Picker("4. Batarya", sel?.let { variantLabel(it) } ?: "Seç", variants.map { variantLabel(it) }) { label ->
+            variants.firstOrNull { variantLabel(it) == label }?.let { pick(it.id) }
         }
         Text(
             "Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.",
@@ -116,10 +145,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
         VehicleCard(state, context)
 
         GradientButton(if (onboarding) "Kaydet ve rota belirle" else "Bu araçla planla", onDone, Modifier.fillMaxWidth())
-        Text(
-            "Aracın listede yoksa bildir; EV Database verisiyle eklenir.",
-            style = MaterialTheme.typography.bodySmall
-        )
+        CustomVehicleButton(state)
     }
 }
 
@@ -169,7 +195,7 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
                 }
                 Column(Modifier.weight(1f)) {
                     Text("${v.brand} ${v.model}".trim(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(v.variant, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(variantLabel(v), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,4 +229,41 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
             }
         }
     }
+}
+
+
+/** Katalogda olmayan arac: net batarya, otoyol tuketimi ve en yuksek DC gucu ile. */
+@Composable
+private fun CustomVehicleButton(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    androidx.compose.material3.OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(if (state.vehicleId == AppData.CUSTOM_ID) "Kendi aracımı düzenle" else "Aracım listede yok, kendim gireyim")
+    }
+    if (!open) return
+    val d = state.customVehicleData()
+    var name by remember { mutableStateOf(d?.optString("name") ?: "") }
+    var kwhT by remember { mutableStateOf(d?.optDouble("kwh")?.let { kwh(it) } ?: "") }
+    var whT by remember { mutableStateOf(d?.optDouble("wh")?.let { num(it) } ?: "") }
+    var dcT by remember { mutableStateOf(d?.optDouble("dc")?.let { num(it) } ?: "") }
+    fun n(t: String) = t.replace(',', '.').toDoubleOrNull()
+    val ok = name.isNotBlank() && (n(kwhT) ?: 0.0) in 10.0..200.0 && (n(whT) ?: 0.0) in 100.0..450.0 && (n(dcT) ?: 0.0) in 20.0..400.0
+    val num = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text("Kendi aracın") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it.take(30) }, label = { Text("Ad (ör. Elroq 50)") }, singleLine = true)
+                OutlinedTextField(kwhT, { kwhT = it }, label = { Text("Net batarya (kWh)") }, singleLine = true, keyboardOptions = num)
+                OutlinedTextField(whT, { whT = it }, label = { Text("Otoyol tüketimi, ılık hava (Wh/km)") }, singleLine = true, keyboardOptions = num)
+                OutlinedTextField(dcT, { dcT = it }, label = { Text("En yüksek DC şarj (kW)") }, singleLine = true, keyboardOptions = num)
+                Text("Otoyol tüketimini bilmiyorsan: WLTP tüketiminin ~1,35 katı (ör. 15 kWh/100 km → ~200 Wh/km). Soğuk hava ve şarj eğrisi tahmin edilir.",
+                    style = MaterialTheme.typography.labelSmall)
+            }
+        },
+        confirmButton = { TextButton(enabled = ok, onClick = {
+            state.setCustomVehicle(name.trim(), n(kwhT)!!, n(whT)!!, n(dcT)!!); state.result = null; open = false
+        }) { Text("Kaydet ve seç") } },
+        dismissButton = { TextButton(onClick = { open = false }) { Text("Vazgeç") } }
+    )
 }

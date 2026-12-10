@@ -62,7 +62,7 @@ public final class FreeDrive {
         this.sites = new ArrayList<>(sites);
         this.v = v;
         this.p = p;
-        this.whKm = EnergyModel.whPerKm(v, p.tempC(), p.acPenaltyAt30) * EnergyModel.speedFactor(p.cruiseKmh);
+        this.whKm = p.whPerKm(v);
         this.buf = 1 + p.consumptionBufferPct / 100.0;
         this.socRef = startSoc;
         this.kmRef = 0;

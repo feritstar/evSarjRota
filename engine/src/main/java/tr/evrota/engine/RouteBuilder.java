@@ -140,6 +140,11 @@ public final class RouteBuilder {
 
     /** Valhalla istek govdesi. useTolls: null = varsayilan, 0.0 = ucretli yoldan kacin. */
     public static String valhallaRequest(List<Route.Point> waypoints, Double useTolls, boolean alternates) {
+        return valhallaRequest(waypoints, useTolls, null, null, alternates);
+    }
+
+    /** useHighways / useFerry: 0 = kacin, 1 = tercih et, null = varsayilan. */
+    public static String valhallaRequest(List<Route.Point> waypoints, Double useTolls, Double useHighways, Double useFerry, boolean alternates) {
         StringBuilder b = new StringBuilder("{\"locations\":[");
         for (int k = 0; k < waypoints.size(); k++) {
             Route.Point p = waypoints.get(k);
@@ -147,7 +152,11 @@ public final class RouteBuilder {
             b.append(String.format(Locale.US, "{\"lat\":%.6f,\"lon\":%.6f,\"type\":\"break\"}", p.lat, p.lon));
         }
         b.append("],\"costing\":\"auto\"");
-        if (useTolls != null) b.append(String.format(Locale.US, ",\"costing_options\":{\"auto\":{\"use_tolls\":%.1f}}", useTolls));
+        List<String> opts = new java.util.ArrayList<>();
+        if (useTolls != null) opts.add(String.format(Locale.US, "\"use_tolls\":%.1f", useTolls));
+        if (useHighways != null) opts.add(String.format(Locale.US, "\"use_highways\":%.1f", useHighways));
+        if (useFerry != null) opts.add(String.format(Locale.US, "\"use_ferry\":%.1f", useFerry));
+        if (!opts.isEmpty()) b.append(",\"costing_options\":{\"auto\":{").append(String.join(",", opts)).append("}}");
         if (alternates && waypoints.size() == 2) b.append(",\"alternates\":1");
         b.append(",\"units\":\"kilometers\",\"directions_type\":\"maneuvers\",\"language\":\"tr-TR\"}");
         return b.toString();

@@ -28,39 +28,77 @@ public class Scenarios {
 
     static final class Sc {
         final String name, vehicleId; final double[] a, b; final double expectKm; final EnergyModel.Season season; final double startSoc;
-        long departMs = 0; Double tempC = null;
+        long departMs = 0; Double tempC = null; double[] via = null; Double maxCharge = null; boolean diag = false;
         Sc(String name, double[] a, double[] b, double expectKm, String vehicleId, EnergyModel.Season season, double startSoc) {
             this.name = name; this.a = a; this.b = b; this.expectKm = expectKm; this.vehicleId = vehicleId; this.season = season; this.startSoc = startSoc;
         }
         Sc at(long ms) { departMs = ms; return this; }
         Sc temp(double t) { tempC = t; return this; }
+        Sc via(double[] v) { via = v; return this; }
+        Sc max(double m) { maxCharge = m; return this; }
+        Sc diag() { diag = true; return this; }
     }
     static double[] ll(double la, double lo) { return new double[]{la, lo}; }
 
     static final EnergyModel.Season S = EnergyModel.Season.SUMMER, W = EnergyModel.Season.WINTER;
+    static final double[] ANK = ll(39.920, 32.850), AFYON = ll(38.757, 30.538), KONYA = ll(37.871, 32.485), ADANA = ll(37.000, 35.321);
     static final List<Sc> SC = Arrays.asList(
-        new Sc("Ankara Kazan → İstanbul Kadıköy", ll(40.205, 32.683), ll(40.990, 29.029), 430, "togg-t10f-lr-rwd", S, 90),
-        new Sc("Ankara Kazan → İstanbul Kadıköy (kış, %100)", ll(40.205, 32.683), ll(40.990, 29.029), 430, "togg-t10f-lr-rwd", W, 100),
-        new Sc("İstanbul Bakırköy → Antalya (yaz tatili)", ll(40.980, 28.870), ll(36.887, 30.703), 700, "tesla-model-y-rwd-2023", S, 90),
-        new Sc("İstanbul → İzmir (bayram)", ll(40.980, 28.870), ll(38.423, 27.143), 480, "mg-mg4-51", S, 90),
-        new Sc("Ankara → Bodrum (yaz tatili)", ll(39.920, 32.850), ll(37.035, 27.430), 690, "hyundai-ioniq5-58-rwd", S, 90),
-        new Sc("İstanbul → Trabzon (Karadeniz)", ll(40.980, 28.870), ll(41.002, 39.717), 1060, "kia-ev6-774-awd", S, 90),
-        new Sc("Ankara → Van (batı→doğu, kış)", ll(39.920, 32.850), ll(38.501, 43.373), 1220, "togg-t10x-sr-rwd", W, 90),
-        new Sc("İzmir → Diyarbakır (batı→doğu)", ll(38.423, 27.143), ll(37.910, 40.220), 1350, "byd-atto3", S, 90),
-        new Sc("Bursa → Erzurum (batı→doğu, kış)", ll(40.190, 29.060), ll(39.904, 41.268), 1250, "renault-megane-ev60", W, 90),
-        new Sc("Ankara → Kars (küçük batarya)", ll(39.920, 32.850), ll(40.601, 43.097), 1100, "fiat-500e-42", S, 100),
-        new Sc("İstanbul → Antakya (bayram)", ll(40.980, 28.870), ll(36.202, 36.160), 1150, "tesla-model-y-lr-awd-2025", S, 90),
-        new Sc("Konya → Samsun", ll(37.871, 32.485), ll(41.287, 36.330), 640, "hyundai-kona-48", S, 90),
-        new Sc("İstanbul → Edirne (kısa)", ll(40.980, 28.870), ll(41.677, 26.556), 230, "dacia-spring", S, 100),
+        new Sc("Ankara → İstanbul (Anadolu, Kadıköy)", ANK, ll(40.990, 29.029), 450, "togg-t10x-lr-rwd", W, 90),
+        new Sc("Ankara → İstanbul (Avrupa, Bakırköy)", ANK, ll(40.980, 28.870), 470, "tesla-model-y-rwd-2025", S, 90),
+        new Sc("Ankara → Bursa", ANK, ll(40.190, 29.060), 385, "mg-mg4-51", W, 90),
+        new Sc("Ankara → Afyon → Antalya", ANK, ll(36.887, 30.703), 545, "hyundai-ioniq5-58-rwd", S, 90).via(AFYON),
+        new Sc("Ankara → Konya → Antalya", ANK, ll(36.887, 30.703), 560, "togg-t10x-sr-rwd", S, 90).via(KONYA),
+        new Sc("Ankara → Afyon → Fethiye", ANK, ll(36.622, 29.116), 580, "byd-atto3", S, 90).via(AFYON),
+        new Sc("Ankara → Afyon → Bodrum", ANK, ll(37.035, 27.430), 690, "kia-ev3-lr", S, 90).via(AFYON),
+        new Sc("İstanbul → Bodrum", ll(40.980, 28.870), ll(37.035, 27.430), 690, "tesla-model-y-lr-rwd-2025", S, 90),
+        new Sc("Ankara → İzmir", ANK, ll(38.423, 27.143), 580, "renault-megane-ev60", W, 90),
+        new Sc("Ankara → Kars (Togg T10X SR, -2 °C, %85 üst sınır)", ANK, ll(40.601, 43.097), 1100, "togg-t10x-sr-rwd", W, 100).temp(-2).max(85).diag(),
+        new Sc("Ankara → Erzurum", ANK, ll(39.904, 41.268), 880, "hyundai-ioniq5-63-rwd", W, 100).temp(-5),
+        new Sc("Ankara → Sivas", ANK, ll(39.750, 37.016), 445, "hyundai-kona-48", W, 90),
+        new Sc("Ankara → Gaziantep", ANK, ll(37.066, 37.383), 690, "togg-t10f-lr-rwd", S, 90),
+        new Sc("Ankara → Adana → Mersin", ANK, ll(36.800, 34.633), 560, "fiat-500e-42", S, 100).via(ADANA),
+        new Sc("Ankara Kazan → İstanbul Kadıköy (kullanıcı rotası)", ll(40.205, 32.683), ll(40.990, 29.029), 430, "togg-t10f-lr-rwd", S, 90),
         new Sc("İstanbul → Antalya, Kurban Bayramı arifesi 09:00", ll(40.980, 28.870), ll(36.887, 30.703), 700, "tesla-model-y-rwd-2023", S, 90)
-                .at(java.time.ZonedDateTime.of(2027, 5, 15, 9, 0, 0, 0, Busy.TR).toInstant().toEpochMilli()),
-        new Sc("Ankara → Erzurum, kış -5 °C, ısıtma açık", ll(39.920, 32.850), ll(39.904, 41.268), 880, "hyundai-ioniq5-63-rwd", W, 100).temp(-5)
+                .at(java.time.ZonedDateTime.of(2027, 5, 15, 9, 0, 0, 0, Busy.TR).toInstant().toEpochMilli())
     );
 
     static int fails = 0;
     static StringBuilder md = new StringBuilder();
     static void out(String f, Object... a) { String s = String.format(f, a); System.out.println(s); md.append(s).append('\n'); }
     static void check(boolean ok, String what) { if (!ok) { fails++; out("  - ❌ KONTROL: %s", what); } }
+
+    /** Neden istasyona %10'un cok ustunde variliyor: yedek sarti, istasyon araligi, ust sinir. */
+    static void diagnose(Route r, List<Site> sites, Vehicle v, PlanParams u, PlanResult res) {
+        out("  **Tanı (varış neden %%%.0f'un üstünde?)**", u.reserveAtStationPct);
+        for (PlanResult.Stop s : res.stops) {
+            // Sonraki site (bu durak atlansa gidilecek) ne kadar uzakta?
+            Site next = null;
+            for (Site x : sites) if (x.routeKm > s.routeKm + 0.5) { next = x; break; }
+            out("  - km %.0f %s: varış %%%.0f · yedek %s (km %.0f) bu duraksız varış %%%.0f",
+                    s.routeKm, s.site.name, s.arriveSocPct, s.backup != null ? s.backup.name : "varış",
+                    s.backup != null ? s.backup.routeKm : r.totalKm(), s.backupArriveSocPct);
+        }
+        PlanParams nb = u.copy(); nb.requireBackup = false;
+        PlanResult a = new Planner(r, sites, v).plan(nb);
+        StringBuilder sb = new StringBuilder();
+        for (PlanResult.Stop s : a.stops) sb.append(String.format(" km%.0f:%%%.0f→%%%.0f", s.routeKm, s.arriveSocPct, s.departSocPct));
+        out("  Yedek şartı KAPALI: %d durak, %s;%s", a.stops.size(), PlanResult.hm(a.totalMin), sb);
+        PlanParams nc = nb.copy(); nc.chargeToMax = false;
+        PlanResult b = new Planner(r, sites, v).plan(nc);
+        sb = new StringBuilder();
+        for (PlanResult.Stop s : b.stops) sb.append(String.format(" km%.0f:%%%.0f→%%%.0f", s.routeKm, s.arriveSocPct, s.departSocPct));
+        out("  Yedek KAPALI + gerektiği kadar şarj: %d durak, %s;%s", b.stops.size(), PlanResult.hm(b.totalMin), sb);
+        // Istasyon araliklari: rota boyunca en buyuk 5 bosluk
+        java.util.List<double[]> gaps = new java.util.ArrayList<>();
+        double prev = 0;
+        for (Site x : sites) { gaps.add(new double[]{x.routeKm - prev, prev}); prev = x.routeKm; }
+        gaps.add(new double[]{r.totalKm() - prev, prev});
+        gaps.sort((g1, g2) -> Double.compare(g2[0], g1[0]));
+        sb = new StringBuilder();
+        for (int i = 0; i < Math.min(6, gaps.size()); i++) sb.append(String.format(" km%.0f+%.0f", gaps.get(i)[1], gaps.get(i)[0]));
+        out("  En büyük istasyon boşlukları (km başlangıç+uzunluk):%s · %%1 ≈ %.1f km", sb,
+                v.usableKwh * 10 / (res.whPerKmUsed * (1 + u.consumptionBufferPct / 100)));
+    }
 
     public static void main(String[] args) throws Exception {
         String raw = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/";
@@ -78,7 +116,9 @@ public class Scenarios {
             out("## %d) %s — %s %s (%s)", n, sc.name, v.brand, v.model, v.variant);
             Route r; RouteBuilder.OsrmRoute o;
             try {
-                List<Route.Point> wps = Arrays.asList(new Route.Point("A", sc.a[0], sc.a[1], 0), new Route.Point("B", sc.b[0], sc.b[1], 0));
+                List<Route.Point> wps = sc.via == null
+                        ? Arrays.asList(new Route.Point("A", sc.a[0], sc.a[1], 0), new Route.Point("B", sc.b[0], sc.b[1], 0))
+                        : Arrays.asList(new Route.Point("A", sc.a[0], sc.a[1], 0), new Route.Point("V", sc.via[0], sc.via[1], 0), new Route.Point("B", sc.b[0], sc.b[1], 0));
                 o = RouteBuilder.parseValhalla(post("https://valhalla1.openstreetmap.de/route", RouteBuilder.valhallaRequest(wps, null, false))).get(0);
                 Thread.sleep(1500);
                 double[] elev = null;
@@ -98,6 +138,7 @@ public class Scenarios {
             PlanParams p = new PlanParams();
             p.season = sc.season; p.startSocPct = sc.startSoc; p.avgSpeedKmh = o.avgSpeedKmh();
             p.departureEpochMs = sc.departMs; p.tempOverrideC = sc.tempC;
+            if (sc.maxCharge != null) p.maxChargePct = sc.maxCharge;
             PlanResult res = new Planner(r, sites, v).planWithFallback(p);
             PlanParams old = p.copy(); old.reserveAtStationPct = 12; old.reserveAtDestinationPct = 12; old.consumptionBufferPct = 7; old.chargeToMax = false; old.extraStopPenaltyMin = 0;
             PlanResult resOld = new Planner(r, sites, v).planWithFallback(old);
@@ -162,6 +203,7 @@ public class Scenarios {
                 check(res.waitMin <= blindWait + 1e-6, "yoğunluk bilinciyle bekleme artmamalı");
                 check(Math.abs(res.totalMin - (res.driveMin + res.chargeMin + res.waitMin)) < 1e-6, "bekleme toplam süreye dahil olmalı");
             }
+            if (sc.diag) diagnose(r, sites, v, u, res);
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }

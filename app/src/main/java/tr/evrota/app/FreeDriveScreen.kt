@@ -67,6 +67,9 @@ fun FreeSocCard(compact: Boolean, onEnter: () -> Unit) {
     }
 }
 
+/** Ust cubuktan sarj penceresi istegi. */
+object FreeUi { var socRequest by mutableStateOf(false) }
+
 /** Sarj girme penceresi; istasyonda durunca (askSoc) kendiliginden acilir. */
 @Composable
 fun FreeSocDialog(open: Boolean, onClose: () -> Unit) {
@@ -175,7 +178,7 @@ fun FreeDriveScreen(state: AppState) {
             }
         }
     }
-    FreeSocDialog(socDialog) { socDialog = false }
+    FreeSocDialog(socDialog || FreeUi.socRequest) { socDialog = false; FreeUi.socRequest = false }
 }
 
 @Composable

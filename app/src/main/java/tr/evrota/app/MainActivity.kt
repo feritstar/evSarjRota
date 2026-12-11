@@ -1,5 +1,10 @@
 package tr.evrota.app
 
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
@@ -234,8 +239,15 @@ fun AppRoot(state: AppState) {
                     title = {
                         if (freeTop) Column {
                             // Serbest surus: durum satiri ust cubukta (ayri serit yok, ekranda yer acilir)
-                            Text("Serbest sürüş · tahmini ${pct(Journey.freeSoc ?: 0.0)}", style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            // Yuzdeye dokununca sarj girme penceresi acilir
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { FreeUi.socRequest = true }) {
+                                Text("Serbest sürüş · tahmini ${pct(Journey.freeSoc ?: 0.0)}", style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false))
+                                Icon(Icons.Filled.Edit, contentDescription = "Şarjı düzelt",
+                                    modifier = Modifier.padding(start = 6.dp).size(18.dp))
+                            }
                             Text(listOfNotNull(
                                 if (Journey.freeDestOk) "varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) },
                                 Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) "GPS bekleniyor" else null

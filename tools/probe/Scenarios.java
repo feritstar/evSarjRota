@@ -28,9 +28,12 @@ public class Scenarios {
 
     static final class Sc {
         final String name, vehicleId; final double[] a, b; final double expectKm; final EnergyModel.Season season; final double startSoc;
+        long departMs = 0; Double tempC = null;
         Sc(String name, double[] a, double[] b, double expectKm, String vehicleId, EnergyModel.Season season, double startSoc) {
             this.name = name; this.a = a; this.b = b; this.expectKm = expectKm; this.vehicleId = vehicleId; this.season = season; this.startSoc = startSoc;
         }
+        Sc at(long ms) { departMs = ms; return this; }
+        Sc temp(double t) { tempC = t; return this; }
     }
     static double[] ll(double la, double lo) { return new double[]{la, lo}; }
 
@@ -48,7 +51,10 @@ public class Scenarios {
         new Sc("Ankara → Kars (küçük batarya)", ll(39.920, 32.850), ll(40.601, 43.097), 1100, "fiat-500e-42", S, 100),
         new Sc("İstanbul → Antakya (bayram)", ll(40.980, 28.870), ll(36.202, 36.160), 1150, "tesla-model-y-lr-awd-2025", S, 90),
         new Sc("Konya → Samsun", ll(37.871, 32.485), ll(41.287, 36.330), 640, "hyundai-kona-48", S, 90),
-        new Sc("İstanbul → Edirne (kısa)", ll(40.980, 28.870), ll(41.677, 26.556), 230, "dacia-spring", S, 100)
+        new Sc("İstanbul → Edirne (kısa)", ll(40.980, 28.870), ll(41.677, 26.556), 230, "dacia-spring", S, 100),
+        new Sc("İstanbul → Antalya, Kurban Bayramı arifesi 09:00", ll(40.980, 28.870), ll(36.887, 30.703), 700, "tesla-model-y-rwd-2023", S, 90)
+                .at(java.time.ZonedDateTime.of(2027, 5, 15, 9, 0, 0, 0, Busy.TR).toInstant().toEpochMilli()),
+        new Sc("Ankara → Erzurum, kış -5 °C, ısıtma açık", ll(39.920, 32.850), ll(39.904, 41.268), 880, "hyundai-ioniq5-63-rwd", W, 100).temp(-5)
     );
 
     static int fails = 0;
@@ -90,12 +96,14 @@ public class Scenarios {
             List<Site> sites = Site.build(r, st, new Site.Filter());
             PlanParams p = new PlanParams();
             p.season = sc.season; p.startSocPct = sc.startSoc; p.avgSpeedKmh = o.avgSpeedKmh();
+            p.departureEpochMs = sc.departMs; p.tempOverrideC = sc.tempC;
             PlanResult res = new Planner(r, sites, v).planWithFallback(p);
             PlanParams old = p.copy(); old.reserveAtStationPct = 12; old.reserveAtDestinationPct = 12; old.consumptionBufferPct = 7; old.chargeToMax = false; old.extraStopPenaltyMin = 0;
             PlanResult resOld = new Planner(r, sites, v).planWithFallback(old);
             double wh = res.whPerKmUsed;
-            out("  Rota %.0f km, %d site, %s, başlangıç %%%.0f, tüketim %.0f Wh/km (güven payı hariç)",
-                    r.totalKm(), sites.size(), sc.season == W ? "kış" : "yaz", sc.startSoc, wh);
+            out("  Rota %.0f km, %d site, %s (%.0f °C), başlangıç %%%.0f, tüketim %.0f Wh/km (bunun %.0f'i klima/ısıtma; güven payı hariç)",
+                    r.totalKm(), sites.size(), sc.season == W ? "kış" : "yaz", p.tempC(), sc.startSoc, wh, p.hvacWhPerKm());
+            check(p.hvacWhPerKm() > 0 && p.hvacWhPerKm() < 60, "klima/ısıtma payı makul aralıkta olmalı");
             if (!res.feasible) {
                 out("  **Plan yok**: %s", res.warnings);
                 check(res.warnings.size() > 0, "planın neden çıkmadığı açıklanmalı");
@@ -108,7 +116,8 @@ public class Scenarios {
             double prevKm = 0, prevDep = sc.startSoc;
             for (int i = 0; i < res.stops.size(); i++) {
                 PlanResult.Stop s = res.stops.get(i);
-                out("  - km %.0f %s (%.0f kW): %%%.0f → %%%.0f, %.0f dk", s.routeKm, s.site.name, s.site.maxKw(), s.arriveSocPct, s.departSocPct, s.chargeMin);
+                out("  - km %.0f %s (%.0f kW, %d soket): %%%.0f → %%%.0f, %.0f dk%s", s.routeKm, s.site.name, s.site.maxKw(), s.site.dcSockets(),
+                        s.arriveSocPct, s.departSocPct, s.chargeMin, s.waitMin >= 1 ? String.format(" + ~%.0f dk bekleme (%s)", s.waitMin, s.busyPeriod) : "");
                 check(s.routeKm >= prevKm - 1e-6 && s.routeKm <= r.totalKm(), "durak km sırası");
                 check(s.arriveSocPct >= u.reserveAtStationPct - 1e-6, String.format("istasyona varış %%%.0f < %%%.0f", s.arriveSocPct, u.reserveAtStationPct));
                 if (u.chargeToMax && i < res.stops.size() - 1)
@@ -137,6 +146,18 @@ public class Scenarios {
             PlanResult resMin = new Planner(r, sites, v).plan(mn);
             out("  Saf 'en az durak' çözümü: %d durak", resMin.feasible ? resMin.stops.size() : -1);
             check(resMin.feasible && resMin.stops.size() == res.stops.size(), String.format("varsayılan %d durak, mümkün en az %d", res.stops.size(), resMin.stops.size()));
+            if (sc.departMs > 0) {
+                PlanParams nbz = u.copy(); nbz.busyAware = false;
+                PlanResult blind = new Planner(r, sites, v).plan(nbz);
+                double blindWait = 0; int bs = 0, ps = 0;
+                for (PlanResult.Stop s : blind.stops) { blindWait += Busy.expectedWaitMin(s.site, s.etaMs); bs += s.site.dcSockets(); }
+                for (PlanResult.Stop s : res.stops) ps += s.site.dcSockets();
+                out("  Yoğunluk: tahmini bekleme %.0f dk; yoğunluğu bilmeyen plan aynı saatte %.0f dk bekleyecekti. Soket ort.: %.1f (bilmeyen %.1f)",
+                        res.waitMin, blindWait, ps / (double) Math.max(1, res.stops.size()), bs / (double) Math.max(1, blind.stops.size()));
+                check(res.waitMin > 0, "bayram arifesinde bekleme tahmini 0 olmamalı");
+                check(res.waitMin <= blindWait + 1e-6, "yoğunluk bilinciyle bekleme artmamalı");
+                check(Math.abs(res.totalMin - (res.driveMin + res.chargeMin + res.waitMin)) < 1e-6, "bekleme toplam süreye dahil olmalı");
+            }
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }

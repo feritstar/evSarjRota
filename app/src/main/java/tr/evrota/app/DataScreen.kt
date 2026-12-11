@@ -103,10 +103,18 @@ fun DataScreen(state: AppState) {
             ) { Text("Fiyat listesini güncelle") }
         }
 
+        InfoCard("Soket bildirimlerin") {
+            state.crowd.version
+            val all = state.crowd.all()
+            Text("${all.size} bildirim, ${all.count { it.waitMin != null }} ölçülen bekleme. Bildirimlerin şimdilik yalnızca bu telefonda " +
+                "saklanır ve senin planlarını etkiler (sıra: 3 saat, arıza: 24 saat). Diğer kullanıcılarla paylaşım için sunucu bağlantısı " +
+                "sonraki sürümde.", style = MaterialTheme.typography.labelMedium)
+        }
+
         InfoCard("Araç kataloğu") {
-            val brands = AppData.vehicles.map { it.brand }.distinct().size
+            val brands = AppData.catalog.map { it.brand }.distinct().size
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                IconText(R.drawable.ic_electric_car, "${AppData.vehicles.size} versiyon")
+                IconText(R.drawable.ic_electric_car, "${AppData.catalog.size} versiyon")
                 IconText(R.drawable.ic_dataset, "$brands marka")
             }
         }

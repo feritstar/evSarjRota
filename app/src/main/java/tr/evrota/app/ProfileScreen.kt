@@ -215,7 +215,7 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
                     "110 km/h sabit hızda, %100'den %0'a, güven payı hariç. Planlar bu tüketimle yapılır; WLTP yalnızca karşılaştırma içindir." +
                         (if (v.estimatedFields.isNotEmpty()) "\n\nTahmini değerler: " + v.estimatedFields.joinToString(", ") { fieldTr(it) } else ""))
             }
-            val ranges = EnergyModel.Season.values().map { s -> s to v.usableKwh * 1000 / EnergyModel.whPerKm(v, s.defaultTempC, 0.08) }
+            val ranges = EnergyModel.Season.values().map { s -> s to v.usableKwh * 1000 / EnergyModel.whPerKm(v, s.defaultTempC, state.climate(), 110.0, 95.0) }
             val maxR = maxOf(ranges.maxOf { it.second }, v.wltpKm)
             ranges.forEach { (s, km) ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

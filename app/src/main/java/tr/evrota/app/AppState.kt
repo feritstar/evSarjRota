@@ -124,6 +124,16 @@ class AppState(context: Context) {
             if (prefs.getInt("stopPref", 0) == 2) e.putInt("stopPref", 0)
             e.putBoolean("mig018", true).apply()
         }
+        // 0.19: istasyona varis alt siniri %25 -> %10 (iklimlendirme artik tuketime ayrica ekleniyor).
+        // Dengeli/Guvenli hazir ayarindaki kullanicilar yeni degere gecer; ozel ayar korunur.
+        if (!prefs.getBoolean("mig019", false)) {
+            val e = prefs.edit()
+            val r = prefs.getFloat("reserve", 10f); val d = prefs.getFloat("reserveDest", 15f); val b = prefs.getFloat("bufferPct", 7f)
+            val ms = prefs.getFloat("minStopMin", 0f)
+            if (r == 25f && d == 15f && b == 7f && ms == 0f) e.putFloat("reserve", 10f)
+            if (r == 30f && d == 20f && b == 10f && ms == 15f) e.putFloat("reserve", 20f)
+            e.putBoolean("mig019", true).apply()
+        }
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
 
@@ -248,15 +258,15 @@ class AppState(context: Context) {
     /** Guvenlik hazir ayari: 0 guvenli, 1 dengeli, 2 hizli. Mola zorunlulugu acmaz. */
     fun applyPreset(i: Int) {
         when (i) {
-            0 -> { reserve = 30f; reserveDest = 20f; bufferPct = 10f; requireBackup = true; minStopMin = 15f; chargeToMax = true }
-            1 -> { reserve = 25f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = true }
+            0 -> { reserve = 20f; reserveDest = 20f; bufferPct = 10f; requireBackup = true; minStopMin = 15f; chargeToMax = true }
+            1 -> { reserve = 10f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = true }
             else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f; chargeToMax = false }
         }
     }
     /** Ayarlarin hangi hazir ayara uydugu; -1 = ozel. */
     fun currentPreset(): Int = when {
-        reserve == 30f && reserveDest == 20f && bufferPct == 10f && requireBackup && minStopMin == 15f && chargeToMax -> 0
-        reserve == 25f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && chargeToMax -> 1
+        reserve == 20f && reserveDest == 20f && bufferPct == 10f && requireBackup && minStopMin == 15f && chargeToMax -> 0
+        reserve == 10f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && chargeToMax -> 1
         reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f && !chargeToMax -> 2
         else -> -1
     }
@@ -328,6 +338,7 @@ class AppState(context: Context) {
 
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
     fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, chargeToMax, bufferPct,
+        climateCabin, seatHeaters, steeringHeater, heatPump, busyAware,
         requireBackup, batteryHealth, avoidTolls, planPriority, consumptionAdjust, relSpeed, maxSpeed, stopPref, minSockets,
         avoidHighways, avoidFerries, allowSlow, weatherMode, manualTemp, preferredOpsJson, excludedOpsJson).joinToString("|")
 
@@ -348,11 +359,28 @@ class AppState(context: Context) {
     var planError: String? by mutableStateOf(null)
 
     // ---- kalici: planlama ayarlari ----
-    var reserve: Float by floatPref("reserve", 25f)
+    var reserve: Float by floatPref("reserve", 10f)
     var reserveDest: Float by floatPref("reserveDest", 15f)
     var maxCharge: Float by floatPref("maxCharge", 80f)
     /** Her durakta ust sinira (%80) kadar sarj; kapaliysa sure acisindan en iyi miktar. */
     var chargeToMax: Boolean by boolPref("chargeToMax", true)
+
+    // ---- kalici: konfor (klima ve isitma) ----
+    /** 0 kapali, 1 eko, 2 normal */
+    var climateCabin: Int by intPref("climateCabin", 2)
+    var seatHeaters: Int by intPref("seatHeaters", 1)
+    var steeringHeater: Boolean by boolPref("steeringHeater", false)
+    /** 0 bilinmiyor, 1 var, 2 yok */
+    var heatPump: Int by intPref("heatPump", 0)
+    /** Yogunluk tahmini (bayram/tatil/saat) planlamaya katilsin. */
+    var busyAware: Boolean by boolPref("busyAware", true)
+
+    fun climate(): tr.evrota.engine.EnergyModel.Climate = tr.evrota.engine.EnergyModel.Climate().also {
+        it.cabin = climateCabin; it.seatHeaters = seatHeaters; it.steeringHeater = steeringHeater; it.heatPump = heatPump
+    }
+
+    // ---- kullanici bildirimleri (soket durumu) ----
+    val crowd: CrowdStore by lazy { CrowdStore(prefs) }
     var breaksOn: Boolean by boolPref("breaksOn", false)
     var breakMin: Float by floatPref("breakMin", 120f)
     var minStopMin: Float by floatPref("minStopMin", 0f)
@@ -429,6 +457,9 @@ class AppState(context: Context) {
         p.reserveAtDestinationPct = reserveDest.toDouble()
         p.maxChargePct = maxCharge.toDouble()
         p.chargeToMax = chargeToMax
+        p.climate = climate()
+        p.busyAware = busyAware
+        p.reportWaitMin = crowd.waitByStation(System.currentTimeMillis()).toMutableMap()
         p.maxDriveMin = if (breaksOn) breakMin.toDouble() else 0.0
         p.minStopMin = minStopMin.toDouble()
         p.requireBackup = requireBackup

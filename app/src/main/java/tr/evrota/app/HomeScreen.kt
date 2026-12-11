@@ -166,7 +166,7 @@ private fun shortDay(ms: Long): String = java.text.SimpleDateFormat("d MMM", TR)
 @Composable
 private fun VehicleHero(state: AppState) {
     val v = state.planVehicle
-    val wh = tr.evrota.engine.EnergyModel.whPerKm(v, state.autoSeason.defaultTempC, 0.08)
+    val wh = tr.evrota.engine.EnergyModel.whPerKm(v, state.autoSeason.defaultTempC, state.climate(), 110.0, 95.0)
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,

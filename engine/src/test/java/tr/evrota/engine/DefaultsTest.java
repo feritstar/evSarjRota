@@ -5,20 +5,20 @@ import static org.junit.Assert.*;
 import java.util.List;
 import org.junit.Test;
 
-/** 0.18 varsayilani: istasyona en az %25 ile gir, %80 ile cik (son durak yalnizca gereken kadar). */
+/** Varsayilan: istasyona en az %10 ile gir (0.19), %80 ile cik (son durak yalnizca gereken kadar). */
 public class DefaultsTest {
     private final Route r = DataLoader.defaultRoute();
     private final List<Site> s = Site.build(r, DataLoader.defaultStations(), new Site.Filter());
 
-    @Test public void defaultsAre25And80() {
+    @Test public void defaultsAre10And80() {
         PlanParams p = new PlanParams();
-        assertEquals(25, p.reserveAtStationPct, 0);
+        assertEquals(10, p.reserveAtStationPct, 0);
         assertEquals(80, p.maxChargePct, 0);
         assertTrue(p.chargeToMax);
         assertTrue(p.copy().chargeToMax);
     }
 
-    @Test public void intermediateStopsLeaveAt80AndArriveAbove25() {
+    @Test public void intermediateStopsLeaveAt80AndArriveAboveReserve() {
         for (String id : new String[]{"hyundai-ioniq5-58-rwd", "togg-t10x-sr-rwd", "kia-ev3-sr", "tesla-model-y-rwd-2023"}) {
             Vehicle v = EngineTest.find(id);
             PlanParams p = new PlanParams();
@@ -27,7 +27,7 @@ public class DefaultsTest {
             if (!res.feasible) continue;
             for (int i = 0; i < res.stops.size(); i++) {
                 PlanResult.Stop st = res.stops.get(i);
-                assertTrue(id + " varis " + st.arriveSocPct, st.arriveSocPct >= 25 - 1e-9);
+                assertTrue(id + " varis " + st.arriveSocPct, st.arriveSocPct >= p.reserveAtStationPct - 1e-9);
                 if (i < res.stops.size() - 1) assertEquals(id + " ara durak", 80, st.departSocPct, 1e-9);
                 else assertTrue(st.departSocPct <= 80 + 1e-9);
             }

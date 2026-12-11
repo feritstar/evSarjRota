@@ -60,11 +60,39 @@ public class EngineTest {
     // ---------- enerji modeli ----------
     @Test public void consumptionInterpolatesByTemperature() {
         Vehicle v = testCar();
-        assertEquals(260, EnergyModel.whPerKm(v, -10, 0.08), 1e-9);
-        assertEquals(200, EnergyModel.whPerKm(v, 23, 0.08), 1e-9);
-        assertEquals(216, EnergyModel.whPerKm(v, 30, 0.08), 1e-9);
-        double w2 = EnergyModel.whPerKm(v, 2, 0.08);
-        assertTrue(w2 > 200 && w2 < 260);
+        EnergyModel.Climate ref = EnergyModel.Climate.REFERENCE;
+        // Katalog soguk degeri (-10 C, isitma acik, 110 km/h) iklimlendirme ayrildiktan sonra aynen geri bulunur
+        assertEquals(260, EnergyModel.whPerKm(v, -10, ref, 110, 110), 1e-6);
+        // Ilimanda (23 C) yalnizca fan/elektronik eklenir
+        EnergyModel.Climate off = new EnergyModel.Climate(); off.cabin = 0; off.seatHeaters = 0;
+        assertEquals(200, EnergyModel.whPerKm(v, 23, off, 110, 110), 1e-6);
+        double w2 = EnergyModel.whPerKm(v, 2);
+        assertTrue(w2 > 200 && w2 < 280);
+    }
+
+    @Test public void climateLoadsAreTimeBased() {
+        EnergyModel.Climate c = new EnergyModel.Climate();
+        // Kis: isitma yazin klimadan fazla; ikisi de kapaliyken sifir
+        assertTrue(c.totalKw(-5) > c.totalKw(32));
+        assertTrue(c.totalKw(32) > c.totalKw(22));
+        EnergyModel.Climate off = new EnergyModel.Climate(); off.cabin = 0; off.seatHeaters = 0;
+        assertEquals(0, off.totalKw(-5), 1e-9);
+        // Koltuk/direksiyon isitma kabin isitmadan cok daha az harcar
+        EnergyModel.Climate seats = off.copy(); seats.seatHeaters = 2; seats.steeringHeater = true;
+        assertEquals(0.2, seats.totalKw(0), 1e-9);
+        assertEquals(0, seats.totalKw(25), 1e-9);
+        // Isi pompasi kista daha az harcar
+        EnergyModel.Climate hp = c.copy(); hp.heatPump = 1;
+        EnergyModel.Climate res = c.copy(); res.heatPump = 2;
+        assertTrue(hp.totalKw(0) < c.totalKw(0) && c.totalKw(0) < res.totalKw(0));
+        // Yavas giderken km basina iklimlendirme payi artar
+        assertTrue(EnergyModel.hvacWhPerKm(c, 0, 60) > EnergyModel.hvacWhPerKm(c, 0, 100) * 1.6);
+        // Gercekci aralik: -5 C normal kabin + surucu koltugu, 90 km/h: 15-40 Wh/km
+        double h = EnergyModel.hvacWhPerKm(c, -5, 90);
+        assertTrue(String.valueOf(h), h > 15 && h < 40);
+        // 32 C normal kabin, 90 km/h: 5-20 Wh/km
+        double s = EnergyModel.hvacWhPerKm(c, 32, 90);
+        assertTrue(String.valueOf(s), s > 5 && s < 20);
     }
 
     @Test public void seasonFromMonth() {
@@ -194,6 +222,7 @@ public class EngineTest {
         List<Site> s = Site.build(r, DataLoader.defaultStations(), new Site.Filter());
         PlanParams p = new PlanParams();
         p.season = EnergyModel.Season.SUMMER;
+        p.maxDriveMin = 120; // mola kurali artik varsayilan degil; bu test kurali acikca acar
         PlanResult res = new Planner(r, s, find("hyundai-ioniq5-84-rwd")).planWithFallback(p);
         assertReservesHeld(res, res.paramsUsed);
         double prev = 0;

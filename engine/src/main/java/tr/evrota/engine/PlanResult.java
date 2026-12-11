@@ -17,6 +17,13 @@ public final class PlanResult {
         public final Site backup;
         /** Bu durak atlanirsa yedege (veya varisa) varis sarji, %. Negatifse mahsur kalma riski. */
         public final double backupArriveSocPct;
+        /** Tahmini soket bekleme suresi (dk): takvim/saat yogunlugu + kullanici bildirimleri. */
+        public double waitMin;
+        /** Varis anindaki yogunluk duzeyi ve donem adi (null: normal gun). */
+        public Busy.Level busyLevel = Busy.Level.LOW;
+        public String busyPeriod;
+        /** Tahmini varis zamani (epoch ms; kalkis bilinmiyorsa 0). */
+        public long etaMs;
 
         Stop(Site site, double routeKm, double legKm, double driveMinFromPrev, double arriveSocPct,
              double departSocPct, double chargeMin, Site backup, double backupArriveSocPct) {
@@ -50,6 +57,9 @@ public final class PlanResult {
         for (Stop s : stops) if (Double.isNaN(s.priceTlKwh())) return true;
         return false;
     }
+
+    /** Toplam tahmini bekleme (dk); totalMin'e dahildir. */
+    public double waitMin;
 
     public final boolean feasible;
     public final List<Stop> stops;

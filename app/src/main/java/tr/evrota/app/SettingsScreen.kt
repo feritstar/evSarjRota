@@ -68,8 +68,8 @@ fun SettingsScreen(state: AppState) {
                 FilterChip(selected = cur == i, onClick = { state.applyPreset(i); state.result = null }, label = { Text(label) })
             }
             if (cur < 0) Text("özel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InfoButton("Hazır ayar", "Dengeli (varsayılan): istasyona en az %25 ile girilir, %80'e kadar şarj edilip çıkılır; varışta en az %15, güven payı %7, yedek istasyon şartı.\n" +
-                "Güvenli: istasyona en az %30, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n" +
+            InfoButton("Hazır ayar", "Dengeli (varsayılan): istasyona en az %10 ile girilir, %80'e kadar şarj edilip çıkılır; varışta en az %15, güven payı %7, yedek istasyon şartı.\n" +
+                "Güvenli: istasyona en az %20, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n" +
                 "Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin.")
         }
 
@@ -142,6 +142,44 @@ fun SettingsScreen(state: AppState) {
         SwitchSetting("Yetmiyorsa yavaşla", state.allowSlow, { state.allowSlow = it; state.result = null },
             "Normal hızla plan çıkmazsa 100, 90 ya da 80 km/h ile dener ve bunu açıkça söyler.")
 
+        SectionTitle("Konfor: klima ve ısıtma")
+        Text("Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Plan bu ayarlarla hesaplanır.",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Klima/kalorifer")
+            listOf("Kapalı", "Eko", "Normal").forEachIndexed { i, label ->
+                FilterChip(selected = state.climateCabin == i, onClick = { state.climateCabin = i; state.result = null }, label = { Text(label) })
+            }
+            InfoButton("Klima/kalorifer", "Eko: kışın 19,5 °C, yazın 25 °C. Normal: kışın 21 °C, yazın 22 °C. Kapalı: yalnızca koltuk/direksiyon ısıtma sayılır.")
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Isıtmalı koltuk")
+            listOf("Yok", "Sürücü", "İki koltuk").forEachIndexed { i, label ->
+                FilterChip(selected = state.seatHeaters == i, onClick = { state.seatHeaters = i; state.result = null }, label = { Text(label) })
+            }
+        }
+        SwitchSetting("Direksiyon ısıtma", state.steeringHeater, { state.steeringHeater = it; state.result = null })
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Isı pompası")
+            listOf("Bilmiyorum", "Var", "Yok").forEachIndexed { i, label ->
+                FilterChip(selected = state.heatPump == i, onClick = { state.heatPump = i; state.result = null }, label = { Text(label) })
+            }
+            InfoButton("Isı pompası", "Isı pompası kışın kaloriferin harcadığını yaklaşık yarıya indirir. Aracının donanım listesinde yazar; bilmiyorsan ikisinin ortalaması kullanılır.")
+        }
+        run {
+            val c = state.climate()
+            val w = tr.evrota.engine.EnergyModel.hvacWhPerKm(c, 0.0, 90.0)
+            val sm = tr.evrota.engine.EnergyModel.hvacWhPerKm(c, 32.0, 90.0)
+            val pv = state.planVehicle
+            val base = tr.evrota.engine.EnergyModel.baseWhPerKm(pv, 0.0)
+            Text(String.format(TR, "Bu ayarla 90 km/h ortalamada: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km.",
+                w, 100 * w / (base + w), sm), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+
+        SectionTitle("Yoğunluk")
+        SwitchSetting("Bayram ve tatil yoğunluğunu hesaba kat", state.busyAware, { state.busyAware = it; state.result = null },
+            "Bayram/arife, resmî tatil, yaz hafta sonları ve saate göre olası soket beklemesini tahmin eder; çok soketli istasyonları tercih eder ve beklemeyi süreye ekler. Kendi soket bildirimlerin de hesaba katılır.")
+
         SectionTitle("Hava")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("Tahmin", "Mevsimsel", "Elle").forEachIndexed { i, label ->
@@ -157,7 +195,8 @@ fun SettingsScreen(state: AppState) {
         SectionTitle("Şarj ve güvenlik")
         SliderSetting(
             "İstasyona varışta en az: ${pct(state.reserve.toDouble())}",
-            state.reserve, 5f..40f, 1f, { state.reserve = it; state.result = null }
+            state.reserve, 5f..40f, 1f, { state.reserve = it; state.result = null },
+            "Varsayılan %10. Klima ve ısıtma tüketime ayrıca eklendiği için bu pay yalnızca beklenmeyen durumlar içindir."
         )
         SwitchSetting(
             "Her durakta ${pctTo(state.maxCharge.toDouble())} kadar şarj et", state.chargeToMax, { state.chargeToMax = it; state.result = null },
@@ -193,6 +232,7 @@ fun SettingsScreen(state: AppState) {
         OutlinedButton(
             onClick = {
                 state.applyPreset(1); state.breaksOn = false; state.breakMin = 120f; state.maxCharge = 80f; state.chargeToMax = true
+                state.climateCabin = 2; state.seatHeaters = 1; state.steeringHeater = false; state.heatPump = 0; state.busyAware = true
                 state.batteryHealth = 100f; state.consumptionAdjust = 0f; state.relSpeed = 100f; state.maxSpeed = 130f
                 state.stopPref = 0; state.minSockets = 1; state.allowSlow = true; state.weatherMode = 0
                 state.avoidHighways = false; state.avoidFerries = false; state.result = null

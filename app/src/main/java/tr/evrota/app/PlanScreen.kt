@@ -102,7 +102,7 @@ fun PlanScreen(state: AppState) {
                         Ico(R.drawable.ic_battery_charging, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
                         Text("  Yola çıkış şarjı", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         val pv = state.planVehicle
-                        val wh = EnergyModel.whPerKm(pv, state.season.defaultTempC, 0.08)
+                        val wh = EnergyModel.whPerKm(pv, state.season.defaultTempC, state.climate(), 110.0, 95.0)
                         if (wh > 0) Text(String.format(TR, "≈ %.0f km", pv.usableKwh * state.startSoc / 100 * 1000 / wh),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -156,7 +156,7 @@ fun PlanScreen(state: AppState) {
                     }
                 }
                 Text(String.format(TR, "%s ile tahmini tüketim: %.0f Wh/km", temp(state.season.defaultTempC),
-                    EnergyModel.whPerKm(v, state.season.defaultTempC, 0.08)), style = MaterialTheme.typography.labelMedium)
+                    EnergyModel.whPerKm(v, state.season.defaultTempC, state.climate(), 110.0, 95.0)), style = MaterialTheme.typography.labelMedium)
             }
         }
     )
@@ -224,6 +224,7 @@ private fun ChargeRuleNote(state: AppState) {
     val body = if (state.chargeToMax)
         "İstasyona en az %$r şarjla girilir, ${pctTo(state.maxCharge.toDouble())} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %$d) yetecek kadar şarj edilir."
     else "İstasyona en az %$r şarjla girilir; her durakta gerektiği kadar (en fazla %$m) şarj edilir. Varışta en az %$d."
+    val extra = " Klima/ısıtma ayarın tüketime eklenir" + (if (state.busyAware) "; bayram/tatil yoğunluğu hesaba katılır." else ".")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { state.screen = Screen.SETTINGS }.padding(12.dp),
@@ -232,7 +233,7 @@ private fun ChargeRuleNote(state: AppState) {
         Ico(R.drawable.ic_battery_charging, size = 18.dp, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
             Text(head, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(body + extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Değiştirmek için dokun → Ayarlar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
     }

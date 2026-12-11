@@ -164,6 +164,7 @@ fun AppRoot(state: AppState) {
     LaunchedEffect(Unit) { if (state.prices == null) loadPrices(state, ctxForPrices, allowNetwork = false) }
     // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
     ChargeDialog(state)
+    SocketReportDialog(state)
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }
@@ -230,6 +231,7 @@ fun AppRoot(state: AppState) {
         ) { pad ->
             Column(Modifier.padding(pad).fillMaxSize()) {
                 JourneyBar(state)
+                QueueBar(state)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)

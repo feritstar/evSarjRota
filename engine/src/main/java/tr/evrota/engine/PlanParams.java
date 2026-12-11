@@ -4,8 +4,8 @@ package tr.evrota.engine;
 public final class PlanParams {
     /** Yola cikis sarji (%). */
     public double startSocPct = 90;
-    /** Sarj istasyonuna varista en az kalacak sarj (%). Varsayilan: %25 ile gir. */
-    public double reserveAtStationPct = 25;
+    /** Sarj istasyonuna varista en az kalacak sarj (%). Varsayilan %10 (iklimlendirme tuketime ayrica eklenir). */
+    public double reserveAtStationPct = 10;
     /** Varis noktasinda en az kalacak sarj (%). */
     public double reserveAtDestinationPct = 15;
     /** Yolculukta sarj edilecek ust sinir (%). 80 ustu DC sarj belirgin yavaslar. */
@@ -22,8 +22,8 @@ public final class PlanParams {
     public EnergyModel.Season season = EnergyModel.Season.SUMMER;
     /** Bos degilse mevsim varsayilani yerine kullanilir (C). */
     public Double tempOverrideC = null;
-    /** 30 C'de klima nedeniyle tuketim artisi (oran). Tahmin. */
-    public double acPenaltyAt30 = 0.08;
+    /** Klima, kabin/koltuk/direksiyon isitma ayarlari. */
+    public EnergyModel.Climate climate = new EnergyModel.Climate();
     /** Ortalama yolculuk hizi (km/h), sure hesabi icin. */
     public double avgSpeedKmh = 90;
     /** Rotadan sapma surusu ortalama hizi (km/h). */
@@ -59,8 +59,12 @@ public final class PlanParams {
     public java.util.Set<String> forcedStationIds = new java.util.HashSet<>();
     /** Otoyol seyir hizi (km/h). Tuketim 110 km/h olcumune gore olceklenir; yavaslamak menzili uzatir. */
     public double cruiseKmh = 110;
-    /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi uygulanmaz. */
+    /** Kalkis zamani (epoch ms, UTC). 0 = bilinmiyor: gece/gunduz tercihi ve yogunluk tahmini uygulanmaz. */
     public long departureEpochMs = 0;
+    /** Takvim/saat yogunluk tahmini (bayram, tatil, hafta sonu): beklenen bekleme planlamaya ve sureye eklenir. */
+    public boolean busyAware = true;
+    /** Kullanici bildirimlerinden ek bekleme (Station.id -> dk), ornegin yakin zamanda "sira var" bildirimi. */
+    public java.util.Map<String, Double> reportWaitMin = new java.util.HashMap<>();
 
     public double tempC() {
         return tempOverrideC != null ? tempOverrideC : season.defaultTempC;
@@ -76,7 +80,7 @@ public final class PlanParams {
         p.consumptionBufferPct = consumptionBufferPct;
         p.season = season;
         p.tempOverrideC = tempOverrideC;
-        p.acPenaltyAt30 = acPenaltyAt30;
+        p.climate = climate.copy();
         p.avgSpeedKmh = avgSpeedKmh;
         p.detourSpeedKmh = detourSpeedKmh;
         p.stopOverheadMin = stopOverheadMin;
@@ -93,11 +97,19 @@ public final class PlanParams {
         p.defaultPriceTlKwh = defaultPriceTlKwh;
         p.backupFloorPct = backupFloorPct;
         p.departureEpochMs = departureEpochMs;
+        p.busyAware = busyAware;
+        p.reportWaitMin = new java.util.HashMap<>(reportWaitMin);
         return p;
     }
 
-    /** Bu parametrelerle tuketim (Wh/km): sicaklik, hiz ve surus profili duzeltmesi dahil, guven payi haric. */
+    /** Bu parametrelerle tuketim (Wh/km): sicaklik, hiz, surus profili ve iklimlendirme dahil, guven payi haric. */
     public double whPerKm(Vehicle v) {
-        return EnergyModel.whPerKm(v, tempC(), acPenaltyAt30) * EnergyModel.speedFactor(cruiseKmh) * (1 + consumptionAdjustPct / 100.0);
+        return EnergyModel.baseWhPerKm(v, tempC()) * EnergyModel.speedFactor(cruiseKmh) * (1 + consumptionAdjustPct / 100.0)
+                + hvacWhPerKm();
+    }
+
+    /** Iklimlendirme payi (Wh/km), ortalama yolculuk hizinda. */
+    public double hvacWhPerKm() {
+        return EnergyModel.hvacWhPerKm(climate, tempC(), avgSpeedKmh);
     }
 }

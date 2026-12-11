@@ -51,7 +51,7 @@ public final class NightRisk {
             for (PlanResult.Stop s : plan.stops) {
                 t += s.driveMinFromPrev;
                 k.add(s.routeKm); m.add(t);                       // varis
-                t += Math.max(s.chargeMin + p.stopOverheadMin, p.minStopMin);
+                t += Math.max(s.chargeMin + p.stopOverheadMin, p.minStopMin) + s.waitMin;
                 k.add(s.routeKm + 1e-6); m.add(t);                // ayrilis
                 prevKm = s.routeKm;
             }

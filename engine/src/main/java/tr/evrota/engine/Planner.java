@@ -158,6 +158,9 @@ public final class Planner {
 
         double inf = Double.MAX_VALUE / 4;
         double[][] best = new double[nodes][101];
+        // Gercek gecen sure (dk; cezalar haric): varis saati tahmini (karanlik, yogunluk) icin
+        double[][] realT = new double[nodes][101];
+        boolean busy = p.busyAware && p.departureEpochMs > 0;
         int[][] pNode = new int[nodes][101], pArr = new int[nodes][101], pDep = new int[nodes][101];
         for (double[] row : best) Arrays.fill(row, inf);
         best[0][start] = 0;
@@ -181,16 +184,23 @@ public final class Planner {
                 if (i == 0) { dFrom = a; dTo = a; }
                 else if (forcedNode[i]) { dFrom = a; dTo = Math.max(a, maxC); }
                 else { if (a >= maxC) continue; dFrom = a + 1; dTo = maxC; }
+                double waitHere = 0;
+                if (i > 0) {
+                    Site si0 = sites.get(i - 1);
+                    if (busy) waitHere = Busy.expectedWaitMin(si0, p.departureEpochMs + (long) (realT[i][a] * 60000));
+                    waitHere += reportWait(si0, p);
+                }
                 for (int d = dFrom; d <= dTo; d++) {
-                    double stopCost = 0;
+                    double stopCost = 0, stopReal = 0;
                     if (i > 0) {
                         Site si = sites.get(i - 1);
-                        stopCost = Math.max(cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin, p.minStopMin)
+                        stopReal = Math.max(cum[i - 1][d] - cum[i - 1][a] + p.stopOverheadMin, p.minStopMin) + waitHere;
+                        stopCost = stopReal
                                 + si.preferencePenaltyMin()
                                 + p.extraStopPenaltyMin
                                 + (p.preferredOperators.isEmpty() || si.hasOperator(p.preferredOperators) ? 0 : p.nonPreferredPenaltyMin)
                                 + si.placePenaltyMin(p.departureEpochMs > 0
-                                    && Sun.isDark(si.lat, si.lon, p.departureEpochMs + (long) (best[i][a] * 60000)))
+                                    && Sun.isDark(si.lat, si.lon, p.departureEpochMs + (long) (realT[i][a] * 60000)))
                                 + p.costWeightMinPerTl * tlPerPct[i - 1] * (d - a)
                                 - 0.01 * (d - a); // esitlikte daha fazla sarji tercih et (guvenlik)
                     }
@@ -212,6 +222,7 @@ public final class Planner {
                         double c = best[i][a] + stopCost + t[i][j];
                         if (c < best[j][ai]) {
                             best[j][ai] = c; pNode[j][ai] = i; pArr[j][ai] = a; pDep[j][ai] = d;
+                            realT[j][ai] = realT[i][a] + stopReal + t[i][j];
                         }
                     }
                 }
@@ -237,7 +248,7 @@ public final class Planner {
         Collections.reverse(chain);
 
         List<PlanResult.Stop> stops = new ArrayList<>();
-        double drive = 0, charge = 0;
+        double drive = 0, charge = 0, waitTotal = 0;
         double prevDepart = start;
         int prevNode = 0;
         for (int idx = 0; idx < chain.size(); idx++) {
@@ -252,11 +263,18 @@ public final class Planner {
             Site s = sites.get(to - 1);
             double chMin = cum[to - 1][depart] - cum[to - 1][arriveInt];
             charge += Math.max(chMin + p.stopOverheadMin, p.minStopMin);
+            long eta = p.departureEpochMs > 0 ? p.departureEpochMs + (long) ((drive + charge - Math.max(chMin + p.stopOverheadMin, p.minStopMin) + waitTotal) * 60000) : 0;
+            double wait = (busy ? Busy.expectedWaitMin(s, eta) : 0) + reportWait(s, p);
+            waitTotal += wait;
             int k = backupNode(to);
             double backupArrive = prevDepart - e[prevNode][k];
             Site backup = k <= n ? sites.get(k - 1) : null;
-            stops.add(new PlanResult.Stop(s, s.routeKm, s.routeKm - nodeKm(from), legDrive,
-                    prevDepart - e[from][to], depart, chMin, backup, backupArrive));
+            PlanResult.Stop stop = new PlanResult.Stop(s, s.routeKm, s.routeKm - nodeKm(from), legDrive,
+                    prevDepart - e[from][to], depart, chMin, backup, backupArrive);
+            stop.waitMin = wait; stop.etaMs = eta;
+            stop.busyLevel = Busy.level(wait);
+            if (eta > 0) stop.busyPeriod = Busy.demand(eta).period;
+            stops.add(stop);
             prevDepart = depart;
             prevNode = to;
         }
@@ -272,10 +290,28 @@ public final class Planner {
             if (s.site.lateralKm > 0) w.add(String.format("%s: rotadan yaklaşık %.1f km sapma.", s.site.name, s.site.lateralKm));
             if (!p.requireBackup && s.critical(0)) w.add("KRİTİK: " + s.site.name + " çalışmazsa sonraki istasyona yetmeyebilir.");
         }
+        String period = null;
+        for (PlanResult.Stop s : stops) {
+            if (s.waitMin >= 10) w.add(String.format("%s: yoğunluk %s, ~%.0f dk bekleme olabilir (tahmin%s). Yedek: %s.",
+                    s.site.name, s.busyLevel.label.toLowerCase(java.util.Locale.ROOT), s.waitMin,
+                    s.busyPeriod != null ? ", " + s.busyPeriod : "", s.backup != null ? s.backup.name : "varış noktası"));
+            if (period == null && s.busyPeriod != null && s.waitMin >= 3) period = s.busyPeriod;
+        }
+        if (period != null) w.add(0, "Yoğun dönem: " + period + ". Plan, beklemesi düşük (çok soketli) istasyonları tercih etti; beklemeler toplam süreye eklendi.");
         if (!vehicle.estimatedFields.isEmpty())
             w.add("Araç verisinde tahmini alanlar: " + vehicle.estimatedFields + ".");
-        return new PlanResult(true, stops, route.totalKm(), drive, charge, drive + charge, arriveDest,
+        PlanResult res = new PlanResult(true, stops, route.totalKm(), drive, charge, drive + charge + waitTotal, arriveDest,
                 lastLegKm, t[last[0]][n + 1], whKm, w, p);
+        res.waitMin = waitTotal;
+        return res;
+    }
+
+    /** Kullanici bildirimlerinden ek bekleme: sitedeki istasyonlarin en buyugu. */
+    static double reportWait(Site s, PlanParams p) {
+        if (p.reportWaitMin.isEmpty()) return 0;
+        double m = 0;
+        for (Station st : s.stations) { Double x = p.reportWaitMin.get(st.id); if (x != null) m = Math.max(m, x); }
+        return m;
     }
 
     /** Ardisik iki durak noktasi (ya da son site ile varis) arasindaki en buyuk enerji ihtiyaci (%). */

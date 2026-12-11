@@ -139,7 +139,40 @@ object Journey {
     internal var planResult: PlanResult? = null
     internal var planOffsetKm = 0.0
 
+    // ---- soket durumu bildirimi ----
+    data class AskSocket(val site: Site, val arrivedAt: Long, val plannedChargeMin: Double)
+    var askSocket by mutableStateOf<AskSocket?>(null)
+    /** Sirada bekleme: sarja baslayinca bekleme suresi olculur. */
+    data class Queue(val siteName: String, val ts: Long, val arrivedAt: Long, val plannedChargeMin: Double)
+    var queue by mutableStateOf<Queue?>(null)
+    /** TripMonitor hedef sirasina gore siteler ve planli sarj sureleri. */
+    internal var targetSites: List<Site> = emptyList()
+    internal var targetChargeMin: List<Double> = emptyList()
+    private var crowdRef: CrowdStore? = null
+
+    fun onSocketReport(state: AppState, a: AskSocket, kind: CrowdStore.Kind, ts: Long) {
+        when (kind) {
+            CrowdStore.Kind.QUEUE -> queue = Queue(a.site.name, ts, a.arrivedAt, a.plannedChargeMin)
+            CrowdStore.Kind.BROKEN -> {
+                a.site.stations.forEach { if (!state.excludedIds.contains(it.id)) state.excludedIds.add(it.id) }
+                val b = planResult?.stops?.firstOrNull { it.site.id == a.site.id }?.backup
+                message = "Arızalı bildirildi" + (b?.let { ". Yedek: ${prettyName(it.name)}" } ?: "") + ". ‘Yoldayım’dan planı güncelle"
+            }
+            CrowdStore.Kind.FREE -> {}
+        }
+    }
+
+    /** Sirada bekleyen sarja basladi: bekleme suresi kaydedilir. */
+    fun queueStarted(state: AppState) {
+        val q = queue ?: return
+        val w = maxOf(0.0, (System.currentTimeMillis() - q.arrivedAt) / 60000.0)
+        state.crowd.setWait(q.ts, w)
+        message = "Bekleme kaydedildi: ${num(w)} dk"
+        queue = null
+    }
+
     private fun captureContext(state: AppState) {
+        crowdRef = state.crowd
         ctxRoute = state.route
         ctxStations = state.stations
         ctxExcluded = state.excludedIds.toSet()
@@ -168,6 +201,8 @@ object Journey {
         planOffsetKm = state.planOffsetKm
         val targets = r.stops.map { TripMonitor.Target(prettyName(it.site.name), state.planOffsetKm + it.routeKm, it.site.lat, it.site.lon) }
         monitor = TripMonitor(state.route, targets)
+        targetSites = r.stops.map { it.site }
+        targetChargeMin = r.stops.map { it.chargeMin }
         result = r
         planOffset = state.planOffsetKm
         lateral = r.stops.map { it.site.lateralKm }
@@ -251,6 +286,8 @@ object Journey {
         val first = TripMonitor.Target(prettyName(o.site.name), o.siteKm, o.site.lat, o.site.lon)
         val rest = after.result.stops.map { TripMonitor.Target(prettyName(it.site.name), after.fromKm + it.routeKm, it.site.lat, it.site.lon) }
         monitor = TripMonitor(state.route, listOf(first) + rest)
+        targetSites = listOf(o.site) + after.result.stops.map { it.site }
+        targetChargeMin = listOf(o.chargeMin) + after.result.stops.map { it.chargeMin }
         result = after.result
         planOffset = after.fromKm
         planResult = after.result
@@ -308,7 +345,11 @@ object Journey {
                 TripMonitor.Kind.APPROACH_FAR -> say += "${num(e.distKm)} kilometre sonra şarj durağı: ${t!!.name}$soc."
                 TripMonitor.Kind.APPROACH_NEAR -> say += "${num(e.distKm)} kilometre sonra şarj durağı: ${t!!.name}. Sağ şeride geç."
                 TripMonitor.Kind.APPROACH_EXIT -> say += "Şimdi şarj durağı için çık: ${t!!.name}."
-                TripMonitor.Kind.ARRIVED -> { message = "${t!!.name}: durağa varıldı"; say += "Şarj durağına vardın." }
+                TripMonitor.Kind.ARRIVED -> {
+                    message = "${t!!.name}: durağa varıldı"
+                    say += "Şarj durağına vardın. Soket durumunu uygulamadan bildirebilirsin."
+                    targetSites.getOrNull(e.stop)?.let { askSocket = AskSocket(it, System.currentTimeMillis(), targetChargeMin.getOrElse(e.stop) { 0.0 }) }
+                }
                 TripMonitor.Kind.MISSED -> {
                     val km = currentKm ?: t!!.km
                     missed = Missed(e.stop, t!!.name, t.km, t.lat, t.lon, lateral.getOrElse(e.stop) { 0.0 }, km, expectedAt(km))
@@ -316,7 +357,16 @@ object Journey {
                 }
                 TripMonitor.Kind.OFF_ROUTE -> message = "Rotanın dışındasın"
                 TripMonitor.Kind.BACK_ON_ROUTE -> message = null
-                TripMonitor.Kind.LEFT_STOP -> askCharge = AskCharge(t!!.name, t.km, expectedAt(t.km - 0.05) ?: Double.NaN, expectedAt(t.km + 0.05) ?: Double.NaN)
+                TripMonitor.Kind.LEFT_STOP -> {
+                    // Sirayi bildirip "sarja basladim" denmediyse bekleme: durakta kalis - planli sarj - ~5 dk
+                    queue?.let { q ->
+                        val dwell = (System.currentTimeMillis() - q.arrivedAt) / 60000.0
+                        crowdRef?.setWait(q.ts, maxOf(0.0, dwell - q.plannedChargeMin - 5))
+                        queue = null
+                    }
+                    askSocket = null
+                    askCharge = AskCharge(t!!.name, t.km, expectedAt(t.km - 0.05) ?: Double.NaN, expectedAt(t.km + 0.05) ?: Double.NaN)
+                }
                 TripMonitor.Kind.DESTINATION -> {
                     say += "Varış noktasına ulaştın. Yolculuk modu kapanıyor."
                     m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge("Varış", it, expectedAt(it) ?: Double.NaN, Double.NaN) }

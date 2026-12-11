@@ -134,6 +134,9 @@ fun ResultScreen(state: AppState) {
         Sheet.WEATHER -> DetailSheet("Hava ve tüketim", R.drawable.ic_thermo, { sheet = null }) {
             state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             KeyValue("Hesaplanan tüketim", String.format(TR, "%.0f Wh/km", r.whPerKmUsed))
+            val hv = r.paramsUsed.hvacWhPerKm()
+            KeyValue("Bunun klima/ısıtma payı", String.format(TR, "%.0f Wh/km · yol boyu ≈ %.1f kWh", hv, hv * r.totalKm / 1000))
+            Text(climateSummary(r.paramsUsed.climate), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             KeyValue("Güven payı", pct(r.paramsUsed.consumptionBufferPct))
             KeyValue("Batarya sağlığı", pct(state.batteryHealth.toDouble()))
             KeyValue("Rota verisi", state.resultRouteSource.label)
@@ -185,11 +188,15 @@ private fun Summary(state: AppState, r: PlanResult) {
             val pv = state.planVehicle
             IconText(R.drawable.ic_car, "sürüş ${dur(r.driveMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (r.stops.isNotEmpty()) {
-                IconText(R.drawable.ic_timer, "şarj ${dur(r.totalMin - r.driveMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconText(R.drawable.ic_timer, "şarj ${dur(r.totalMin - r.driveMin - r.waitMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 IconText(R.drawable.ic_battery_charging, String.format(TR, "%.0f kWh", r.stops.sumOf { it.energyKwh(pv) }),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (r.feasible && r.waitMin >= 1) Text(
+            "Olası soket bekleme ~${num(r.waitMin)} dk dahil (yoğunluk tahmini)",
+            style = MaterialTheme.typography.labelLarge, color = Tone.warn
+        )
         if (state.planOffsetKm > 0) Text(
             String.format(TR, "Kalan yol: km %.0f'den, %s ile", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
@@ -348,6 +355,12 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 Text("%80 üstü yavaş dolar: bu kısım ~${num(extra)} dk", style = MaterialTheme.typography.labelMedium, color = Tone.warn)
             }
             if (lonely) Text("Karanlıkta tenha konum", style = MaterialTheme.typography.labelMedium, color = Tone.danger)
+            if (s.waitMin >= 3) Text(
+                "Yoğunluk: ${s.busyLevel.label} · ~${num(s.waitMin)} dk bekleme olabilir" + (s.busyPeriod?.let { " ($it)" } ?: ""),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (s.waitMin >= 10) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            CrowdHint(state, s.site)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp),
@@ -378,6 +391,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                     color = if (critical) Tone.danger else Color.Unspecified
                 )
                 if (s.site.lateralKm > 0.3) IconText(R.drawable.ic_place, String.format(TR, "Rotadan %.1f km sapma", s.site.lateralKm))
+                TextButton(onClick = { Journey.askSocket = Journey.AskSocket(s.site, 0L, s.chargeMin) }) { Text("Soket durumunu bildir") }
             }
         }
     }

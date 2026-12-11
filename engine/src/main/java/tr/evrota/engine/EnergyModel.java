@@ -26,14 +26,86 @@ public final class EnergyModel {
     }
 
     /**
-     * Wh/km, 110 km/h otoyol. -10 C ile 23 C arasinda soguk/iliman degerler arasinda dogrusal;
-     * 23 C ustunde klima payi: 30 C'de acPenaltyAt30 orani kadar artis (dogrusal, 40 C'de sinirli).
+     * Iklimlendirme ve konfor yukleri (klima, kabin isitma, koltuk ve direksiyon isitma), kW.
+     * Bu yukler zamana bagli oldugu icin km basina etkileri ortalama hizla bolunerek bulunur:
+     * 2 kW isitma 100 km/h'de 20 Wh/km, 60 km/h'de 33 Wh/km ekler. Katsayilar yayinlanmis olcum
+     * araliklarina gore secilmis yaklasik degerlerdir (Tahmin): kabin isi kaybi ~0,085 kW/K,
+     * gunes yuku ~1 kW (yazin), klima COP ~2,2, isi pompasi COP -10 C'de ~1,9, 10 C'de ~3,3,
+     * koltuk isitma ~60 W/koltuk (surekli), direksiyon ~80 W, fan ve elektronik ~150 W.
      */
-    public static double whPerKm(Vehicle v, double tempC, double acPenaltyAt30) {
-        if (tempC <= -10) return v.whKmCold;
-        if (tempC <= 23) return v.whKmMild + (v.whKmCold - v.whKmMild) * (23 - tempC) / 33.0;
-        double t = Math.min(tempC, 40);
-        return v.whKmMild * (1 + acPenaltyAt30 * (t - 23) / 7.0);
+    public static final class Climate {
+        /** Kabin iklimlendirme: 0 kapali, 1 eko (kis 19,5 C / yaz 25 C), 2 normal (21 C / 22 C). */
+        public int cabin = 2;
+        /** Isitmali koltuk sayisi (0-2), yalnizca 15 C alti. */
+        public int seatHeaters = 1;
+        /** Direksiyon isitma, yalnizca 15 C alti. */
+        public boolean steeringHeater = false;
+        /** Isi pompasi: 0 bilinmiyor, 1 var, 2 yok. */
+        public int heatPump = 0;
+
+        public Climate copy() {
+            Climate c = new Climate();
+            c.cabin = cabin; c.seatHeaters = seatHeaters; c.steeringHeater = steeringHeater; c.heatPump = heatPump;
+            return c;
+        }
+
+        public static double heatPumpCop(double t) { return Math.max(1.3, Math.min(3.5, 2.6 + 0.07 * t)); }
+
+        /** Kabin isitma/sogutma (fan dahil), kW. */
+        public double cabinKw(double t) {
+            if (cabin == 0) return 0;
+            double kw = 0.15;
+            double heatSet = cabin == 1 ? 19.5 : 21, coolSet = cabin == 1 ? 25 : 22;
+            if (t < heatSet - 2) {
+                double q = 0.085 * (heatSet - t);
+                double cop = heatPumpCop(t);
+                double inv = heatPump == 1 ? 1 / cop : heatPump == 2 ? 1 : 0.5 + 0.5 / cop;
+                kw += q * inv;
+            } else if (t > coolSet) {
+                double sun = Math.max(0, Math.min(1, (t - 20) / 10.0));
+                kw += (0.08 * (t - coolSet) + sun) / 2.2;
+            }
+            return kw;
+        }
+
+        /** Koltuk ve direksiyon isitma, kW. */
+        public double extrasKw(double t) {
+            if (t >= 15) return 0;
+            return Math.max(0, Math.min(2, seatHeaters)) * 0.06 + (steeringHeater ? 0.08 : 0);
+        }
+
+        public double totalKw(double t) { return cabinKw(t) + extrasKw(t); }
+
+        /** Katalogdaki "soguk" (-10 C, isitma acik, 110 km/h) degerinin icerdigi varsayilan isitma. */
+        public static final Climate REFERENCE = reference();
+        private static Climate reference() { Climate c = new Climate(); c.seatHeaters = 0; return c; }
+    }
+
+    /** Katalog soguk degerinden iklimlendirme payi cikarilinca kalan soguk etkisi (batarya, hava yogunlugu, lastik), Wh/km. */
+    static double coldNonHvacWhKm(Vehicle v) {
+        double refHvac = Climate.REFERENCE.totalKw(-10) * 1000 / 110.0;
+        return Math.max(0, v.whKmCold - v.whKmMild - refHvac);
+    }
+
+    /** 110 km/h, iklimlendirme haric surus tuketimi (Wh/km): ilimanda katalog degeri, sogukta batarya/hava etkisi eklenir. */
+    public static double baseWhPerKm(Vehicle v, double tempC) {
+        double f = Math.max(0, Math.min(1, (23 - tempC) / 33.0));
+        return v.whKmMild + coldNonHvacWhKm(v) * f;
+    }
+
+    /** Iklimlendirme payi (Wh/km) verilen ortalama hizda. */
+    public static double hvacWhPerKm(Climate c, double tempC, double avgKmh) {
+        return c.totalKw(tempC) * 1000.0 / Math.max(30, avgKmh);
+    }
+
+    /** Toplam tuketim (Wh/km): surus (seyir hizina gore) + iklimlendirme (ortalama hiza gore). */
+    public static double whPerKm(Vehicle v, double tempC, Climate c, double cruiseKmh, double avgKmh) {
+        return baseWhPerKm(v, tempC) * speedFactor(cruiseKmh) + hvacWhPerKm(c, tempC, avgKmh);
+    }
+
+    /** Gosterim icin: varsayilan konfor ayari, 110 km/h seyir, 95 km/h ortalama. */
+    public static double whPerKm(Vehicle v, double tempC) {
+        return whPerKm(v, tempC, new Climate(), 110, 95);
     }
 
     /**

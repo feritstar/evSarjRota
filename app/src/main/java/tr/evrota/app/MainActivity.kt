@@ -1,5 +1,9 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -139,6 +143,7 @@ fun AppRoot(state: AppState) {
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
             state.screen == Screen.RECOVERY -> state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
+            state.screen == Screen.FREE_SOC -> state.screen = Screen.FREE
             state.screen == Screen.FREE -> state.screen = Screen.HOME
             state.screen == Screen.FINDER || state.screen == Screen.LOG -> state.screen = Screen.HOME
             state.screen == Screen.RESULT -> state.screen = Screen.PLAN
@@ -188,6 +193,8 @@ fun AppRoot(state: AppState) {
         gesturesEnabled = drawerState.isOpen,
         drawerContent = {
             ModalDrawerSheet {
+              // Yatay ekranda menu sigmaz: kaydirilabilir
+              Column(Modifier.verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(20.dp)) {
                     Text("Rota2Go", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
@@ -201,7 +208,7 @@ fun AppRoot(state: AppState) {
                     if (s == Screen.ABOUT) HorizontalDivider(Modifier.padding(vertical = 8.dp))
                     if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
                     if (s == Screen.RECOVERY) return@forEach
-                    if (s == Screen.FREE && !Journey.freeActive) return@forEach
+                    if ((s == Screen.FREE || s == Screen.FREE_SOC) && !Journey.freeActive) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
                         icon = { Icon(s.icon, contentDescription = null) },
@@ -213,14 +220,32 @@ fun AppRoot(state: AppState) {
                         modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+              }
             }
         }
     ) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
+                val freeTop = state.screen == Screen.FREE && Journey.freeActive
+                val topCtx = LocalContext.current
                 TopAppBar(
-                    title = { Text(state.screen.title) },
+                    title = {
+                        if (freeTop) Column {
+                            // Serbest surus: durum satiri ust cubukta (ayri serit yok, ekranda yer acilir)
+                            Text("Serbest sürüş · tahmini ${pct(Journey.freeSoc ?: 0.0)}", style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(listOfNotNull(
+                                if (Journey.freeDestOk) "varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) },
+                                Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) "GPS bekleniyor" else null
+                            ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        } else Text(state.screen.title)
+                    },
+                    actions = {
+                        if (freeTop) androidx.compose.material3.TextButton(onClick = { Journey.end(topCtx, state); state.screen = Screen.HOME }) { Text("Bitir") }
+                    },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(Icons.Filled.Menu, contentDescription = "Menü")
@@ -244,6 +269,7 @@ fun AppRoot(state: AppState) {
                     Screen.ABOUT -> AboutScreen(state)
                     Screen.RECOVERY -> RecoveryScreen(state)
                     Screen.FREE -> FreeDriveScreen(state)
+                    Screen.FREE_SOC -> FreeSocScreen(state)
                     Screen.FINDER -> FinderScreen(state)
                     Screen.LOG -> DriveLogScreen(state)
                 }

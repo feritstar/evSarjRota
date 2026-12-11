@@ -1,5 +1,7 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,6 +42,62 @@ import androidx.compose.ui.unit.dp
 import tr.evrota.engine.FreeDrive
 
 /** Serbest surus panosu: tahmini sarj ve menzil, onundeki istasyonlar, son guvenli istasyon. */
+/** Serbest surus sarj karti: tahmini sarj, menzil, "Sarji gir" ve "Soyle". */
+@Composable
+fun FreeSocCard(compact: Boolean, onEnter: () -> Unit) {
+    val context = LocalContext.current
+    val soc = Journey.freeSoc ?: 0.0
+    SoftCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Tahmini şarj", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(if (Journey.freeDestOk) "Varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) } ?: "",
+                    style = MaterialTheme.typography.labelLarge, color = if (Journey.freeDestOk) Tone.success else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            BatteryGauge(soc)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GradientButton("Şarjı gir", onEnter, Modifier.weight(1f), icon = R.drawable.ic_battery_charging, height = 46.dp)
+                OutlinedButton(onClick = { Journey.say(context, Journey.freeStatus()) }, modifier = Modifier.weight(1f)) {
+                    Ico(R.drawable.ic_info, tint = MaterialTheme.colorScheme.primary); Text("  Söyle")
+                }
+            }
+            if (!compact) Text("Telefon aracın gerçek şarjını bilmez; şarj ettikten sonra ya da araç ekranı farklı gösterdiğinde gir.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Sarj girme penceresi; istasyonda durunca (askSoc) kendiliginden acilir. */
+@Composable
+fun FreeSocDialog(open: Boolean, onClose: () -> Unit) {
+    if (!open && Journey.askSoc == null) return
+    var v by remember { mutableFloatStateOf((Journey.freeSoc ?: 50.0).toFloat().coerceIn(3f, 100f)) }
+    AlertDialog(
+        onDismissRequest = { onClose(); Journey.askSoc = null },
+        title = { Text(Journey.askSoc?.let { "$it: şarjın şimdi kaç?" } ?: "Şarjın şimdi kaç?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BatteryGauge(v.toDouble())
+                EnergySlider(v, { v = Math.round(it).toFloat() }, 3f..100f)
+            }
+        },
+        confirmButton = { TextButton(onClick = { Journey.confirmSoc(v.toDouble()); onClose() }) { Text("Kaydet") } },
+        dismissButton = { TextButton(onClick = { onClose(); Journey.askSoc = null }) { Text("Vazgeç") } }
+    )
+}
+
+/** Menudeki "Sarj durumu" sekmesi (yatay ekranda listeye yer acmak icin karttan ayrildi). */
+@Composable
+fun FreeSocScreen(state: AppState) {
+    var dialog by remember { mutableStateOf(false) }
+    if (!Journey.freeActive) { FreeDriveScreen(state); return }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        FreeSocCard(compact = false) { dialog = true }
+        OutlinedButton(onClick = { state.screen = Screen.FREE }, modifier = Modifier.fillMaxWidth()) { Text("Haritaya dön") }
+    }
+    FreeSocDialog(dialog) { dialog = false }
+}
+
 @Composable
 fun FreeDriveScreen(state: AppState) {
     val context = LocalContext.current
@@ -52,36 +110,15 @@ fun FreeDriveScreen(state: AppState) {
         }
         return
     }
-    val soc = Journey.freeSoc ?: state.startSoc.toDouble()
     val ahead = Journey.freeAhead
     state.priceVersion // fiyat duzeltmesinde yeniden ciz
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-    // Ikinci basligi saniyede bir tazele ("x sn once")
+    // "x sn once" icin saniyede bir tazele
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
 
-    val socCard: @Composable () -> Unit = {
-        SoftCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tahmini şarj", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(if (Journey.freeDestOk) "Varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) } ?: "",
-                        style = MaterialTheme.typography.labelLarge, color = if (Journey.freeDestOk) Tone.success else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                BatteryGauge(soc)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GradientButton("Şarjı gir", { socDialog = true }, Modifier.weight(1f), icon = R.drawable.ic_battery_charging, height = 46.dp)
-                    OutlinedButton(onClick = { Journey.say(context, Journey.freeStatus()) }, modifier = Modifier.weight(1f).padding(top = 0.dp)) {
-                        Ico(R.drawable.ic_info, tint = MaterialTheme.colorScheme.primary); Text("  Söyle")
-                    }
-                }
-                if (!landscape) Text("Telefon aracın gerçek şarjını bilmez; şarj ettikten sonra ya da araç ekranı farklı gösterdiğinde gir.",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
     val header: @Composable () -> Unit = {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,25 +139,23 @@ fun FreeDriveScreen(state: AppState) {
                 style = MaterialTheme.typography.labelMedium, color = Tone.warn)
         }
     }
-    val list: LazyListScope.() -> Unit = {
-        item { header() }
+    val rows: LazyListScope.() -> Unit = {
         if (ahead.isEmpty()) item { Text("Önünde istasyon görünmüyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        itemsIndexed(ahead, key = { _, it -> it.site.id }) { i, a -> AheadRow(i + 1, a) { openPoint(context, a.site.lat, a.site.lon, prettyName(a.site.name)) } }
-        item {
-            TextButton(onClick = { Journey.end(context, state); state.screen = Screen.HOME }, modifier = Modifier.fillMaxWidth()) {
-                Text("Serbest sürüşü bitir", color = Tone.danger)
-            }
-        }
+        items(ahead, key = { it.site.id }) { a -> AheadRow(a) { openPoint(context, a.site.lat, a.site.lon, prettyName(a.site.name)) } }
     }
 
     if (landscape) {
-        // Arac ekrani duzeni: solda harita, sagda canli istasyon listesi
+        // Arac ekrani duzeni: solda harita, sagda sabit panel (baslik sabit, liste canli)
         Row(Modifier.fillMaxSize()) {
             LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead, Modifier.weight(0.58f).fillMaxSize())
-            LazyColumn(Modifier.weight(0.42f).fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Spacer(Modifier.size(4.dp)) }
-                item { socCard() }
-                list()
+            Column(Modifier.weight(0.42f).fillMaxSize().padding(horizontal = 12.dp)) {
+                Spacer(Modifier.size(6.dp))
+                header()
+                Spacer(Modifier.size(6.dp))
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rows()
+                    item { Spacer(Modifier.size(8.dp)) }
+                }
             }
         }
     } else {
@@ -130,30 +165,21 @@ fun FreeDriveScreen(state: AppState) {
                 LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead,
                     Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(16.dp)))
             }
-            item { socCard() }
-            list()
+            item { FreeSocCard(compact = false) { socDialog = true } }
+            item { header() }
+            rows()
+            item {
+                TextButton(onClick = { Journey.end(context, state); state.screen = Screen.HOME }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Serbest sürüşü bitir", color = Tone.danger)
+                }
+            }
         }
     }
-
-    if (socDialog || Journey.askSoc != null) {
-        var v by remember { mutableFloatStateOf(soc.toFloat().coerceIn(3f, 100f)) }
-        AlertDialog(
-            onDismissRequest = { socDialog = false; Journey.askSoc = null },
-            title = { Text(Journey.askSoc?.let { "$it: şarjın şimdi kaç?" } ?: "Şarjın şimdi kaç?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BatteryGauge(v.toDouble())
-                    EnergySlider(v, { v = Math.round(it).toFloat() }, 3f..100f)
-                }
-            },
-            confirmButton = { TextButton(onClick = { Journey.confirmSoc(v.toDouble()); socDialog = false }) { Text("Kaydet") } },
-            dismissButton = { TextButton(onClick = { socDialog = false; Journey.askSoc = null }) { Text("Vazgeç") } }
-        )
-    }
+    FreeSocDialog(socDialog) { socDialog = false }
 }
 
 @Composable
-private fun AheadRow(no: Int, a: FreeDrive.Ahead, onGo: () -> Unit) {
+private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
     val s = a.site
     val price = s.priceTlKwh()
     Row(
@@ -170,10 +196,12 @@ private fun AheadRow(no: Int, a: FreeDrive.Ahead, onGo: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Ico(placeIcon(s.placeKind()), size = 16.dp, tint = Tone.success)
-                Text(" $no. " + prettyName(s.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(" " + prettyName(s.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IconText(R.drawable.ic_bolt, "${num(s.maxKw())} kW")
+                if (s.stations.size > 1) Text("${s.stations.size} istasyon", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!price.isNaN()) IconText(R.drawable.ic_toll, String.format(TR, "%.2f TL", price))
                 IconText(R.drawable.ic_battery, if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "yetmez",
                     color = if (a.reachable) energyColor(a.arriveSocPct) else Tone.danger)

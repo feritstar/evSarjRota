@@ -25,6 +25,7 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
+                zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 controller.setZoom(7.0)
                 controller.setCenter(GeoPoint(38.3, 31.2))
                 // Koyu temada harita karolari: renkler ters cevrilip ton 180 derece dondurulur (su mavi, park yesil kalir)
@@ -120,6 +121,7 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
+                zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 controller.setZoom(11.0)
                 controller.setCenter(GeoPoint(carLat ?: 39.9, carLon ?: 32.85))
                 if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
@@ -136,12 +138,15 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
         },
         update = { map ->
             map.overlays.removeAll { it is Marker }
-            ahead.take(8).forEachIndexed { i, a ->
+            ahead.take(8).forEach { a ->
                 val m = Marker(map)
                 m.position = GeoPoint(a.site.lat, a.site.lon)
-                m.title = "${i + 1}. ${prettyName(a.site.name)}"
+                val n = a.site.stations.size
+                m.title = prettyName(a.site.name) + if (n > 1) " ($n istasyon)" else ""
                 m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.site.maxKw())
-                m.icon = dotIcon(map.context, if (!a.reachable) 0xFF9E9E9E.toInt() else if (a.lastSafe) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt(), "${i + 1}", 26)
+                // Etikette yalnizca o noktadaki istasyon sayisi (birden fazlaysa); tek istasyon duz nokta
+                m.icon = dotIcon(map.context, if (!a.reachable) 0xFF9E9E9E.toInt() else if (a.lastSafe) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt(),
+                    if (n > 1) "$n" else null, if (n > 1) 26 else 18)
                 m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 map.overlays.add(m)
             }

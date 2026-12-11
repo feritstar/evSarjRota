@@ -60,7 +60,7 @@ class RotaCarAppService : CarAppService() {
 /** Arac ekranindaki bir satir. */
 private data class CarItem(
     val name: String, val lat: Double, val lon: Double, val distKm: Double, val approx: Boolean,
-    val kw: Double, val sockets: Int, val extra: String?, val color: CarColor
+    val kw: Double, val sockets: Int, val extra: String?, val color: CarColor, val count: Int = 1
 )
 
 class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
@@ -141,7 +141,7 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
                 "Planlı duraklar" to rest.take(n).map { s ->
                     val d = if (now != null) Journey.planOffsetKm + s.routeKm - now else s.routeKm
                     CarItem(prettyName(s.site.name), s.site.lat, s.site.lon, maxOf(0.0, d), false, s.site.maxKw(), s.site.dcSockets(),
-                        String.format(TR, "varış %%%.0f → %%%.0f", s.arriveSocPct, s.departSocPct), CarColor.GREEN)
+                        String.format(TR, "varış %%%.0f → %%%.0f", s.arriveSocPct, s.departSocPct), CarColor.GREEN, s.site.stations.size)
                 }
             }
             else -> {
@@ -161,7 +161,7 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
         val color = when { !a.reachable -> CarColor.DEFAULT; a.lastSafe -> CarColor.YELLOW; else -> CarColor.GREEN }
         val extra = (if (a.reachable) String.format(TR, "varış %%%.0f", a.arriveSocPct) else "şarj yetmez") +
             (if (a.lastSafe) " · menzildeki son istasyon" else "")
-        return CarItem(prettyName(s.name), s.lat, s.lon, a.distKm, a.approx, s.maxKw(), s.dcSockets(), extra, color)
+        return CarItem(prettyName(s.name), s.lat, s.lon, a.distKm, a.approx, s.maxKw(), s.dcSockets(), extra, color, s.stations.size)
     }
 
     /** Aracin konumuna en yakin DC istasyonlar; ayni noktadaki kayitlar birlestirilir. */
@@ -176,7 +176,7 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             val best = g.maxByOrNull { it.kw }!!
             val price = g.map { it.priceTlKwh }.filter { !it.isNaN() }.minOrNull()
             CarItem(prettyName(best.name), best.lat, best.lon, Geo.distKm(lat, lon, best.lat, best.lon) * FreeDrive.ROAD_FACTOR, true,
-                best.kw, g.sumOf { it.sockets }, price?.let { String.format(TR, "%.2f TL/kWh", it) }, CarColor.GREEN)
+                best.kw, g.sumOf { it.sockets }, price?.let { String.format(TR, "%.2f TL/kWh", it) }, CarColor.GREEN, g.size)
         }.sortedBy { it.distKm }.take(n)
     }
 
@@ -201,14 +201,14 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             loc == null && !Journey.active -> "Konum bekleniyor…"
             else -> "Yakında hızlı şarj istasyonu görünmüyor."
         })
-        items.forEachIndexed { i, it ->
+        items.forEach { it ->
             val dist = (if (it.approx) "≈" else "") + (if (it.distKm < 10) String.format(TR, "%.1f km", it.distKm) else String.format(TR, "%.0f km", it.distKm))
             val row = Row.Builder()
-                .setTitle("${i + 1}. ${it.name}")
-                .addText(String.format(TR, "%s · %.0f kW · %d soket", dist, it.kw, it.sockets))
+                .setTitle(it.name)
+                .addText(String.format(TR, "%s · %.0f kW · %d soket", dist, it.kw, it.sockets) + if (it.count > 1) " · ${it.count} istasyon" else "")
                 .setMetadata(Metadata.Builder().setPlace(
                     Place.Builder(CarLocation.create(it.lat, it.lon))
-                        .setMarker(PlaceMarker.Builder().setLabel("${i + 1}").setColor(it.color).build())
+                        .setMarker(PlaceMarker.Builder().setColor(it.color).also { m -> if (it.count > 1) m.setLabel("${it.count}") }.build())
                         .build()
                 ).build())
                 .setOnClickListener { navigate(it) }

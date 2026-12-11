@@ -233,6 +233,7 @@ fun JourneyBar(state: AppState) {
         return
     }
     if (m == null && Journey.freeActive) {
+        if (state.screen == Screen.FREE) return
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { state.screen = Screen.FREE }
                 .padding(horizontal = 14.dp, vertical = 8.dp),

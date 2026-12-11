@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.material.icons.filled.LocationOn
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
@@ -65,7 +66,8 @@ enum class Screen(val title: String, val icon: ImageVector) {
     SETTINGS("Planlama ayarları", Icons.Filled.Settings),
     DATA("Veri güncelleme", Icons.Filled.Refresh),
     ABOUT("Hakkında", Icons.Filled.Info),
-    FREE("Serbest sürüş", Icons.Filled.Info),
+    FREE("Serbest sürüş", Icons.Filled.LocationOn),
+    FREE_SOC("Şarj durumu", Icons.Filled.Info),
     RECOVERY("Durak kaçtı", Icons.Filled.Warning),
     FINDER("İstasyon bul", Icons.Filled.Search),
     LOG("Sürüş geçmişi", Icons.Filled.DateRange)

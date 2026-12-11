@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.18.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.19.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.19'da yenilenenler
+- **İstasyona varış alt sınırı %10** (önceki %25). Ayarına dokunmamış kullanıcılar otomatik geçer.
+- **Klima ve ısıtma ayrı hesaplanıyor:** kabin (kapalı / eko / normal), ısıtmalı koltuk (yok / sürücü / iki koltuk), direksiyon ısıtma ve ısı pompası (bilmiyorum / var / yok) ayarlanabilir. Bu yükler zamana bağlı (kW) hesaplanıp ortalama hıza bölünür: yavaş giderken km başına etkisi artar. Katalogdaki soğuk hava tüketiminden içindeki ısıtma payı ayrılarak çifte sayım önlendi. Ayarlar ekranı seçilen ayarın 0 °C ve 32 °C'deki etkisini gösterir; sonuç ekranında "Hava ve tüketim" kartı klima/ısıtma payını ve yol boyu kWh'ini gösterir.
+- **Yoğunluk tahmini:** Diyanet takvimine göre 2025-2027 Ramazan ve Kurban bayramları (arife, öncesi, dönüş günleri), resmî tatiller, uzun hafta sonları, yaz hafta sonları ve günün saatine göre talep hesaplanır; durakta beklenen bekleme soket sayısıyla ölçeklenir. Planlayıcı bu dönemlerde çok soketli istasyonları tercih eder, beklemeyi toplam süreye ekler, durak kartında yoğunluk düzeyini ve yedek durağı gösterir. Ayarlardan kapatılabilir. Katsayılar tahmindir.
+- **Soket durumu bildirimi:** yolculuk modunda durağa varınca "Boş / Sıra var (kaç araç) / Arızalı" sorulur; sıradaysan "Şarja başladım" ile bekleme süresi ölçülür (basılmazsa duraktan ayrılırken tahmin edilir). Arızalı bildirimi istasyonu sonraki planlardan çıkarır ve yedeği gösterir. Sonuç ekranındaki her durak için elle de bildirilebilir. Bildirimler şimdilik telefonda saklanır ve kendi planlarını etkiler; diğer kullanıcılarla paylaşım için sunucu gerekir.
+- Senaryo testine bayram arifesi (yoğunluk) ve -5 °C ısıtma senaryoları eklendi (15 senaryo).
+- APK yalnızca main dalından yayınlanır; test dallarında yalnızca derleme denetimi yapılır.
 
 ## 0.18'de yenilenenler
 - **Yeni varsayılan şarj kuralı:** istasyona en az %25 ile girilir, %80'e kadar şarj edilip çıkılır; son durakta yalnızca varışa (en az %15) yetecek kadar şarj edilir. Plan ekranında hangi kuralla planlanacağı yazar; dokununca ayarlara gider. Ayarlarda "Her durakta %80'e kadar şarj et" anahtarı ile kapatılabilir.

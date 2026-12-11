@@ -136,6 +136,38 @@ public class Scenarios {
                 v.usableKwh * 10 / (res.whPerKmUsed * (1 + u.consumptionBufferPct / 100)));
     }
 
+    /** Rakim onbellegi (CI'da actions/cache ile kalici): ayni ornek noktalar icin servis tekrar cagrilmaz. */
+    static final java.io.File ELEV_DIR = new java.io.File(System.getenv().getOrDefault("ELEV_CACHE", "/tmp/elev-cache"));
+    static int elevHits = 0, elevFetched = 0, elevMissing = 0;
+
+    static double[] elevation(String query) throws InterruptedException {
+        String key;
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(query.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(); for (byte b : h) sb.append(String.format("%02x", b)); key = sb.toString();
+        } catch (Exception e) { key = Integer.toHexString(query.hashCode()); }
+        java.io.File f = new java.io.File(ELEV_DIR, key + ".json");
+        if (f.exists()) {
+            try { double[] e = RouteBuilder.parseOpenMeteoElevation(new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8)); elevHits++; return e; }
+            catch (Exception ignored) { }
+        }
+        for (int t = 0; t < 4; t++) {
+            try {
+                Thread.sleep(1500);
+                String body = get("https://api.open-meteo.com/v1/elevation?" + query);
+                double[] e = RouteBuilder.parseOpenMeteoElevation(body);
+                ELEV_DIR.mkdirs();
+                java.nio.file.Files.write(f.toPath(), body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                elevFetched++;
+                return e;
+            } catch (Exception e) {
+                if (t == 3) { out("  (rakım alınamadı: %s)", e.getMessage()); elevMissing++; return null; }
+                Thread.sleep(20000L * (t + 1));
+            }
+        }
+        return null;
+    }
+
     public static void main(String[] args) throws Exception {
         String raw = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/";
         List<Station> st = DataLoader.stations(get(raw + "epdk/stations_dc.json"));
@@ -162,13 +194,7 @@ public class Scenarios {
                 }
                 o = oo;
                 Thread.sleep(1500);
-                double[] elev = null;
-                for (int t = 0; t < 4 && elev == null; t++) {
-                    try {
-                        elev = RouteBuilder.parseOpenMeteoElevation(get("https://api.open-meteo.com/v1/elevation?" +
-                                RouteBuilder.openMeteoQuery(RouteBuilder.samplePoints(o, RouteBuilder.ELEVATION_SAMPLES))));
-                    } catch (Exception e) { if (t == 3) out("  (rakım alınamadı: %s)", e.getMessage()); else Thread.sleep(15000L * (t + 1)); }
-                }
+                double[] elev = elevation(RouteBuilder.openMeteoQuery(RouteBuilder.samplePoints(o, RouteBuilder.ELEVATION_SAMPLES)));
                 r = RouteBuilder.build("s" + n, sc.name, "A", "B", o, elev);
             } catch (Exception e) {
                 routeErrors++; out("  ⚠️ rota servisi hatası: %s (kontrol dışı)%n", e); continue;
@@ -263,6 +289,7 @@ public class Scenarios {
             out("");
         }
         out("%nSonuç: %d senaryo, %d kontrol hatası, %d rota servisi hatası.", SC.size(), fails, routeErrors);
+        out("Rakım: %d önbellekten, %d servisten, %d alınamadı.", elevHits, elevFetched, elevMissing);
         if (routeErrors > 0) fails++;
         try (PrintWriter pw = new PrintWriter("scenarios.md", "UTF-8")) { pw.print(md); }
         if (fails > 0) System.exit(1);

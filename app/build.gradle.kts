@@ -68,4 +68,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.osmdroid:osmdroid-android:6.1.18")
+    // Android Auto (Car App Library): arac ekrani sablonlari
+    implementation("androidx.car.app:app:1.4.0")
 }

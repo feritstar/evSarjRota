@@ -35,5 +35,23 @@
             android:name=".TripService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Android Auto: arac ekraninda harita + yakin sarj istasyonlari listesi (sarj uygulamasi kategorisi) -->
+        <service
+            android:name=".car.RotaCarAppService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.CHARGING" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="2" />
     </application>
 </manifest>

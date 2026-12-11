@@ -1,6 +1,6 @@
 name: Senaryo testi (yayin oncesi)
 
-# Gercek rotalarla (Valhalla + rakim + EPDK) 13 Turkiye rotasinda plan uretir ve mantik kontrolleri yapar.
+# Gercek rotalarla (Valhalla + rakim + EPDK) 40 Turkiye rotasinda plan uretir ve mantik kontrolleri yapar.
 on:
   workflow_dispatch:
   push:
@@ -19,7 +19,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Rakim onbellegi
+        uses: actions/cache@v4
+        with:
+          path: ~/elev-cache
+          key: elev-${{ github.run_id }}
+          restore-keys: elev-
       - name: Senaryolar
+        env:
+          ELEV_CACHE: /home/runner/elev-cache
         run: |
           mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/Scenarios.java
           cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c Scenarios

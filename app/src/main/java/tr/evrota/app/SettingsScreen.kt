@@ -68,8 +68,8 @@ fun SettingsScreen(state: AppState) {
                 FilterChip(selected = cur == i, onClick = { state.applyPreset(i); state.result = null }, label = { Text(label) })
             }
             if (cur < 0) Text("özel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InfoButton("Hazır ayar", "Dengeli (varsayılan): istasyona en az %10 ile girilir, %80'e kadar şarj edilip çıkılır; varışta en az %15, güven payı %7, yedek istasyon şartı.\n" +
-                "Güvenli: istasyona en az %20, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n" +
+            InfoButton("Hazır ayar", "Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta bir sonrakine yetecek kadar (en çok %80) şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n" +
+                "Güvenli: istasyona en az %20, her durakta %80'e kadar, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n" +
                 "Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin.")
         }
 
@@ -202,8 +202,8 @@ fun SettingsScreen(state: AppState) {
         )
         SwitchSetting(
             "Her durakta ${pctTo(state.maxCharge.toDouble())} kadar şarj et", state.chargeToMax, { state.chargeToMax = it; state.result = null },
-            "Açık (varsayılan): ara duraklarda üst sınıra kadar şarj edilir, son durakta yalnızca varışa yetecek kadar. " +
-                "Kapalı: her durakta toplam süreyi en kısa yapan miktar seçilir (daha kısa ama daha sık duraklar olabilir)."
+            "Kapalı (varsayılan): her durakta bir sonraki durağa yetecek kadar şarj edilir (en çok üst sınır); istasyona %10 civarında varılır, durak sayısı değişmez, yol kısalır. " +
+                "Açık: ara duraklarda üst sınıra kadar doldurulur; varışlar yüksek kalır, bekleme uzar."
         )
         SliderSetting(
             "Varış noktasında en az: ${pct(state.reserveDest.toDouble())}",
@@ -233,7 +233,7 @@ fun SettingsScreen(state: AppState) {
         HorizontalDivider()
         OutlinedButton(
             onClick = {
-                state.applyPreset(1); state.breaksOn = false; state.breakMin = 120f; state.maxCharge = 80f; state.chargeToMax = true
+                state.applyPreset(1); state.breaksOn = false; state.breakMin = 120f; state.maxCharge = 80f; state.chargeToMax = false
                 state.climateCabin = 2; state.seatHeaters = 1; state.steeringHeater = false; state.heatPump = 0; state.busyAware = true
                 state.batteryHealth = 100f; state.consumptionAdjust = 0f; state.relSpeed = 100f; state.maxSpeed = 130f
                 state.stopPref = 0; state.minSockets = 1; state.allowSlow = true; state.weatherMode = 0

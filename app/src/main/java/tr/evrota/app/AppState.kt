@@ -134,6 +134,14 @@ class AppState(context: Context) {
             if (r == 30f && d == 20f && b == 10f && ms == 15f) e.putFloat("reserve", 20f)
             e.putBoolean("mig019", true).apply()
         }
+        // 0.21: varsayilan "gerektigi kadar sarj" (en cok %80). Dengeli hazir ayarindakiler gecer; ozel ayar korunur.
+        if (!prefs.getBoolean("mig021", false)) {
+            val e = prefs.edit()
+            val r = prefs.getFloat("reserve", 10f); val d = prefs.getFloat("reserveDest", 15f); val b = prefs.getFloat("bufferPct", 7f)
+            val ms = prefs.getFloat("minStopMin", 0f); val bk = prefs.getBoolean("requireBackup", true)
+            if (r == 10f && d == 15f && b == 7f && ms == 0f && bk) e.putBoolean("chargeToMax", false)
+            e.putBoolean("mig021", true).apply()
+        }
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
 
@@ -259,14 +267,14 @@ class AppState(context: Context) {
     fun applyPreset(i: Int) {
         when (i) {
             0 -> { reserve = 20f; reserveDest = 20f; bufferPct = 10f; requireBackup = true; minStopMin = 15f; chargeToMax = true }
-            1 -> { reserve = 10f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = true }
+            1 -> { reserve = 10f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = false }
             else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f; chargeToMax = false }
         }
     }
     /** Ayarlarin hangi hazir ayara uydugu; -1 = ozel. */
     fun currentPreset(): Int = when {
         reserve == 20f && reserveDest == 20f && bufferPct == 10f && requireBackup && minStopMin == 15f && chargeToMax -> 0
-        reserve == 10f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && chargeToMax -> 1
+        reserve == 10f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && !chargeToMax -> 1
         reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f && !chargeToMax -> 2
         else -> -1
     }
@@ -363,7 +371,7 @@ class AppState(context: Context) {
     var reserveDest: Float by floatPref("reserveDest", 15f)
     var maxCharge: Float by floatPref("maxCharge", 80f)
     /** Her durakta ust sinira (%80) kadar sarj; kapaliysa sure acisindan en iyi miktar. */
-    var chargeToMax: Boolean by boolPref("chargeToMax", true)
+    var chargeToMax: Boolean by boolPref("chargeToMax", false)
 
     // ---- kalici: konfor (klima ve isitma) ----
     /** 0 kapali, 1 eko, 2 normal */

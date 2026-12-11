@@ -59,10 +59,41 @@ public class Scenarios {
         new Sc("Ankara → Adana → Mersin", ANK, ll(36.800, 34.633), 560, "fiat-500e-42", S, 100).via(ADANA),
         new Sc("Ankara Kazan → İstanbul Kadıköy (kullanıcı rotası)", ll(40.205, 32.683), ll(40.990, 29.029), 430, "togg-t10f-lr-rwd", S, 90),
         new Sc("İstanbul → Antalya, Kurban Bayramı arifesi 09:00", ll(40.980, 28.870), ll(36.887, 30.703), 700, "tesla-model-y-rwd-2023", S, 90)
-                .at(java.time.ZonedDateTime.of(2027, 5, 15, 9, 0, 0, 0, Busy.TR).toInstant().toEpochMilli())
+                .at(java.time.ZonedDateTime.of(2027, 5, 15, 9, 0, 0, 0, Busy.TR).toInstant().toEpochMilli()),
+        // ---- Ek 24 rota: farkli illerden farkli illere, en az 400 km (beklenen km: kus ucusu x 1,3, %35 tolerans) ----
+        new Sc("İzmir → Antalya", ll(38.423, 27.143), ll(36.887, 30.703), 0, "mg-mg4-64", S, 90),
+        new Sc("İstanbul → Samsun", ll(40.990, 29.029), ll(41.287, 36.330), 0, "togg-t10x-lr-awd", W, 90),
+        new Sc("Bursa → Konya", ll(40.190, 29.060), ll(37.871, 32.485), 0, "renault-r5-52", S, 90),
+        new Sc("Eskişehir → Trabzon", ll(39.776, 30.520), ll(41.002, 39.717), 0, "kia-ev3-sr", S, 90),
+        new Sc("Antalya → Gaziantep", ll(36.887, 30.703), ll(37.066, 37.383), 0, "byd-seal-614-rwd", S, 90),
+        new Sc("İzmir → Konya", ll(38.423, 27.143), ll(37.871, 32.485), 0, "skoda-elroq-60", W, 90),
+        new Sc("Adana → Samsun", ll(37.000, 35.321), ll(41.287, 36.330), 0, "vw-id4-52", W, 90),
+        new Sc("Kayseri → İstanbul", ll(38.722, 35.487), ll(40.980, 28.870), 0, "volvo-ex30-er", S, 90),
+        new Sc("Trabzon → Van", ll(41.002, 39.717), ll(38.501, 43.373), 0, "togg-t10f-lr-awd", W, 100).temp(-6),
+        new Sc("Diyarbakır → Ankara", ll(37.910, 40.220), ll(39.920, 32.850), 0, "tesla-model-y-std-2025", S, 90),
+        new Sc("Marmaris → İstanbul", ll(36.855, 28.274), ll(40.990, 29.029), 0, "byd-dolphin-604", S, 90),
+        new Sc("Edirne → Ankara", ll(41.677, 26.556), ll(39.920, 32.850), 0, "peugeot-e2008-54", W, 90),
+        new Sc("Çanakkale → Antalya", ll(40.155, 26.414), ll(36.887, 30.703), 0, "opel-frontera-54", S, 90),
+        new Sc("Zonguldak → Antalya", ll(41.456, 31.799), ll(36.887, 30.703), 0, "hyundai-kona-64", S, 90),
+        new Sc("Malatya → İstanbul", ll(38.355, 38.309), ll(40.990, 29.029), 0, "kia-ev6-63-rwd", W, 90),
+        new Sc("Şanlıurfa → Mersin", ll(37.159, 38.796), ll(36.800, 34.633), 0, "citroen-ec3-aircross-54", S, 100),
+        new Sc("Antakya → Kayseri", ll(36.202, 36.160), ll(38.722, 35.487), 0, "togg-t10f-sr-rwd", S, 90),
+        new Sc("Denizli → Kayseri", ll(37.783, 29.094), ll(38.722, 35.487), 0, "bmw-ix1-edrive20", S, 90),
+        new Sc("Kastamonu → İzmir", ll(41.376, 33.776), ll(38.423, 27.143), 0, "cupra-born-77", W, 90),
+        new Sc("Rize → Ankara", ll(41.025, 40.517), ll(39.920, 32.850), 0, "byd-sealion7-718-rwd", W, 90),
+        new Sc("Van → Gaziantep", ll(38.501, 43.373), ll(37.066, 37.383), 0, "mg-zs-726", S, 90),
+        new Sc("İzmit → Isparta", ll(40.765, 29.940), ll(37.764, 30.556), 0, "peugeot-e208-54", S, 100),
+        new Sc("Aydın → Sivas", ll(37.845, 27.840), ll(39.750, 37.016), 0, "tesla-model-y-lr-awd-2025", W, 90),
+        new Sc("Ordu → Konya", ll(40.986, 37.879), ll(37.871, 32.485), 0, "togg-t10x-sr-rwd", W, 90)
     );
 
-    static int fails = 0;
+    static double gcKm(double[] a, double[] b) {
+        double r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r;
+        double h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+        return 2 * 6371 * Math.asin(Math.sqrt(h));
+    }
+
+    static int fails = 0, routeErrors = 0;
     static StringBuilder md = new StringBuilder();
     static void out(String f, Object... a) { String s = String.format(f, a); System.out.println(s); md.append(s).append('\n'); }
     static void check(boolean ok, String what) { if (!ok) { fails++; out("  - ❌ KONTROL: %s", what); } }
@@ -124,7 +155,12 @@ public class Scenarios {
                 List<Route.Point> wps = sc.via == null
                         ? Arrays.asList(new Route.Point("A", sc.a[0], sc.a[1], 0), new Route.Point("B", sc.b[0], sc.b[1], 0))
                         : Arrays.asList(new Route.Point("A", sc.a[0], sc.a[1], 0), new Route.Point("V", sc.via[0], sc.via[1], 0), new Route.Point("B", sc.b[0], sc.b[1], 0));
-                o = RouteBuilder.parseValhalla(post("https://valhalla1.openstreetmap.de/route", RouteBuilder.valhallaRequest(wps, null, false))).get(0);
+                RouteBuilder.OsrmRoute oo = null;
+                for (int t = 0; t < 4 && oo == null; t++) {
+                    try { oo = RouteBuilder.parseValhalla(post("https://valhalla1.openstreetmap.de/route", RouteBuilder.valhallaRequest(wps, null, false))).get(0); }
+                    catch (Exception e) { if (t == 3) throw e; Thread.sleep(10000L * (t + 1)); }
+                }
+                o = oo;
                 Thread.sleep(1500);
                 double[] elev = null;
                 for (int t = 0; t < 4 && elev == null; t++) {
@@ -135,10 +171,15 @@ public class Scenarios {
                 }
                 r = RouteBuilder.build("s" + n, sc.name, "A", "B", o, elev);
             } catch (Exception e) {
-                out("  ⚠️ rota servisi hatası: %s (kontrol dışı)%n", e); continue;
+                routeErrors++; out("  ⚠️ rota servisi hatası: %s (kontrol dışı)%n", e); continue;
             }
-            check(Math.abs(r.totalKm() - sc.expectKm) / sc.expectKm < 0.2,
+            if (sc.expectKm > 0) check(Math.abs(r.totalKm() - sc.expectKm) / sc.expectKm < 0.2,
                     String.format("rota uzunluğu %.0f km, beklenen ~%.0f km", r.totalKm(), sc.expectKm));
+            else {
+                double exp = gcKm(sc.a, sc.b) * 1.3;
+                check(Math.abs(r.totalKm() - exp) / exp < 0.35, String.format("rota uzunluğu %.0f km, beklenen ~%.0f km", r.totalKm(), exp));
+                check(r.totalKm() >= 400, String.format("ek test rotası en az 400 km olmalı (%.0f km)", r.totalKm()));
+            }
             List<Site> sites = Site.build(r, st, new Site.Filter());
             PlanParams p = new PlanParams();
             p.season = sc.season; p.startSocPct = sc.startSoc; p.avgSpeedKmh = o.avgSpeedKmh();
@@ -179,6 +220,10 @@ public class Scenarios {
                 prevKm = s.routeKm; prevDep = s.departSocPct;
             }
             check(res.arriveDestSocPct >= u.reserveAtDestinationPct - 1e-6, "varış rezervi");
+            if (!res.stops.isEmpty()) {
+                double avg = 0; for (PlanResult.Stop s : res.stops) avg += s.arriveSocPct;
+                out("  İstasyona ortalama varış %%%.0f", avg / res.stops.size());
+            }
             double spent = prevDep - res.arriveDestSocPct, flat = (r.totalKm() - prevKm) * wh / 10.0 / v.usableKwh;
             check(flat < 1 || (spent / flat > 0.55 && spent / flat < 1.8), String.format("son bacak enerjisi tutarsız: %%%.1f / %%%.1f", spent, flat));
             // Durak sayisi alt sinira yakin mi (asiri durak yok)
@@ -217,7 +262,8 @@ public class Scenarios {
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }
-        out("%nSonuç: %d senaryo, %d kontrol hatası.", SC.size(), fails);
+        out("%nSonuç: %d senaryo, %d kontrol hatası, %d rota servisi hatası.", SC.size(), fails, routeErrors);
+        if (routeErrors > 0) fails++;
         try (PrintWriter pw = new PrintWriter("scenarios.md", "UTF-8")) { pw.print(md); }
         if (fails > 0) System.exit(1);
     }

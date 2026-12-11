@@ -11,11 +11,11 @@ public final class PlanParams {
     /** Yolculukta sarj edilecek ust sinir (%). 80 ustu DC sarj belirgin yavaslar. */
     public double maxChargePct = 80;
     /**
-     * true: her durakta ust sinira (%80) kadar sarj edilir ("%25 ile gir, %80 ile cik").
-     * Son durakta yalnizca varisa yetecek kadar sarj edilir (gereksiz bekleme yok).
-     * false: her durakta sure acisindan en iyi miktar secilir.
+     * false (varsayilan, 0.21): her durakta bir sonraki duraga yetecek kadar sarj edilir (en cok ust sinir, %80);
+     * istasyona %10 civarinda varilir, durak sayisi en az durak kuraliyla belirlenir.
+     * true: ara duraklarda ust sinira kadar sarj (son durakta yalnizca gereken kadar).
      */
-    public boolean chargeToMax = true;
+    public boolean chargeToMax = false;
     /** Tuketime eklenen guven payi (%). */
     public double consumptionBufferPct = 10;
     /** Mevsim (sicaklik varsayilani buradan gelir). */

@@ -14,7 +14,8 @@ public class DefaultsTest {
         PlanParams p = new PlanParams();
         assertEquals(10, p.reserveAtStationPct, 0);
         assertEquals(80, p.maxChargePct, 0);
-        assertTrue(p.chargeToMax);
+        assertFalse(p.chargeToMax);
+        p.chargeToMax = true;
         assertTrue(p.copy().chargeToMax);
     }
 
@@ -23,6 +24,7 @@ public class DefaultsTest {
             Vehicle v = EngineTest.find(id);
             PlanParams p = new PlanParams();
             p.startSocPct = 90;
+            p.chargeToMax = true;
             PlanResult res = new Planner(r, s, v).plan(p);
             if (!res.feasible) continue;
             for (int i = 0; i < res.stops.size(); i++) {
@@ -35,9 +37,19 @@ public class DefaultsTest {
         }
     }
 
+    @Test public void defaultArrivesNearReserve() {
+        // Gerektigi kadar sarj: ara duraklara varis alt sinira yakin (ortalama %20'nin altinda)
+        Vehicle v = EngineTest.find("hyundai-ioniq5-58-rwd");
+        PlanResult res = new Planner(r, s, v).plan(new PlanParams());
+        assertTrue(res.feasible);
+        double sum = 0;
+        for (PlanResult.Stop st : res.stops) sum += st.arriveSocPct;
+        assertTrue(String.valueOf(sum / res.stops.size()), sum / res.stops.size() < 20);
+    }
+
     @Test public void optimalModeNeverSlowerThanFixed80() {
         Vehicle v = EngineTest.find("hyundai-ioniq5-58-rwd");
-        PlanParams fixed = new PlanParams();
+        PlanParams fixed = new PlanParams(); fixed.chargeToMax = true;
         PlanParams opt = new PlanParams(); opt.chargeToMax = false;
         PlanResult a = new Planner(r, s, v).plan(fixed), b = new Planner(r, s, v).plan(opt);
         assertTrue(a.feasible && b.feasible);

@@ -117,7 +117,7 @@ fun ResultScreen(state: AppState) {
                 if (r.feasible) {
                     item { EnergyCard(state, r) }
                     item { Timeline(state, r, clockAt) }
-                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state, clockAt(s.routeKm)) }
+                    itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state, clockAt(s.routeKm), i == r.stops.size - 1, r.paramsUsed.maxChargePct) }
                     item { Arrival(state, r, clockAt(state.planRoute.totalKm())) }
                 }
                 if (r.warnings.isNotEmpty()) item { WarningsCard(r.warnings) }
@@ -325,7 +325,7 @@ private fun Timeline(state: AppState, r: PlanResult, clockAt: (Double) -> Long?)
 }
 
 @Composable
-private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppState, at: Long?) {
+private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppState, at: Long?, last: Boolean = false, maxC: Double = 80.0) {
     var open by remember { mutableStateOf(false) }
     val kind = s.site.placeKind()
     val dark = at != null && Sun.isDark(s.site.lat, s.site.lon, at)
@@ -358,6 +358,10 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 Text("%80 üstü yavaş dolar: bu kısım ~${num(extra)} dk", style = MaterialTheme.typography.labelMedium, color = Tone.warn)
             }
             if (lonely) Text("Karanlıkta tenha konum", style = MaterialTheme.typography.labelMedium, color = Tone.danger)
+            if (s.departSocPct < maxC - 1) Text(
+                if (last) "Varışa yetecek kadar (güven payı dahil)."
+                else "Bir sonraki durağa yetecek kadar (güven payı dahil). İstersen %${num(maxC)}'e kadar doldurabilirsin.",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (s.waitMin >= 3) Text(
                 "Yoğunluk: ${s.busyLevel.label} · ~${num(s.waitMin)} dk bekleme olabilir" + (s.busyPeriod?.let { " ($it)" } ?: ""),
                 style = MaterialTheme.typography.labelMedium,

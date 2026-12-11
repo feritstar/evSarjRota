@@ -223,7 +223,7 @@ private fun ChargeRuleNote(state: AppState) {
     val head = if (state.currentPreset() == 1) "Varsayılan şarj kuralı" else "Şarj kuralın"
     val body = if (state.chargeToMax)
         "İstasyona en az %$r şarjla girilir, ${pctTo(state.maxCharge.toDouble())} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %$d) yetecek kadar şarj edilir."
-    else "İstasyona en az %$r şarjla girilir; her durakta gerektiği kadar (en fazla %$m) şarj edilir. Varışta en az %$d."
+    else "En az durakla planlanır. İstasyona en az %$r şarjla girilir; her durakta bir sonraki durağa yetecek kadar (en çok %$m) şarj edilir. Varışta en az %$d."
     val extra = " Klima/ısıtma ayarın tüketime eklenir" + (if (state.busyAware) "; bayram/tatil yoğunluğu hesaba katılır." else ".")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)

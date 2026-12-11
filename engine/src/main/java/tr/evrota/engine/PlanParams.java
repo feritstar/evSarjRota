@@ -32,8 +32,8 @@ public final class PlanParams {
     public double stopOverheadMin = 6;
     /** Bir duragin en kisa suresi (dk): mola zaten verilecekse bu sure sarjla doldurulur. */
     public double minStopMin = 15;
-    /** Iki durak arasi azami surus suresi (dk). 0 = kapali. */
-    public double maxDriveMin = 120;
+    /** Iki durak arasi azami surus suresi (dk). 0 = kapali (0.15'ten beri varsayilan: surucu molasini kendisi verir). */
+    public double maxDriveMin = 0;
     /** Secilen istasyon calismazsa bir sonrakine yetecek sarj sarti. */
     public boolean requireBackup = true;
     /** Yedek istasyona varista en az kalacak sarj (%). */

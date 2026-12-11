@@ -1,8 +1,13 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.22.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.23.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.23'te yenilenenler
+- **Android Auto (1. adım):** araç ekranında harita ve yanında yakın şarj istasyonları listesi (Android Auto'nun şarj uygulaması şablonu; haritayı Android Auto çizer, işaretler ve liste uygulamadan gelir). Serbest sürüşte telefondaki canlı liste ve tahmini şarj, planlı yolculukta kalan duraklar, yolculuk yokken aracın konumuna en yakın hızlı (≥50 kW) istasyonlar gösterilir; araç ilerledikçe 3 sn'de bir yenilenir. Bir istasyona dokununca yol tarifi aracın navigasyonuna (Google Haritalar) gider. Serbest sürüşte "Durum" düğmesi tahmini şarjı sesli söyler.
+  - Test: Android Auto uygulamasında sürüm numarasına 10 kez dokunarak geliştirici modunu aç, ⋮ → Geliştirici ayarları → "Bilinmeyen kaynaklar"ı işaretle; telefon araca bağlanınca uygulama listesinde Rota2Go görünür. Play Store'a çıkmadan önce Google'ın araç uygulaması incelemesi gerekir.
+- **Senaryo testinde rakım önbelleği:** 40 rotanın rakım verisi CI önbelleğinde tutulur; ikinci çalıştırmadan itibaren servis çağrılmaz, rakımsız (düz yol) test kalmaz.
 
 ## 0.22'de yenilenenler
 - **Serbest sürüşte mesafeler aracın konumuna göre canlı:** konum en seyrek 5 sn'de bir alınır (GPS yokken ağ konumu yedek), liste ve tahmini şarj her konumda güncellenir; 10 km altında mesafe ondalıklı gösterilir; başlıkta "konum x sn önce" yazar.

@@ -36,6 +36,8 @@ public final class Navigator {
     private final Guidance g;
     private int seg = -1;
     private double along = Double.NaN;
+    /** Ulasilan en ileri nokta: geri kayma (donus yolunda gidis seridine oturma) bununla engellenir. */
+    private double maxAlong = Double.NaN;
     private int offCount = 0;
     private boolean offRoute = false;
     private final boolean[] saidFar, saidMid, saidNear;
@@ -73,7 +75,10 @@ public final class Navigator {
             if (lateral < limit * 0.6) offRoute = false;
         }
         // Rota disindayken konum ilerletilmez (yanlis manevra anonsu olmasin)
-        if (!offRoute) { seg = (int) best[2]; along = best[0]; }
+        if (!offRoute) {
+            seg = (int) best[2]; along = best[0];
+            maxAlong = Double.isNaN(maxAlong) ? along : Math.max(maxAlong, along);
+        }
         st.alongKm = along;
         st.lateralM = lateral;
         st.offRoute = offRoute;
@@ -165,9 +170,8 @@ public final class Navigator {
             double d2 = px * px + py * py;
             if (windowed && !Double.isNaN(prev)) {
                 double kmHere = g.cum[i] + t * (g.cum[i + 1] - g.cum[i]);
-                double jump = kmHere - prev;
-                // 300 m'den fazla ileri ya da 50 m'den fazla geri: 40 m ceza (derece^2 cinsinden)
-                if (jump > 0.3 || jump < -0.05) {
+                // 300 m'den fazla ileri ya da ulasilan en ileri noktanin 30 m'den fazla gerisi: 40 m ceza
+                if (kmHere - prev > 0.3 || kmHere < maxAlong - 0.03) {
                     double pen = Math.sqrt(d2) + 40 / 111_195.0;
                     d2 = pen * pen;
                 }

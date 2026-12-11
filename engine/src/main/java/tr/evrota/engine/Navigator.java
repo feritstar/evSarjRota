@@ -56,9 +56,10 @@ public final class Navigator {
     public State update(double lat, double lon, double accuracyM, double speedKmh) {
         State st = new State();
         double[] best = project(lat, lon, seg >= 0);
-        if (best == null || (seg >= 0 && best[1] > 150)) {
+        // Pencerede iyi eslesme yoksa (tunel cikisi, uzun GPS boslugu) tum rota taranir
+        if (best == null || (seg >= 0 && best[1] > OFF_ROUTE_M)) {
             double[] full = project(lat, lon, false);
-            if (full != null && (best == null || full[1] < best[1])) best = full;
+            if (full != null && (best == null || full[1] < best[1] - 20)) best = full;
         }
         if (best == null) return st;
         double lateral = best[1];
@@ -148,7 +149,9 @@ public final class Navigator {
         int n = p.size();
         if (n < 2) return null;
         int from = 0, to = n - 2;
-        if (windowed) { from = Math.max(0, seg - 3); to = Math.min(n - 2, seg + 400); }
+        if (windowed) { from = Math.max(0, seg - 30); to = Math.min(n - 2, seg + 400); }
+        // Yonca kavsak / kendine yakin gecen yol: ileriye buyuk sicrama ancak belirgin sekilde daha yakinsa kabul
+        double prev = along;
         double cos = Math.cos(Math.toRadians(lat));
         double bestD2 = Double.MAX_VALUE, bestKm = 0; int bestSeg = -1;
         for (int i = from; i <= to; i++) {
@@ -160,13 +163,25 @@ public final class Navigator {
             double t = len2 == 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2));
             double px = ax + t * dx, py = ay + t * dy;
             double d2 = px * px + py * py;
+            if (windowed && !Double.isNaN(prev)) {
+                double kmHere = g.cum[i] + t * (g.cum[i + 1] - g.cum[i]);
+                double jump = kmHere - prev;
+                // 300 m'den fazla ileri ya da 50 m'den fazla geri: 40 m ceza (derece^2 cinsinden)
+                if (jump > 0.3 || jump < -0.05) {
+                    double pen = Math.sqrt(d2) + 40 / 111_195.0;
+                    d2 = pen * pen;
+                }
+            }
             if (d2 < bestD2 - 1e-14) {
                 bestD2 = d2; bestSeg = i;
                 bestKm = g.cum[i] + t * (g.cum[i + 1] - g.cum[i]);
             }
         }
         if (bestSeg < 0) return null;
-        double meters = Math.sqrt(bestD2) * 111_195.0;
+        double[] a = p.get(bestSeg), b = p.get(bestSeg + 1);
+        double tt = (g.cum[bestSeg + 1] - g.cum[bestSeg]) <= 0 ? 0 : (bestKm - g.cum[bestSeg]) / (g.cum[bestSeg + 1] - g.cum[bestSeg]);
+        double plat = a[0] + tt * (b[0] - a[0]), plon = a[1] + tt * (b[1] - a[1]);
+        double meters = Math.hypot((plon - lon) * cos, plat - lat) * 111_195.0;
         return new double[]{bestKm, meters, bestSeg};
     }
 }

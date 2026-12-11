@@ -59,6 +59,8 @@ public class GuidanceTest {
         assertEquals("1 buçuk kilometre sonra", Guidance.distPhrase(1480));
         assertEquals("2 kilometre sonra", Guidance.distPhrase(2010));
         assertEquals("80 metre sonra", Guidance.distPhrase(77));
+        assertEquals("K-15 numaralı çıkıştan sağdan çıkın", Guidance.lower("K-15 numaralı çıkıştan sağdan çıkın"));
+        assertEquals("sağa dönün", Guidance.lower("Sağa dönün"));
     }
 
     /** 90 km/h, saniyede bir konum: uzak, orta, yakin anonslari sirayla ve birer kez. */
@@ -76,7 +78,6 @@ public class GuidanceTest {
             arrived |= st.arrived;
         }
         String all = String.join(" | ", said);
-        System.out.println("SAID: " + all);
         assertTrue(all, all.contains("12 kilometre boyunca düz devam edin, sonra sağa dönün."));
         assertTrue(all, all.contains("2 kilometre sonra, sağa dönün, Atatürk Bulvarı."));
         assertTrue(all, all.contains("800 metre sonra, sağa dönün, Atatürk Bulvarı."));

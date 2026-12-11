@@ -41,6 +41,7 @@ public class NavSim {
                 double[] p = at(g, km);
                 double nlat = rnd.nextGaussian() * 6 / 111195.0, nlon = rnd.nextGaussian() * 6 / 85000.0;
                 Navigator.State st = nav.update(p[0] + nlat, p[1] + nlon, 10, v);
+                if (st.offRoute && !off) System.out.printf(Locale.US, "  ! rota disi: km %.2f yanal %.0f m%n", km, st.lateralM);
                 off |= st.offRoute; arrived |= st.arrived;
                 for (String s : st.speak) { System.out.printf(Locale.US, "  km %6.2f  %s%n", km, s); lines++; }
                 if (st.next >= 0 && st.distToNextM < 120) near.add(st.next);

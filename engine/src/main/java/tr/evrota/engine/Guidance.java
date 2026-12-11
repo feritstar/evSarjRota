@@ -112,8 +112,8 @@ public final class Guidance {
             int gi = Math.min((Integer) r[1], all.size() - 1);
             int leg = (Integer) r[2];
             int type = (int) MiniJson.num(m, "type", 0);
-            String street = firstText(m.get("street_names"));
-            if (street.isEmpty()) street = firstText(m.get("begin_street_names"));
+            String street = streetName(m.get("street_names"));
+            if (street.isEmpty()) street = streetName(m.get("begin_street_names"));
             String toward = "", exitNo = "";
             Object sign = m.get("sign");
             if (sign != null) {
@@ -137,6 +137,16 @@ public final class Guidance {
         if (arr == null) return "";
         List<Object> a = MiniJson.arr(arr);
         return a.isEmpty() ? "" : String.valueOf(a.get(0));
+    }
+
+    /** Okunabilir ilk yol adi; "26-27" gibi yalnizca rakamdan olusan il yolu kodlari atlanir (sesli okununca anlamsiz). */
+    private static String streetName(Object arr) {
+        if (arr == null) return "";
+        for (Object o : MiniJson.arr(arr)) {
+            String s = String.valueOf(o).trim();
+            if (!s.isEmpty() && !s.matches("[0-9 .\\-/]+")) return s;
+        }
+        return "";
     }
 
     private static String elemText(Object arr) {
@@ -174,8 +184,8 @@ public final class Guidance {
             case RAMP_LEFT: return "Soldaki bağlantı yoluna girin";
             case EXIT_RIGHT: return (m.exitNo.isEmpty() ? "" : m.exitNo + " numaralı çıkıştan ") + "sağdan çıkın";
             case EXIT_LEFT: return (m.exitNo.isEmpty() ? "" : m.exitNo + " numaralı çıkıştan ") + "soldan çıkın";
-            case STAY_RIGHT: return "Sağ şeritten devam edin";
-            case STAY_LEFT: return "Sol şeritten devam edin";
+            case STAY_RIGHT: return "Sağdan devam edin";
+            case STAY_LEFT: return "Soldan devam edin";
             case MERGE: case MERGE_RIGHT: case MERGE_LEFT: return "Yola katılın";
             case ROUNDABOUT_ENTER:
                 return m.roundaboutExit > 0 && m.roundaboutExit < ORD.length
@@ -220,7 +230,9 @@ public final class Guidance {
 
     /** Bas harfi kucultur (bir cumlenin devami olarak soylemek icin): "Sağa dönün" -> "sağa dönün". */
     static String lower(String s) {
-        if (s.isEmpty() || Character.isDigit(s.charAt(0))) return s;
+        // "K-15 numaralı çıkıştan" gibi kod ile baslayan cumleler oldugu gibi kalir
+        String first = s.split(" ", 2)[0];
+        if (s.isEmpty() || first.matches(".*\\d.*")) return s;
         return s.substring(0, 1).toLowerCase(new Locale("tr", "TR")) + s.substring(1);
     }
 

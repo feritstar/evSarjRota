@@ -51,7 +51,10 @@ public class NavSim {
                 Guidance.Maneuver m = g.maneuvers.get(i);
                 if (m.silent()) continue;
                 spoken++;
-                if (!near.contains(i)) { missing++; System.out.println("  ! manevra yakindan gorulmedi: " + Guidance.phrase(m)); }
+                double gap = 1e9;
+                for (int k = i - 1; k >= 0; k--) if (!g.maneuvers.get(k).silent()) { gap = (m.km - g.maneuvers.get(k).km) * 1000; break; }
+                // Onceki manevraya 250 m'den yakinsa "ardından ..." ile birlikte soylenmistir
+                if (!near.contains(i) && gap >= 250) { missing++; System.out.printf(Locale.US, "  ! manevra yakindan gorulmedi: km %.2f (oncekine %.0f m) %s%n", m.km, gap, Guidance.phrase(m)); }
             }
             System.out.println("  -> " + lines + " anons, " + spoken + " sesli manevra, rota disi=" + off + ", varis=" + arrived);
             if (off || !arrived || missing > 0) problems++;

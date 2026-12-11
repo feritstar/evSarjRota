@@ -274,10 +274,14 @@ public class EngineTest {
         Vehicle v = find("togg-t10x-sr-rwd");
         PlanParams p = new PlanParams();
         p.season = EnergyModel.Season.WINTER;
-        assertFalse(new Planner(r, s, v).planWithFallback(p).feasible);
-        p.maxChargePct = 90;
-        PlanResult res = new Planner(r, s, v).planWithFallback(p);
+        p.reserveAtStationPct = 12;
+        assertFalse(new Planner(r, s, v).plan(p).feasible);
+        // Varsayilan (%25 / %80) ile dogrudan plan yok; gevsetme %90'a cikarak bulur ve uyarir
+        PlanParams d = new PlanParams();
+        d.season = EnergyModel.Season.WINTER;
+        PlanResult res = new Planner(r, s, v).planWithFallback(d);
         assertTrue(res.warnings.toString(), res.feasible);
+        assertTrue(res.warnings.toString(), res.paramsUsed.maxChargePct >= 90 || res.paramsUsed.reserveAtStationPct < 25);
         assertReservesHeld(res, res.paramsUsed);
     }
 

@@ -4,12 +4,18 @@ package tr.evrota.engine;
 public final class PlanParams {
     /** Yola cikis sarji (%). */
     public double startSocPct = 90;
-    /** Sarj istasyonuna varista en az kalacak sarj (%). */
-    public double reserveAtStationPct = 12;
+    /** Sarj istasyonuna varista en az kalacak sarj (%). Varsayilan: %25 ile gir. */
+    public double reserveAtStationPct = 25;
     /** Varis noktasinda en az kalacak sarj (%). */
     public double reserveAtDestinationPct = 15;
     /** Yolculukta sarj edilecek ust sinir (%). 80 ustu DC sarj belirgin yavaslar. */
     public double maxChargePct = 80;
+    /**
+     * true: her durakta ust sinira (%80) kadar sarj edilir ("%25 ile gir, %80 ile cik").
+     * Son durakta yalnizca varisa yetecek kadar sarj edilir (gereksiz bekleme yok).
+     * false: her durakta sure acisindan en iyi miktar secilir.
+     */
+    public boolean chargeToMax = true;
     /** Tuketime eklenen guven payi (%). */
     public double consumptionBufferPct = 10;
     /** Mevsim (sicaklik varsayilani buradan gelir). */
@@ -63,6 +69,7 @@ public final class PlanParams {
         p.reserveAtStationPct = reserveAtStationPct;
         p.reserveAtDestinationPct = reserveAtDestinationPct;
         p.maxChargePct = maxChargePct;
+        p.chargeToMax = chargeToMax;
         p.consumptionBufferPct = consumptionBufferPct;
         p.season = season;
         p.tempOverrideC = tempOverrideC;

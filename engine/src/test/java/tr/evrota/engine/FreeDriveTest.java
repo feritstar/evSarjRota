@@ -35,7 +35,9 @@ public class FreeDriveTest {
 
     /** Hic durmadan surus: uygun bolge bir kez, son guvenli istasyon 15/3 km uyarilari, gecince alarm. */
     @Test public void warnsBeforeLastSafeStationAndAlarmsAfterPassing() {
-        FreeDrive f = new FreeDrive(r, sites, v, new PlanParams(), 90);
+        PlanParams pp = new PlanParams();
+        pp.reserveAtStationPct = 12; // senaryo eski %12 rezerviyle kurgulandi
+        FreeDrive f = new FreeDrive(r, sites, v, pp, 90);
         long[] t = {0};
         List<FreeDrive.Event> ev = drive(f, 0, Math.min(r.totalKm(), 420), t, 0);
         assertEquals(ev.toString(), 1, count(ev, FreeDrive.Kind.COMFORT_ZONE));
@@ -51,7 +53,7 @@ public class FreeDriveTest {
         assertTrue(iC < iF && iF < iN && iN < iP);
         // son guvenli istasyona varis sarji rezerv + pay ustunde
         for (FreeDrive.Event e : ev) if (e.kind == FreeDrive.Kind.LAST_SAFE_NEAR)
-            assertTrue(e.socAtSite >= new PlanParams().reserveAtStationPct + FreeDrive.SAFETY_MARGIN_PCT - 1e-9);
+            assertTrue(e.socAtSite >= pp.reserveAtStationPct + FreeDrive.SAFETY_MARGIN_PCT - 1e-9);
     }
 
     @Test public void chargingResetsEstimateAndWarnings() {

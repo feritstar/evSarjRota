@@ -27,19 +27,48 @@ public final class Planner {
     public PlanResult planWithFallback(PlanParams params) {
         PlanResult r = plan(params);
         if (r.feasible) return r;
-        // Istasyon boslugu batarya penceresini asiyorsa kisit gevsetmek ise yaramaz: bosuna yeniden deneme
-        if (worstGapPct(params) > params.maxChargePct - params.reserveAtStationPct) return r;
         PlanParams p = params.copy();
         List<String> relaxed = new ArrayList<>();
+        // Istasyon boslugu en genis pencereyi (%10 -> %100) bile asiyorsa gevsetmek ise yaramaz
+        if (worstGapPct(params) > 100 - Math.min(params.reserveAtStationPct, 10)) {
+            List<String> w = new ArrayList<>();
+            w.add(diagnoseInfeasible(params));
+            return PlanResult.infeasible(route.totalKm(), whKm(params), w, params);
+        }
         if (p.maxDriveMin > 0) {
             p.maxDriveMin = 0;
             relaxed.add(String.format("%.0f dakikada bir mola kuralı bu rotada sağlanamadı; daha uzun bacaklar var.", params.maxDriveMin));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
+        if (p.chargeToMax) {
+            p.chargeToMax = false;
+            relaxed.add(String.format("Bazı duraklarda %%%.0f'e kadar şarj etmek yerine gereken kadar şarj edilecek.", params.maxChargePct));
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
+        if (p.reserveAtStationPct > 15) {
+            p.reserveAtStationPct = 15;
+            relaxed.add(String.format("DİKKAT: İstasyonlar seyrek; istasyona varış alt sınırı %%%.0f yerine %%15 alındı.", params.reserveAtStationPct));
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
+        if (p.maxChargePct < 90) {
+            p.maxChargePct = 90;
+            relaxed.add("DİKKAT: Uzun istasyon boşluğu nedeniyle bazı duraklarda %90'a kadar şarj gerekiyor (%80 üstü şarj yavaştır).");
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
         if (p.requireBackup) {
             p.requireBackup = false;
             relaxed.add("DİKKAT: Yedek istasyon şartı sağlanamadı. 'KRİTİK' işaretli durak çalışmazsa bir sonraki istasyona yetmeyebilir.");
+            r = plan(p);
+            if (r.feasible) return withExtraWarnings(r, relaxed);
+        }
+        if (p.reserveAtStationPct > 10 || p.maxChargePct < 100) {
+            p.reserveAtStationPct = Math.min(p.reserveAtStationPct, 10);
+            p.maxChargePct = 100;
+            relaxed.add("DİKKAT: Plan ancak istasyona %10 ile girip %100'e kadar şarj ederek mümkün. Yavaş gidin, istasyonları önceden arayın.");
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
@@ -169,6 +198,8 @@ public final class Planner {
                         if (j > nextForced[i]) break;
                         if (nodeKm(j) - nodeKm(i) > maxReachKm) break;
                         boolean dest = j == n + 1;
+                        // "%80 ile cik": ara duraklarda ust sinira kadar sarj; son durakta yalnizca gereken kadar
+                        if (p.chargeToMax && i > 0 && !dest && d < maxC) continue;
                         double arrive = d - e[i][j];
                         double reserve = dest ? p.reserveAtDestinationPct : p.reserveAtStationPct;
                         if (arrive < reserve) continue;

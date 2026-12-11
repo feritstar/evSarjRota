@@ -123,23 +123,22 @@ fun FreeDriveScreen(state: AppState) {
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
 
     val header: @Composable () -> Unit = {
+        // Dar panel icin alt alta: baslik, konum yasi, rota disi uyarisi
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(if (Journey.offRoute) "Yakınındaki istasyonlar" else "Önündeki istasyonlar")
-                Spacer(Modifier.weight(1f))
-                val age = if (Journey.lastFixMs > 0) (now - Journey.lastFixMs) / 1000 else -1
-                Text(
-                    when {
-                        age < 0 -> "GPS bekleniyor"
-                        age > 60 -> "konum ${age / 60} dk önce"
-                        else -> "konum ${age} sn önce"
-                    } + (Journey.currentKm?.takeIf { !Journey.offRoute }?.let { String.format(TR, " · rota km %.0f", it) } ?: ""),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (age > 60) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (Journey.offRoute) Text("Rotanın dışındasın: mesafeler bulunduğun yerden yaklaşık yol mesafesidir.",
-                style = MaterialTheme.typography.labelMedium, color = Tone.warn)
+            Text(if (Journey.offRoute) "Yakındaki istasyonlar" else "Önündeki istasyonlar",
+                style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            val age = if (Journey.lastFixMs > 0) (now - Journey.lastFixMs) / 1000 else -1
+            Text(
+                when {
+                    age < 0 -> "GPS bekleniyor"
+                    age > 60 -> "konum ${age / 60} dk önce"
+                    else -> "konum ${age} sn önce"
+                } + (Journey.currentKm?.takeIf { !Journey.offRoute }?.let { String.format(TR, " · km %.0f", it) } ?: ""),
+                style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (age > 60) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (Journey.offRoute) Text("Rotanın dışındasın · mesafeler yaklaşık",
+                style = MaterialTheme.typography.labelSmall, color = Tone.warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     val rows: LazyListScope.() -> Unit = {
@@ -147,35 +146,29 @@ fun FreeDriveScreen(state: AppState) {
         items(ahead, key = { it.site.id }) { a -> AheadRow(a) { openPoint(context, a.site.lat, a.site.lon, prettyName(a.site.name)) } }
     }
 
-    if (landscape) {
-        // Arac ekrani duzeni: solda harita, sagda sabit panel (baslik sabit, liste canli)
-        Row(Modifier.fillMaxSize()) {
-            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead, Modifier.weight(0.58f).fillMaxSize())
-            Column(Modifier.weight(0.42f).fillMaxSize().padding(horizontal = 12.dp)) {
-                Spacer(Modifier.size(6.dp))
-                header()
-                Spacer(Modifier.size(6.dp))
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rows()
-                    item { Spacer(Modifier.size(8.dp)) }
-                }
+    // Sarj karti menude ("Sarj durumu") ve ust cubukta; burada yalniz harita + sabit, canli liste.
+    val panel: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
+            Spacer(Modifier.size(6.dp))
+            header()
+            Spacer(Modifier.size(6.dp))
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                rows()
+                item { Spacer(Modifier.size(8.dp)) }
             }
         }
+    }
+    if (landscape) {
+        // Arac ekrani duzeni: harita %70, sagda sabit liste %30
+        Row(Modifier.fillMaxSize()) {
+            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead, Modifier.weight(0.7f).fillMaxSize())
+            panel(Modifier.weight(0.3f).fillMaxSize().padding(horizontal = 8.dp))
+        }
     } else {
-        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Spacer(Modifier.size(4.dp)) }
-            item {
-                LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead,
-                    Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(16.dp)))
-            }
-            item { FreeSocCard(compact = false) { socDialog = true } }
-            item { header() }
-            rows()
-            item {
-                TextButton(onClick = { Journey.end(context, state); state.screen = Screen.HOME }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Serbest sürüşü bitir", color = Tone.danger)
-                }
-            }
+        // Dikey: ustte harita, altta sabit liste
+        Column(Modifier.fillMaxSize()) {
+            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, ahead, Modifier.weight(0.55f).fillMaxWidth())
+            panel(Modifier.weight(0.45f).fillMaxWidth().padding(horizontal = 12.dp))
         }
     }
     FreeSocDialog(socDialog || FreeUi.socRequest) { socDialog = false; FreeUi.socRequest = false }
@@ -183,36 +176,35 @@ fun FreeDriveScreen(state: AppState) {
 
 @Composable
 private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
+    // Dar panele sigsin diye sikistirilmis satir (yatay %30 ve dikey ayni boyut)
     val s = a.site
     val price = s.priceTlKwh()
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
             .background(if (a.lastSafe) Tone.warnBg else MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onGo).padding(12.dp).alpha(if (a.reachable) 1f else 0.45f),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .clickable(onClick = onGo).padding(horizontal = 8.dp, vertical = 6.dp).alpha(if (a.reachable) 1f else 0.45f),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(56.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp)) {
             Text((if (a.approx) "≈" else "") + (if (a.distKm < 10) String.format(TR, "%.1f", maxOf(0.0, a.distKm)) else num(a.distKm)),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text("km", style = MaterialTheme.typography.labelSmall, color = muted)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ico(placeIcon(s.placeKind()), size = 16.dp, tint = Tone.success)
-                Text(" " + prettyName(s.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconText(R.drawable.ic_bolt, "${num(s.maxKw())} kW")
-                if (s.stations.size > 1) Text("${s.stations.size} istasyon", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!price.isNaN()) IconText(R.drawable.ic_toll, String.format(TR, "%.2f TL", price))
-                IconText(R.drawable.ic_battery, if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "yetmez",
-                    color = if (a.reachable) energyColor(a.arriveSocPct) else Tone.danger)
-            }
-            if (a.lastSafe) Text("Menzilindeki son istasyon", style = MaterialTheme.typography.labelMedium, color = Tone.warn, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f)) {
+            Text(prettyName(s.name), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(
+                "${num(s.maxKw())} kW",
+                if (s.stations.size > 1) "${s.stations.size} ist." else null,
+                if (!price.isNaN()) String.format(TR, "%.2f TL", price) else null
+            ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (a.lastSafe) "Son istasyon · varış ${pct(a.arriveSocPct)}" else if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "şarj yetmez",
+                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                color = when { !a.reachable -> Tone.danger; a.lastSafe -> Tone.warn; else -> energyColor(a.arriveSocPct) })
         }
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
-            Ico(R.drawable.ic_navigate, size = 20.dp, tint = Tone.success)
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+            Ico(R.drawable.ic_navigate, size = 16.dp, tint = Tone.success)
         }
     }
 }

@@ -1,90 +1,10 @@
-name: Servis kontrolu (elle)
-
-# Dis servislerin bekledigimiz alanlari dondurdugunu dogrular (ucretli yol, ucretsiz rota, hava tahmini, Overpass).
-on:
-  workflow_dispatch:
-
+name: probe
+on: workflow_dispatch
 jobs:
-  probe:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - name: Uctan uca (Valhalla + rakim + EPDK + OSM, aksam kalkisi)
-        run: |
-          mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/E2E.java
-          cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c E2E
-      - name: Yer arama servisleri
-        run: |
-          for q in ankara etimesgut kizilay bolu; do
-            curl -s -o /dev/null -m 25 -A "EVRota/0.5 (hobi projesi; github.com/feritstar/evSarjRota)" -w "photon $q: HTTP %{http_code} %{time_total}s %{size_download}B\n" "https://photon.komoot.io/api/?q=$q&limit=8&bbox=25.5,35.5,45.0,42.5" || echo "photon $q: zaman asimi/hata $?"
-            curl -s -o /dev/null -m 25 -A "Rota2Go/0.14 (github.com/feritstar/evSarjRota)" -w "nominatim $q: HTTP %{http_code} %{time_total}s %{size_download}B\n" "https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=tr&limit=8&accept-language=tr&addressdetails=1" || echo "nominatim $q: hata $?"
-            sleep 1
-          done
-      - name: EPDK alanlari (fiyat var mi?)
-        run: |
-          curl -s -m 180 -X GET --data "{}" -A "Rota2Go-probe/1.0" -H "Content-Type: application/json" -H "Accept: application/json" https://apigateway.epdk.gov.tr/sarjIstasyonlari -o e.json || true
-          python3 - <<'PY'
-          import json, collections, re
-          d = json.load(open("e.json"))
-          recs = d if isinstance(d, list) else (d.get("data") or d.get("result") or [])
-          print("ust anahtarlar:", list(d.keys()) if isinstance(d, dict) else "liste", "kayit:", len(recs))
-          top, sock = collections.Counter(), collections.Counter()
-          for r in recs:
-              top.update(k for k, v in r.items() if v not in (None, "", []))
-              for s in r.get("soketler") or []:
-                  if isinstance(s, dict): sock.update(k for k, v in s.items() if v not in (None, "", []))
-          print("istasyon alanlari (dolu sayisi):", dict(top))
-          print("soket alanlari (dolu sayisi):", dict(sock))
-          pat = re.compile("fiyat|ucret|ücret|price|tarife|bedel|tl", re.I)
-          shown = 0
-          for r in recs:
-              hits = {k: v for k, v in r.items() if pat.search(k)}
-              for s in r.get("soketler") or []:
-                  if isinstance(s, dict): hits.update({"soket." + k: v for k, v in s.items() if pat.search(k)})
-              if hits and any(v not in (None, "", []) for v in hits.values()):
-                  print("ornek:", r.get("marka"), hits); shown += 1
-              if shown >= 8: break
-          print("ornek kayit:", json.dumps(recs[0], ensure_ascii=False)[:1500] if recs else "-")
-          PY
-      - name: OSRM ucretli yol sinifi
-        run: |
-          for c in "28.98,41.03;27.14,38.42" "32.85,39.93;28.98,41.03"; do
-            curl -s -A "Rota2Go-probe/1.0" "https://router.project-osrm.org/route/v1/driving/$c?overview=false&steps=true" -o r.json
-            python3 - "$c" <<'PY'
-          import json, sys
-          d = json.load(open("r.json"))
-          r = d["routes"][0]
-          toll = sum(s["distance"] for l in r["legs"] for s in l["steps"] if "toll" in (s.get("intersections") or [{}])[0].get("classes", []))
-          anyc = set(c for l in r["legs"] for s in l["steps"] for i in s.get("intersections", []) for c in i.get("classes", []))
-          print(sys.argv[1], f"OSRM {r['distance']/1000:.0f} km {r['duration']/60:.0f} dk ucretli {toll/1000:.0f} km siniflar {sorted(anyc)}")
-          PY
-          done
-      - name: Valhalla (FOSSGIS) ucretli / ucretsiz
-        run: |
-          for c in "41.03,28.98,38.42,27.14" "39.93,32.85,41.03,28.98"; do
-            IFS=, read a b x y <<< "$c"
-            for tolls in 1.0 0.0; do
-              body="{\"locations\":[{\"lat\":$a,\"lon\":$b},{\"lat\":$x,\"lon\":$y}],\"costing\":\"auto\",\"costing_options\":{\"auto\":{\"use_tolls\":$tolls}},\"units\":\"kilometers\",\"language\":\"tr-TR\"}"
-              curl -s -A "Rota2Go-probe/1.0" -H "Content-Type: application/json" -d "$body" https://valhalla1.openstreetmap.de/route -o v.json
-              python3 - "$c use_tolls=$tolls" <<'PY'
-          import json, sys
-          d = json.load(open("v.json"))
-          if "trip" not in d: print(sys.argv[1], "HATA", str(d)[:200]); sys.exit()
-          t = d["trip"]; s = t["summary"]
-          toll = sum(m.get("length", 0) for l in t["legs"] for m in l["maneuvers"] if m.get("toll"))
-          print(sys.argv[1], f"Valhalla {s['length']:.0f} km {s['time']/60:.0f} dk has_toll={s.get('has_toll')} ucretli manevra km {toll:.0f}")
-          PY
-              sleep 2
-            done
-          done
-      - name: Overpass yaniti
-        run: |
-          for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter; do
-            code=$(curl -s -o o.txt -w "%{http_code}" -A "Rota2Go-data/1.0" --data-urlencode 'data=[out:json][timeout:120];area["ISO3166-1"="TR"][admin_level=2]->.tr;(nwr["highway"="services"](area.tr););out center qt;' "$u")
-            echo "$u HTTP $code $(head -c 150 o.txt | tr '\n' ' ')"
-          done
+      - run: |
+          curl -s -X POST https://valhalla1.openstreetmap.de/route -H 'Content-Type: application/json' -A 'Rota2Go probe' \
+            -d '{"locations":[{"lat":39.9208,"lon":32.8541},{"lat":39.9334,"lon":32.8597},{"lat":39.97,"lon":32.75}],"costing":"auto","units":"kilometers","directions_type":"maneuvers","language":"tr-TR"}' \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d["trip"]; print("lang",t.get("language")); [print(json.dumps(m,ensure_ascii=False)) for l in t["legs"] for m in l["maneuvers"][:12]]'

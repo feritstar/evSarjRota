@@ -1,8 +1,12 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.19.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.20.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.20'de yenilenenler
+- **İklimlendirme iki evreli:** yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon ısıtma yüksek kademede (soğuk ya da sıcak kalmış kabini oda sıcaklığına getirme) sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık ~40 W, direksiyon çoğunlukla kapalı ~20 W). Fazladan enerji yolun ilk ~30 dakikalık kısmına eklenir; şarj molasından sonra 15 dk, yarım şiddette yeniden ısınma/soğutma sayılır. Yolda yeniden planlamada (araç zaten ısınmış) çıkış evresi eklenmez.
+- Ayarlar ve "Hava ve tüketim" kartı çıkış evresinin ek kWh'ini gösterir.
 
 ## 0.19'da yenilenenler
 - **İstasyona varış alt sınırı %10** (önceki %25). Ayarına dokunmamış kullanıcılar otomatik geçer.

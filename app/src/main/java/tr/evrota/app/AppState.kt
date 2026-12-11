@@ -105,6 +105,22 @@ class AppState(context: Context) {
     init {
         // 0.15: zorunlu mola kalkti (surucu molasini kendisi verir); eski kurulumlarda bir kez kapatilir
         if (!prefs.getBoolean("mig015", false)) prefs.edit().putBoolean("breaksOn", false).putBoolean("mig015", true).apply()
+        // 0.18: yeni varsayilan "istasyona en az %25 ile gir, %80 ile cik". Ayarina dokunmamis (eski Dengeli/Guvenli)
+        // kullanicilar yeni hazir ayara gecer; ozel ayarli kullanicinin degerleri korunur, eski davranis (gerektigi kadar sarj) surer.
+        if (!prefs.getBoolean("mig018", false)) {
+            val e = prefs.edit()
+            if (prefs.contains("reserve")) {
+                val r = prefs.getFloat("reserve", 12f); val d = prefs.getFloat("reserveDest", 12f); val b = prefs.getFloat("bufferPct", 7f)
+                val bk = prefs.getBoolean("requireBackup", true); val ms = prefs.getFloat("minStopMin", 0f)
+                when {
+                    r == 12f && d == 12f && b == 7f && bk && ms == 0f -> e.putFloat("reserve", 25f).putFloat("reserveDest", 15f)
+                    r == 20f && d == 15f && b == 10f && bk && ms == 15f -> e.putFloat("reserve", 30f).putFloat("reserveDest", 20f)
+                    r == 10f && d == 10f && b == 5f && !bk && ms == 0f -> e.putBoolean("chargeToMax", false)
+                    else -> e.putBoolean("chargeToMax", false)
+                }
+            }
+            e.putBoolean("mig018", true).apply()
+        }
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
 
@@ -229,16 +245,16 @@ class AppState(context: Context) {
     /** Guvenlik hazir ayari: 0 guvenli, 1 dengeli, 2 hizli. Mola zorunlulugu acmaz. */
     fun applyPreset(i: Int) {
         when (i) {
-            0 -> { reserve = 20f; reserveDest = 15f; bufferPct = 10f; requireBackup = true; minStopMin = 15f }
-            1 -> { reserve = 12f; reserveDest = 12f; bufferPct = 7f; requireBackup = true; minStopMin = 0f }
-            else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f }
+            0 -> { reserve = 30f; reserveDest = 20f; bufferPct = 10f; requireBackup = true; minStopMin = 15f; chargeToMax = true }
+            1 -> { reserve = 25f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = true }
+            else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f; chargeToMax = false }
         }
     }
     /** Ayarlarin hangi hazir ayara uydugu; -1 = ozel. */
     fun currentPreset(): Int = when {
-        reserve == 20f && reserveDest == 15f && bufferPct == 10f && requireBackup && minStopMin == 15f -> 0
-        reserve == 12f && reserveDest == 12f && bufferPct == 7f && requireBackup && minStopMin == 0f -> 1
-        reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f -> 2
+        reserve == 30f && reserveDest == 20f && bufferPct == 10f && requireBackup && minStopMin == 15f && chargeToMax -> 0
+        reserve == 25f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && chargeToMax -> 1
+        reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f && !chargeToMax -> 2
         else -> -1
     }
 
@@ -308,7 +324,7 @@ class AppState(context: Context) {
     var priceVersion by mutableStateOf(0)
 
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
-    fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, bufferPct,
+    fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, chargeToMax, bufferPct,
         requireBackup, batteryHealth, avoidTolls, planPriority, consumptionAdjust, relSpeed, maxSpeed, stopPref, minSockets,
         avoidHighways, avoidFerries, allowSlow, weatherMode, manualTemp, preferredOpsJson, excludedOpsJson).joinToString("|")
 
@@ -329,9 +345,11 @@ class AppState(context: Context) {
     var planError: String? by mutableStateOf(null)
 
     // ---- kalici: planlama ayarlari ----
-    var reserve: Float by floatPref("reserve", 12f)
-    var reserveDest: Float by floatPref("reserveDest", 12f)
+    var reserve: Float by floatPref("reserve", 25f)
+    var reserveDest: Float by floatPref("reserveDest", 15f)
     var maxCharge: Float by floatPref("maxCharge", 80f)
+    /** Her durakta ust sinira (%80) kadar sarj; kapaliysa sure acisindan en iyi miktar. */
+    var chargeToMax: Boolean by boolPref("chargeToMax", true)
     var breaksOn: Boolean by boolPref("breaksOn", false)
     var breakMin: Float by floatPref("breakMin", 120f)
     var minStopMin: Float by floatPref("minStopMin", 0f)
@@ -407,6 +425,7 @@ class AppState(context: Context) {
         p.reserveAtStationPct = reserve.toDouble()
         p.reserveAtDestinationPct = reserveDest.toDouble()
         p.maxChargePct = maxCharge.toDouble()
+        p.chargeToMax = chargeToMax
         p.maxDriveMin = if (breaksOn) breakMin.toDouble() else 0.0
         p.minStopMin = minStopMin.toDouble()
         p.requireBackup = requireBackup

@@ -6,6 +6,9 @@ on:
   push:
     branches: [ "test-*" ]
 
+permissions:
+  contents: write
+
 jobs:
   scenarios:
     runs-on: ubuntu-latest
@@ -20,6 +23,13 @@ jobs:
         run: |
           mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/Scenarios.java
           cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c Scenarios
+      - name: Raporu scenario-report dalina yaz
+        if: always()
+        run: |
+          cp scenarios.md /tmp/r.md 2>/dev/null || echo "rapor yok" > /tmp/r.md
+          git config user.name "rota2go-bot"; git config user.email "actions@users.noreply.github.com"
+          git checkout -q --orphan scenario-report && git rm -rqf . && cp /tmp/r.md scenarios.md
+          git add scenarios.md && git commit -qm "Senaryo raporu ${GITHUB_SHA::7}" && git push -qf origin scenario-report
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -111,6 +111,7 @@ fun PlanScreen(state: AppState) {
                 }
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (!state.freeMode) ChargeRuleNote(state)
         }
 
         // Sabit alt cubuk: hata + planla
@@ -212,4 +213,27 @@ private fun ModeSwitch(state: AppState) {
         "Durak planlanmaz. Yolda önündeki istasyonları görürsün; şarj azalınca ve menzildeki son istasyona yaklaşınca sesli uyarı alırsın.",
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+}
+
+
+/** Plan oncesi bilgi: hangi sarj kuraliyla planlanacagi (varsayilan: %25 ile gir, %80 ile cik). */
+@Composable
+private fun ChargeRuleNote(state: AppState) {
+    val r = num(state.reserve.toDouble()); val m = num(state.maxCharge.toDouble()); val d = num(state.reserveDest.toDouble())
+    val head = if (state.currentPreset() == 1) "Varsayılan şarj kuralı" else "Şarj kuralın"
+    val body = if (state.chargeToMax)
+        "İstasyona en az %$r şarjla girilir, ${pctTo(state.maxCharge.toDouble())} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %$d) yetecek kadar şarj edilir."
+    else "İstasyona en az %$r şarjla girilir; her durakta gerektiği kadar (en fazla %$m) şarj edilir. Varışta en az %$d."
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable { state.screen = Screen.SETTINGS }.padding(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Ico(R.drawable.ic_battery_charging, size = 18.dp, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(start = 10.dp).weight(1f)) {
+            Text(head, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Değiştirmek için dokun → Ayarlar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
 }

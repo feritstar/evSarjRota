@@ -119,6 +119,9 @@ class AppState(context: Context) {
                     else -> e.putBoolean("chargeToMax", false)
                 }
             }
+            // Durak tercihi yeniden siralandi: 0 = en az durak (yeni varsayilan), 1 = dengeli, 2 = en kisa sure.
+            // Eski 0 (varsayilan) ve 2 ("en az") -> 0; eski 1 ("daha az", 15 dk) -> 1 (ayni ceza).
+            if (prefs.getInt("stopPref", 0) == 2) e.putInt("stopPref", 0)
             e.putBoolean("mig018", true).apply()
         }
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
@@ -211,7 +214,7 @@ class AppState(context: Context) {
     var relSpeed: Float by floatPref("relSpeed", 100f)
     /** Azami seyir hizi (km/h). */
     var maxSpeed: Float by floatPref("maxSpeed", 130f)
-    /** 0 = dengeli, 1 = daha az durak, 2 = en az durak */
+    /** 0 = en az durak (varsayilan), 1 = dengeli, 2 = en kisa sure */
     var stopPref: Int by intPref("stopPref", 0)
     /** Bir sitede en az DC soket. */
     var minSockets: Int by intPref("minSockets", 1)
@@ -436,7 +439,7 @@ class AppState(context: Context) {
         p.avgSpeedKmh = minOf(p.avgSpeedKmh * rel, maxSpeed * 0.85)
         p.cruiseKmh = minOf(110.0 * rel, maxSpeed.toDouble())
         p.consumptionAdjustPct = consumptionAdjust.toDouble()
-        p.extraStopPenaltyMin = when (stopPref) { 1 -> 15.0; 2 -> 45.0; else -> 0.0 }
+        p.extraStopPenaltyMin = when (stopPref) { 1 -> 15.0; 2 -> 0.0; else -> 60.0 }
         p.preferredOperators = preferredOps.map { tr.evrota.engine.Prices.norm(it) }.toMutableSet()
         p.forcedStationIds = forcedStations.map { it.first }.toMutableSet()
         p.departureEpochMs = departureMs ?: System.currentTimeMillis()

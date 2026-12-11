@@ -47,8 +47,11 @@ public final class PlanParams {
     public double defaultPriceTlKwh = 13.0;
     /** Surus profili: tuketim duzeltmesi (%, ornek +10 = %10 fazla tuketim). */
     public double consumptionAdjustPct = 0;
-    /** Durak tercihi: her durak icin amac fonksiyonuna eklenen ek dakika (daha az durak icin). */
-    public double extraStopPenaltyMin = 0;
+    /**
+     * Durak tercihi: her durak icin amac fonksiyonuna eklenen ek dakika. Varsayilan 60: once en az durak,
+     * esit durakta en kisa sure (kisa "ust uste doldurma" duraklari secilmez). 0 = yalnizca toplam sure.
+     */
+    public double extraStopPenaltyMin = 60;
     /** Tercih edilen isletmeciler (Prices.norm bicimi). Bos degilse tercih disi sitelere ceza. */
     public java.util.Set<String> preferredOperators = new java.util.HashSet<>();
     public double nonPreferredPenaltyMin = 10;

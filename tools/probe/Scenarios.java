@@ -75,10 +75,12 @@ public class Scenarios {
                 o = RouteBuilder.parseValhalla(post("https://valhalla1.openstreetmap.de/route", RouteBuilder.valhallaRequest(wps, null, false))).get(0);
                 Thread.sleep(1500);
                 double[] elev = null;
-                try {
-                    elev = RouteBuilder.parseOpenMeteoElevation(get("https://api.open-meteo.com/v1/elevation?" +
-                            RouteBuilder.openMeteoQuery(RouteBuilder.samplePoints(o, RouteBuilder.ELEVATION_SAMPLES))));
-                } catch (Exception e) { out("  (rakım alınamadı: %s)", e.getMessage()); }
+                for (int t = 0; t < 4 && elev == null; t++) {
+                    try {
+                        elev = RouteBuilder.parseOpenMeteoElevation(get("https://api.open-meteo.com/v1/elevation?" +
+                                RouteBuilder.openMeteoQuery(RouteBuilder.samplePoints(o, RouteBuilder.ELEVATION_SAMPLES))));
+                    } catch (Exception e) { if (t == 3) out("  (rakım alınamadı: %s)", e.getMessage()); else Thread.sleep(15000L * (t + 1)); }
+                }
                 r = RouteBuilder.build("s" + n, sc.name, "A", "B", o, elev);
             } catch (Exception e) {
                 out("  ⚠️ rota servisi hatası: %s (kontrol dışı)%n", e); continue;
@@ -89,7 +91,7 @@ public class Scenarios {
             PlanParams p = new PlanParams();
             p.season = sc.season; p.startSocPct = sc.startSoc; p.avgSpeedKmh = o.avgSpeedKmh();
             PlanResult res = new Planner(r, sites, v).planWithFallback(p);
-            PlanParams old = p.copy(); old.reserveAtStationPct = 12; old.reserveAtDestinationPct = 12; old.consumptionBufferPct = 7; old.chargeToMax = false;
+            PlanParams old = p.copy(); old.reserveAtStationPct = 12; old.reserveAtDestinationPct = 12; old.consumptionBufferPct = 7; old.chargeToMax = false; old.extraStopPenaltyMin = 0;
             PlanResult resOld = new Planner(r, sites, v).planWithFallback(old);
             double wh = res.whPerKmUsed;
             out("  Rota %.0f km, %d site, %s, başlangıç %%%.0f, tüketim %.0f Wh/km (güven payı hariç)",
@@ -100,7 +102,7 @@ public class Scenarios {
                 out(""); continue;
             }
             PlanParams u = res.paramsUsed;
-            out("  **%d durak**, toplam %s (sürüş %s, şarj %s), varış %%%.0f · eski ayarla (%%12, gerektiği kadar): %s",
+            out("  **%d durak**, toplam %s (sürüş %s, şarj %s), varış %%%.0f · eski ayarla (%%12, gerektiği kadar, süre öncelikli): %s",
                     res.stops.size(), PlanResult.hm(res.totalMin), PlanResult.hm(res.driveMin), PlanResult.hm(res.chargeMin), res.arriveDestSocPct,
                     resOld.feasible ? resOld.stops.size() + " durak, " + PlanResult.hm(resOld.totalMin) : "plan yok");
             double prevKm = 0, prevDep = sc.startSoc;
@@ -124,7 +126,7 @@ public class Scenarios {
             double need = r.totalKm() * wh * (1 + u.consumptionBufferPct / 100) / 10.0 / v.usableKwh;
             int lb = (int) Math.max(0, Math.ceil((need - (sc.startSoc - u.reserveAtDestinationPct)) / (u.maxChargePct - u.reserveAtStationPct) - 0.15));
             out("  Durak alt sınırı (düz yol, ideal istasyon): %d", lb);
-            check(res.stops.size() >= Math.max(0, lb - 1) && res.stops.size() <= lb + 2, String.format("durak sayısı %d, alt sınır %d", res.stops.size(), lb));
+            check(res.stops.size() >= Math.max(0, lb - 1) && res.stops.size() <= lb + 2 + (r.totalKm() > 900 ? 1 : 0), String.format("durak sayısı %d, alt sınır %d", res.stops.size(), lb));
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }

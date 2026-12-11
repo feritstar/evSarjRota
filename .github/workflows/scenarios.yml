@@ -23,6 +23,31 @@ jobs:
         run: |
           mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/Scenarios.java
           cp -r engine/src/main/resources/* /tmp/c/ && java -cp /tmp/c Scenarios
+      - name: EPDK acik verisinde musaitlik alani var mi?
+        if: always()
+        run: |
+          curl -s -m 180 -X GET --data "{}" -A "Rota2Go-probe/1.0" -H "Content-Type: application/json" https://apigateway.epdk.gov.tr/sarjIstasyonlari -o e.json || true
+          python3 - <<'PY' >> scenarios.md
+          import json, collections
+          try:
+              d = json.load(open("e.json"))
+          except Exception as ex:
+              print("\n## EPDK alanlari\nokunamadi:", ex); raise SystemExit
+          recs = d if isinstance(d, list) else (d.get("data") or d.get("result") or [])
+          top, sock, vals = collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter)
+          for r in recs:
+              top.update(k for k, v in r.items() if v not in (None, "", []))
+              for s in r.get("soketler") or []:
+                  if isinstance(s, dict):
+                      sock.update(k for k, v in s.items() if v not in (None, "", []))
+                      for k, v in s.items():
+                          if isinstance(v, (str, int, bool)) and len(str(v)) < 30: vals[k][str(v)] += 1
+          print("\n## EPDK acik veri alanlari (%d kayit)" % len(recs))
+          print("istasyon:", dict(top.most_common(40)))
+          print("soket:", dict(sock.most_common(40)))
+          for k, c in vals.items():
+              if len(c) <= 12: print("  soket.%s degerleri:" % k, dict(c.most_common(12)))
+          PY
       - name: Raporu scenario-report dalina yaz
         if: always()
         run: |

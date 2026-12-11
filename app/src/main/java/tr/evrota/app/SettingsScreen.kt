@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -97,11 +98,11 @@ fun SettingsScreen(state: AppState) {
         )
 
         SectionTitle("Duraklar")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("Dengeli", "Daha az", "En az").forEachIndexed { i, label ->
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf("En az durak", "Dengeli", "En kısa süre").forEachIndexed { i, label ->
                 FilterChip(selected = state.stopPref == i, onClick = { state.stopPref = i; state.result = null }, label = { Text(label) })
             }
-            InfoButton("Durak sayısı", "Daha az / En az: biraz daha uzun süre pahasına durak sayısını azaltır (daha uzun şarjlar). Güvenlik payları değişmez.")
+            InfoButton("Durak sayısı", "En az durak (varsayılan): önce durak sayısını en aza indirir, eşitse en kısa süreyi seçer. Dengeli: her durağı 15 dk sayar. En kısa süre: toplam süreye bakar; kısa ve sık duraklar çıkabilir. Güvenlik payları değişmez.")
         }
         SliderSetting(
             "Bir durağın en kısa süresi: ${num(state.minStopMin.toDouble())} dk",

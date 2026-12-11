@@ -4,6 +4,16 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.24'te yenilenenler
+
+- Ekran yan çevrilince uygulama yeniden yüklenmiyor, düzen anında uyum sağlıyor.
+- Yatay modda sol menü kaydırılabiliyor.
+- Serbest sürüş haritasında işaretler artık liste numarası göstermiyor; bir noktada birden fazla istasyon varsa istasyon sayısı yazıyor, tek istasyonda düz nokta.
+- Şarj durumu kartı menüde ayrı "Şarj durumu" sekmesine taşındı; yatay modda sağdaki istasyon listesi sabit ve aracın konumuna göre güncelleniyor.
+- Haritalardaki +/- yakınlaştırma düğmeleri kaldırıldı (iki parmakla yakınlaştırma).
+- Serbest sürüş durumu (tahmini şarj, menzil, GPS) üst çubuğa alındı, ikinci satır kaldırıldı; "Bitir" üst çubukta.
+- Araç ekranında (Android Auto) da işaretler istasyon sayısını gösteriyor.
+
 ## 0.23'te yenilenenler
 - **Android Auto (1. adım):** araç ekranında harita ve yanında yakın şarj istasyonları listesi (Android Auto'nun şarj uygulaması şablonu; haritayı Android Auto çizer, işaretler ve liste uygulamadan gelir). Serbest sürüşte telefondaki canlı liste ve tahmini şarj, planlı yolculukta kalan duraklar, yolculuk yokken aracın konumuna en yakın hızlı (≥50 kW) istasyonlar gösterilir; araç ilerledikçe 3 sn'de bir yenilenir. Bir istasyona dokununca yol tarifi aracın navigasyonuna (Google Haritalar) gider. Serbest sürüşte "Durum" düğmesi tahmini şarjı sesli söyler.
   - Test: Android Auto uygulamasında sürüm numarasına 10 kez dokunarak geliştirici modunu aç, ⋮ → Geliştirici ayarları → "Bilinmeyen kaynaklar"ı işaretle; telefon araca bağlanınca uygulama listesinde Rota2Go görünür. Play Store'a çıkmadan önce Google'ın araç uygulaması incelemesi gerekir.

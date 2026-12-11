@@ -1,8 +1,16 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.17.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.18.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.18'de yenilenenler
+- **Yeni varsayılan şarj kuralı:** istasyona en az %25 ile girilir, %80'e kadar şarj edilip çıkılır; son durakta yalnızca varışa (en az %15) yetecek kadar şarj edilir. Plan ekranında hangi kuralla planlanacağı yazar; dokununca ayarlara gider. Ayarlarda "Her durakta %80'e kadar şarj et" anahtarı ile kapatılabilir.
+- **En az durak varsayılan oldu:** planlayıcı önce durak sayısını en aza indirir, eşitse en kısa süreyi seçer (kısa "üstüne doldurma" durakları çıkmaz). Durak tercihi: En az durak (varsayılan) / Dengeli / En kısa süre.
+- **Seyrek istasyonlu rotalarda kademeli gevşetme:** plan çıkmazsa sırasıyla "gerektiği kadar şarj", istasyona varış %15, şarj üst sınırı %90, yedek istasyon şartı ve en son %10 / %100 denenir; her gevşetme uyarı olarak yazılır.
+- Ayarına dokunmamış kullanıcılar yeni varsayılana geçer; özel ayarı olanların değerleri korunur.
+- Motorun kendi varsayılanında kalmış olan "120 dakikada bir mola" kuralı kaldırıldı (uygulama 0.15'ten beri kapatıyordu).
+- **Yayın öncesi senaryo testi** (`.github/workflows/scenarios.yml`, `tools/probe/Scenarios.java`): gerçek rota, rakım ve EPDK istasyonlarıyla 13 Türkiye rotası (bayram, yaz tatili, batıdan doğuya, küçük batarya, kış) planlanır; durak sırası, %25/%80 kuralı, varış rezervi, bacak enerjisi tutarlılığı ve "gerçekten en az durak mı" kontrol edilir.
 
 ## 0.17'de yenilenenler
 - **Araç kataloğu Türkiye'ye göre ayıklandı:** Seçim listesinde yalnızca Türkiye'de resmi satılmış batarya versiyonları görünür (148 versiyon). Türkiye'ye hiç gelmeyenler gizlendi: Tesla Model 3, VW ID.3, Skoda Elroq 85, Kia EV9 76,1 kWh, MG4 77 kWh, Peugeot e-3008 98 kWh vb. (42 versiyon).

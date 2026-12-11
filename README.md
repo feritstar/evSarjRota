@@ -4,6 +4,10 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.25'te yenilenenler
+
+- Serbest sürüşte üst çubuktaki "tahmini %X" yazısına (kalem simgesi) dokununca şarj düzeltme penceresi açılıyor; menüye gitmeye gerek yok.
+
 ## 0.24'te yenilenenler
 
 - Ekran yan çevrilince uygulama yeniden yüklenmiyor, düzen anında uyum sağlıyor.

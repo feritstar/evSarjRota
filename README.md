@@ -4,6 +4,13 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.28'de yenilenenler
+
+- Adım adım sesli yol tarifi (deneme, Ayarlar > Sesli uyarılar, varsayılan kapalı): "300 metre sonra, sağa dönün, Atatürk Bulvarı" gibi Türkçe komutlar; otoyolda 2 km / 800 m / son an, şehirde 400 veya 250 m / son an anonsu; uzun düz yolda "… kilometre boyunca düz devam edin"; yakın art arda manevralarda "ardından …".
+- Ekranın üstünde manevra şeridi (simge, mesafe, cümle, kalan km ve süre).
+- Rotadan çıkınca (3 konum üst üste 60 m'den uzak) yol tarifi yeniden hesaplanır; planlı yolculukta sıradaki şarj durakları, serbest sürüşte ara noktalar hedefe eklenir.
+- Yol tarifi motoru 8 gerçek Türkiye rotasında (şehir içi, otoyol, yonca kavşak, ara duraklı) saniyede bir konumla benzetildi; tüm manevralar anons edildi, sapmalar algılandı.
+
 ## 0.27'de yenilenenler
 
 - Canlı haritada üst üste binen istasyon işaretleri tek dairede birleşiyor; dairede toplam istasyon sayısı yazıyor, yakınlaştırınca ayrılıyor. Birleşik daireye dokununca içindeki noktalar listeleniyor.

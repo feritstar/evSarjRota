@@ -67,6 +67,11 @@ object Journey {
     var freeRangeKm by mutableStateOf<Double?>(null)
     var freeDestOk by mutableStateOf(false)
     var freeAhead by mutableStateOf<List<FreeDrive.Ahead>>(emptyList())
+    /** Aracin son konumu (serbest surus haritasi icin). */
+    var carLat by mutableStateOf<Double?>(null)
+    var carLon by mutableStateOf<Double?>(null)
+    /** Son konum guncellemesi (epoch ms); ekranda "x sn once". */
+    var lastFixMs by mutableStateOf(0L)
     /** Istasyonda durdu: yeni sarj sorulacak. */
     var askSoc by mutableStateOf<String?>(null)
     /** Serbest surus: duzenli anons araligi (km). */
@@ -259,6 +264,7 @@ object Journey {
         freeAhead = f.ahead(12)
         currentKm = f.km().takeIf { !it.isNaN() }
         offRoute = f.isOffRoute()
+        if (!f.carLat().isNaN()) { carLat = f.carLat(); carLon = f.carLon(); lastFixMs = System.currentTimeMillis() }
     }
 
     /** Serbest surus durum cumlesi ("Soyle" dugmesi). */
@@ -307,7 +313,7 @@ object Journey {
 
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
-        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList()
+        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null
         // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir
     }
 
@@ -426,7 +432,12 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         lm.removeUpdates(this)
         try {
             // Duraga uzakken seyrek (pil), yakinda ve rota disinda sik
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, if (f) 2_000L else 15_000L, 0f, this, Looper.getMainLooper())
+            // Serbest surus: liste ve harita canli guncellenir (en seyrek 5 sn)
+            val slowMs = if (Journey.free != null) 5_000L else 15_000L
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, if (f) 2_000L else slowMs, 0f, this, Looper.getMainLooper())
+            // GPS yokken (tunel, kapali alan) ag konumu yedek olarak kullanilir
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10_000L, 0f, this, Looper.getMainLooper())
         } catch (e: Exception) {
             Journey.message = "Konum alınamıyor: izin ya da GPS kapalı"
         }
@@ -436,7 +447,11 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     private val main = android.os.Handler(Looper.getMainLooper())
     @Volatile private var evaluating = false
 
+    private var lastGpsMs = 0L
+
     override fun onLocationChanged(loc: Location) {
+        if (loc.provider == LocationManager.GPS_PROVIDER) lastGpsMs = System.currentTimeMillis()
+        else if (System.currentTimeMillis() - lastGpsMs < 15_000 || (loc.hasAccuracy() && loc.accuracy > 500)) return
         val speed = if (loc.hasSpeed()) loc.speed * 3.6 else Double.NaN
         Journey.free?.let { onFree(it, loc, speed); return }
         val m = Journey.monitor ?: return

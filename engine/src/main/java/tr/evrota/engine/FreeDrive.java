@@ -36,8 +36,14 @@ public final class FreeDrive {
         public final Site site;
         public final double distKm, arriveSocPct;
         public final boolean reachable, lastSafe;
+        /** true: rota disinda; mesafe arac konumundan kus ucusu x yol katsayisi (yaklasik). */
+        public final boolean approx;
         Ahead(Site site, double distKm, double arriveSocPct, boolean reachable, boolean lastSafe) {
+            this(site, distKm, arriveSocPct, reachable, lastSafe, false);
+        }
+        Ahead(Site site, double distKm, double arriveSocPct, boolean reachable, boolean lastSafe, boolean approx) {
             this.site = site; this.distKm = distKm; this.arriveSocPct = arriveSocPct; this.reachable = reachable; this.lastSafe = lastSafe;
+            this.approx = approx;
         }
     }
 
@@ -57,6 +63,12 @@ public final class FreeDrive {
     private String dwellSite;
     private Site stoppedAt;
     private long dwellStart;
+    /** Son arac konumu (NaN: henuz konum yok) ve rota disinda katedilen yol (km). */
+    private double carLat = Double.NaN, carLon = Double.NaN, offKm = 0;
+    /** Rota disinda yol mesafesi tahmini: kus ucusu x bu katsayi. */
+    public static final double ROAD_FACTOR = 1.25;
+    /** Rota disindayken listelenecek en uzak istasyon (km). */
+    public static final double NEARBY_MAX_KM = 150;
 
     public FreeDrive(Route route, List<Site> sites, Vehicle v, PlanParams p, double startSoc) {
         this.route = route;
@@ -70,6 +82,10 @@ public final class FreeDrive {
     }
 
     public double km() { return km; }
+    public double carLat() { return carLat; }
+    public double carLon() { return carLon; }
+    /** Km basina batarya yuzdesi (duz yol, guven payi dahil). */
+    double perKmPct() { return whKm / 1000.0 * buf / v.usableKwh * 100.0; }
     public boolean isOffRoute() { return offRoute; }
 
     /** a'dan b'ye (rota km) enerji, batarya yuzdesi (Planner ile ayni model). */
@@ -82,14 +98,15 @@ public final class FreeDrive {
     }
 
     /** Tahmini sarj (%) verilen rota km'sinde. */
-    public double socAt(double atKm) { return socRef - pctBetween(kmRef, atKm); }
+    public double socAt(double atKm) { return socRef - pctBetween(kmRef, atKm) - offKm * perKmPct(); }
 
-    /** Anlik tahmini sarj. */
-    public double socNow() { return Double.isNaN(km) ? socRef : socAt(km); }
+    /** Anlik tahmini sarj (rota disinda gidilen yol dahil). */
+    public double socNow() { return Double.isNaN(km) ? socRef - offKm * perKmPct() : socAt(km); }
 
     /** Surucu gercek sarji girdi (sarj sonrasi ya da arac ekranindan). */
     public void confirmSoc(double soc) {
         socRef = soc;
+        offKm = 0;
         if (!Double.isNaN(km)) kmRef = km;
         refSet = true;
         if (soc > COMFORT_PCT + 10) { comfortSaid = false; announced.clear(); }
@@ -102,8 +119,7 @@ public final class FreeDrive {
 
     /** Rezerve kadar gidilebilecek yaklasik km. */
     public double rangeKm() {
-        double perKm = whKm / 1000.0 * buf / v.usableKwh * 100.0;
-        return Math.max(0, (socNow() - p.reserveAtStationPct) / perKm);
+        return Math.max(0, (socNow() - p.reserveAtStationPct) / perKmPct());
     }
 
     /** Menzildeki son istasyon (guvenlik payiyla); varisa yetiyorsa null. */
@@ -118,8 +134,24 @@ public final class FreeDrive {
         return best;
     }
 
+    /** Aracin konumuna gore yakin istasyonlar (rota disinda): kus ucusu x ROAD_FACTOR, yakindan uzaga. */
+    public List<Ahead> nearby(int max) {
+        List<Ahead> out = new ArrayList<>();
+        double soc = socNow(), per = perKmPct();
+        for (Site s : sites) {
+            double d = Geo.distKm(carLat, carLon, s.lat, s.lon) * ROAD_FACTOR;
+            if (d > NEARBY_MAX_KM) continue;
+            double a = soc - d * per;
+            out.add(new Ahead(s, d, a, a >= p.reserveAtStationPct, false, true));
+        }
+        out.sort((x, y) -> Double.compare(x.distKm, y.distKm));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
+
     /** Ilerideki istasyonlar (en fazla max), yakindan uzaga. */
     public List<Ahead> ahead(int max) {
+        // Rota disinda (ya da rotaya hic girilmediyse): aracin konumuna en yakin istasyonlar, yaklasik yol mesafesiyle
+        if ((offRoute || Double.isNaN(km)) && !Double.isNaN(carLat)) return nearby(max);
         double from = Double.isNaN(km) ? 0 : km;
         Site ls = lastSafe();
         List<Ahead> out = new ArrayList<>();
@@ -139,10 +171,20 @@ public final class FreeDrive {
     public List<Event> update(double lat, double lon, long timeMs, double speedKmh, double periodicKm) {
         List<Event> out = new ArrayList<>();
         Route.Projection pr = route.project(lat, lon);
+        // Rota disinda gidilen yol: ardisik konumlar arasi (sicramalari ele)
+        if (!Double.isNaN(carLat) && (offRoute || pr.lateralKm > TripMonitor.OFF_ROUTE_KM)) {
+            double step = Geo.distKm(carLat, carLon, lat, lon);
+            if (step < 5) offKm += step;
+        }
+        carLat = lat; carLon = lon;
         if (pr.lateralKm > TripMonitor.OFF_ROUTE_KM) {
             if (!offRoute) { offRoute = true; out.add(new Event(Kind.OFF_ROUTE, null, 0, 0, 0)); }
         } else {
-            if (offRoute) { offRoute = false; out.add(new Event(Kind.BACK_ON_ROUTE, null, 0, 0, 0)); }
+            if (offRoute) {
+                offRoute = false; out.add(new Event(Kind.BACK_ON_ROUTE, null, 0, 0, 0));
+                // Rotaya donuldu: rota uzerinde ilerlenen kisim zaten km farkiyla sayilacak, cifte sayma
+                if (!Double.isNaN(km) && pr.km > km) offKm = Math.max(0, offKm - (pr.km - km));
+            }
             km = pr.km;
         }
         // Girilen sarj "simdi"dir: ilk konumda referans km buraya alinir

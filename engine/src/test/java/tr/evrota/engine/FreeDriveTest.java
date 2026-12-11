@@ -102,4 +102,44 @@ public class FreeDriveTest {
         assertFalse(f.ahead(10).isEmpty());
         assertNotNull(f.ahead(1).get(0).site);
     }
+
+    /** Rota disinda: liste arac konumuna gore yakin istasyonlar; araba yaklastikca mesafe azalir, yol tuketimi sayilir. */
+    @Test public void offRouteListsNearbyByCarPosition() {
+        FreeDrive f = new FreeDrive(r, sites, v, new PlanParams(), 80);
+        Site target = sites.get(sites.size() / 2);
+        // Hedef istasyonun 40 km kuzeyinden ona dogru (rotadan uzak) yaklas
+        double[] prev = null; double lastDist = Double.MAX_VALUE; double lastSoc = 81;
+        long t = 0;
+        for (int i = 0; i <= 8; i++) {
+            double lat = target.lat + 0.36 * (1 - i / 10.0) + 0.0, lon = target.lon + 0.30;
+            t += 60_000;
+            f.update(lat, lon, t, 90, 0);
+            List<FreeDrive.Ahead> a = f.ahead(12);
+            assertFalse(a.isEmpty());
+            assertTrue(a.get(0).approx);
+            FreeDrive.Ahead tgt = null;
+            for (FreeDrive.Ahead x : a) if (x.site.id.equals(target.id)) tgt = x;
+            if (tgt != null) { assertTrue("mesafe azalmali", tgt.distKm < lastDist + 1e-9); lastDist = tgt.distKm; }
+            for (int k = 1; k < a.size(); k++) assertTrue(a.get(k).distKm >= a.get(k - 1).distKm);
+            assertTrue(f.socNow() <= lastSoc + 1e-9);
+            lastSoc = f.socNow();
+        }
+        assertTrue(f.isOffRoute());
+        assertTrue("rota disinda gidilen yol sarji dusurmeli", f.socNow() < 80);
+        f.confirmSoc(70);
+        assertEquals(70, f.socNow(), 1e-9);
+    }
+
+    /** Rota uzerinde ilerledikce istasyon mesafeleri azalir. */
+    @Test public void onRouteDistancesShrinkAsCarMoves() {
+        FreeDrive f = new FreeDrive(r, sites, v, new PlanParams(), 90);
+        long[] t = {0};
+        drive(f, 0, 30, t, 0);
+        FreeDrive.Ahead a1 = f.ahead(5).get(0);
+        drive(f, 30, 45, t, 0);
+        FreeDrive.Ahead a2 = null;
+        for (FreeDrive.Ahead x : f.ahead(12)) if (x.site.id.equals(a1.site.id)) a2 = x;
+        if (a2 != null) assertTrue(a2.distKm < a1.distKm);
+        assertFalse(f.ahead(5).get(0).approx);
+    }
 }

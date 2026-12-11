@@ -88,3 +88,74 @@ private fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
     invert.postConcat(hue180)
     return android.graphics.ColorMatrixColorFilter(invert)
 }
+
+/** Bir harita noktasi: istasyon (numarali) ya da arac. */
+private fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
+    val d = ctx.resources.displayMetrics.density
+    val px = (sizeDp * d).toInt()
+    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    p.color = 0xFFFFFFFF.toInt(); c.drawCircle(px / 2f, px / 2f, px / 2f, p)
+    p.color = fill; c.drawCircle(px / 2f, px / 2f, px / 2f - 2.5f * d, p)
+    if (label != null) {
+        p.color = 0xFFFFFFFF.toInt(); p.textSize = px * 0.48f; p.textAlign = android.graphics.Paint.Align.CENTER
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText(label, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2, p)
+    }
+    return android.graphics.drawable.BitmapDrawable(ctx.resources, bmp)
+}
+
+/**
+ * Canli surus haritasi: rota, aracin konumu ve yakin istasyonlar (listeyle ayni numaralar).
+ * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner.
+ */
+@Composable
+fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr.evrota.engine.FreeDrive.Ahead>, modifier: Modifier = Modifier) {
+    val dark = LocalDark.current
+    AndroidView(
+        modifier = modifier.clipToBounds(),
+        onRelease = { it.onDetach() },
+        factory = { ctx ->
+            MapView(ctx).apply {
+                setTileSource(TileSourceFactory.MAPNIK)
+                setMultiTouchControls(true)
+                controller.setZoom(11.0)
+                controller.setCenter(GeoPoint(carLat ?: 39.9, carLon ?: 32.85))
+                if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
+                if (route != null) {
+                    val line = Polyline(this)
+                    line.setPoints(route.vertices.map { GeoPoint(it.lat, it.lon) })
+                    line.outlinePaint.color = 0xFF1565C0.toInt()
+                    line.outlinePaint.strokeWidth = 9f
+                    line.id = "route"
+                    overlays.add(line)
+                }
+                setOnTouchListener { v, _ -> v.tag = System.currentTimeMillis(); false }
+            }
+        },
+        update = { map ->
+            map.overlays.removeAll { it is Marker }
+            ahead.take(8).forEachIndexed { i, a ->
+                val m = Marker(map)
+                m.position = GeoPoint(a.site.lat, a.site.lon)
+                m.title = "${i + 1}. ${prettyName(a.site.name)}"
+                m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.site.maxKw())
+                m.icon = dotIcon(map.context, if (!a.reachable) 0xFF9E9E9E.toInt() else if (a.lastSafe) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt(), "${i + 1}", 26)
+                m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                map.overlays.add(m)
+            }
+            if (carLat != null && carLon != null) {
+                val car = Marker(map)
+                car.position = GeoPoint(carLat, carLon)
+                car.title = "Aracın konumu"
+                car.icon = dotIcon(map.context, 0xFF1E88E5.toInt(), null, 22)
+                car.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                map.overlays.add(car)
+                val touched = (map.tag as? Long) ?: 0L
+                if (System.currentTimeMillis() - touched > 20_000) map.controller.animateTo(GeoPoint(carLat, carLon))
+            }
+            map.invalidate()
+        }
+    )
+}

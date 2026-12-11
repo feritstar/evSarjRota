@@ -4,7 +4,9 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
       - run: |
-          curl -s -X POST https://valhalla1.openstreetmap.de/route -H 'Content-Type: application/json' -A 'Rota2Go probe' \
-            -d '{"locations":[{"lat":39.9208,"lon":32.8541},{"lat":39.9334,"lon":32.8597},{"lat":39.97,"lon":32.75}],"costing":"auto","units":"kilometers","directions_type":"maneuvers","language":"tr-TR"}' \
-            | python3 -c 'import json,sys; d=json.load(sys.stdin); t=d["trip"]; print("lang",t.get("language")); [print(json.dumps(m,ensure_ascii=False)) for l in t["legs"] for m in l["maneuvers"][:12]]'
+          mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/NavSim.java
+          cp -r engine/src/main/resources/* /tmp/c/ && java -Dfile.encoding=UTF-8 -cp /tmp/c NavSim

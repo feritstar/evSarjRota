@@ -324,6 +324,8 @@ class AppState(context: Context) {
     var announceKm: Int by intPref("announceKm", 0)
     /** Planli yolculukta "daha iyi istasyon" onerileri. */
     var offerAlerts: Boolean by boolPref("offerAlerts", true)
+    /** Adim adim sesli yol tarifi (deneme). Kapaliyken yol tarifi icin Google Haritalar vb. kullanilir. */
+    var voiceGuidance: Boolean by boolPref("voiceGuidance", false)
 
     // ---- fiyatlar ----
     var prices: tr.evrota.engine.Prices? = null

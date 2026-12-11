@@ -269,6 +269,7 @@ fun AppRoot(state: AppState) {
             Column(Modifier.padding(pad).fillMaxSize()) {
                 JourneyBar(state)
                 QueueBar(state)
+                if (state.screen == Screen.FREE || state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD) NavBanner()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)

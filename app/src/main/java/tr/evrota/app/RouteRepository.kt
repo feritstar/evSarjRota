@@ -17,7 +17,7 @@ object RouteRepository {
     private const val USER_AGENT = "Rota2Go/0.9 (hobi projesi; github.com/feritstar/evSarjRota)"
     private const val OSRM = "https://router.project-osrm.org/route/v1/driving/"
     /** FOSSGIS Valhalla: ucretli yol bilgisi ve ucretli yoldan kacinma destekler (OSRM demo sunucusu desteklemiyor). */
-    private const val VALHALLA = "https://valhalla1.openstreetmap.de/route"
+    internal const val VALHALLA = "https://valhalla1.openstreetmap.de/route"
     private const val ELEVATION = "https://api.open-meteo.com/v1/elevation?"
     private const val KEEP_TRIPS = 6
     private const val MAX_PER_KIND = 2
@@ -157,7 +157,7 @@ object RouteRepository {
             .forEach { e -> e.value.forEach { it.delete() } }
     }
 
-    private fun httpPost(url: String, body: String): String {
+    internal fun httpPost(url: String, body: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 60000

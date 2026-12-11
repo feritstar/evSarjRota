@@ -49,6 +49,8 @@ fun SettingsScreen(state: AppState) {
             }
         }
         SectionTitle("Sesli uyarılar")
+        SwitchSetting("Adım adım sesli yol tarifi (deneme)", state.voiceGuidance, { state.voiceGuidance = it; Nav.setEnabled(it, state) },
+            help = "Yolculukta ve serbest sürüşte \"300 metre sonra sağa dönün\" gibi Türkçe sesli tarif ve ekranın üstünde manevra şeridi. Rotadan çıkınca yeniden hesaplar; şarj durakları da hedefe eklenir. Açıkken GPS saniyede bir okunur (pil). Google Haritalar ile birlikte kullanırsan iki ses duyarsın.")
         SwitchSetting("Yolda daha iyi istasyon önerisi", state.offerAlerts, { state.offerAlerts = it; Journey.offersOn = it },
             help = "Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez.")
         Row(verticalAlignment = Alignment.CenterVertically) {

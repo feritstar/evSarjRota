@@ -1,0 +1,204 @@
+package tr.evrota.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import java.util.Locale
+import tr.evrota.engine.Guidance
+import tr.evrota.engine.Navigator
+import tr.evrota.engine.Route
+
+/**
+ * Adim adim yol tarifi (telefon tarafi): aracin konumundan kalan duraklar / ara noktalar / varis icin
+ * Valhalla'dan yol tarifi alir, Navigator ile izler, rotadan cikinca ve hedefler degisince yeniden hesaplar.
+ * Tum cagrilar ana is parcaciginda (TripService konum dinleyicisi); ag istegi ayri is parcaciginda.
+ */
+object Nav {
+    /** Ekrandaki tarif seridi. */
+    data class Banner(val type: Int, val dist: String, val text: String, val then: String?, val remaining: String?)
+
+    var enabled by mutableStateOf(false)
+        private set
+    var banner by mutableStateOf<Banner?>(null)
+    var status by mutableStateOf<String?>(null)
+
+    private var route: Route? = null
+    private var useTolls: Double? = null
+    private var navigator: Navigator? = null
+    /** Mevcut tarifin hedefleri (imza): degisince yeniden hesaplanir. */
+    private var targetsSig = ""
+    @Volatile private var fetching = false
+    private var lastFetchMs = 0L
+    private var failMs = 0L
+    private var rerouteSaid = false
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun start(state: AppState) {
+        enabled = state.voiceGuidance
+        route = state.route
+        useTolls = if (state.route.id.contains("-free")) 0.0 else null
+        navigator = null; targetsSig = ""; banner = null; status = if (enabled) "Yol tarifi hazırlanıyor…" else null
+        lastFetchMs = 0; failMs = 0; rerouteSaid = false
+    }
+
+    fun stop() {
+        enabled = false; navigator = null; banner = null; status = null; targetsSig = ""
+    }
+
+    /** Ayardan acilip kapatilinca (yolculuk surerken). */
+    fun setEnabled(on: Boolean, state: AppState) {
+        if (on && (Journey.active || Journey.freeActive)) start(state).also { enabled = true } else if (!on) stop()
+    }
+
+    /** Kalan hedefler: siradaki duraklar ve onumuzdeki ara noktalar km sirasiyla, en sonda varis. */
+    private fun targets(): List<DoubleArray> {
+        val r = route ?: return emptyList()
+        val items = ArrayList<Pair<Double, DoubleArray>>()
+        val m = Journey.monitor
+        val curKm: Double
+        if (m != null) {
+            curKm = m.km().takeIf { !it.isNaN() } ?: 0.0
+            val n = m.nextStop()
+            if (n >= 0) for (i in n until m.stops().size) { val t = m.stops()[i]; items += t.km to doubleArrayOf(t.lat, t.lon) }
+        } else curKm = Journey.free?.km()?.takeIf { !it.isNaN() } ?: 0.0
+        // Kullanicinin ara noktalari (bolum baslangiclari)
+        for (i in 1 until r.sections.size) {
+            val p = r.sections[i].points.first()
+            val km = r.project(p.lat, p.lon).km
+            if (km > curKm + 0.5) items += km to doubleArrayOf(p.lat, p.lon)
+        }
+        val last = r.vertices.last()
+        val out = items.sortedBy { it.first }.map { it.second }.toMutableList()
+        out += doubleArrayOf(last.lat, last.lon)
+        return out
+    }
+
+    private fun sig(t: List<DoubleArray>) = t.joinToString(";") { String.format(Locale.US, "%.4f,%.4f", it[0], it[1]) }
+
+    /** Konum guncellemesi: soylenecek cumleler. */
+    fun onFix(lat: Double, lon: Double, accuracyM: Double, speedKmh: Double, bearing: Double): List<String> {
+        if (!enabled) return emptyList()
+        val say = ArrayList<String>()
+        val now = System.currentTimeMillis()
+        val t = targets()
+        val s = sig(t)
+        val nav = navigator
+        val off = nav?.isOffRoute() == true
+        val needFetch = nav == null || s != targetsSig || off
+        if (needFetch && !fetching && t.isNotEmpty() && now - lastFetchMs > (if (nav == null) 5_000 else 15_000) && now - failMs > 30_000) {
+            if (off && !rerouteSaid) { say += "Rota yeniden hesaplanıyor."; rerouteSaid = true }
+            fetch(lat, lon, bearing, t, s)
+        }
+        if (nav != null) {
+            val st = nav.update(lat, lon, accuracyM, speedKmh)
+            if (!st.offRoute) rerouteSaid = false
+            if (!(needFetch && s != targetsSig)) say += st.speak  // hedef degistiyse eski tarif konusmaz
+            banner = when {
+                st.offRoute -> Banner(-1, "", "Rotanın dışındasın", "Yeniden hesaplanıyor…", null)
+                st.next < 0 -> null
+                else -> {
+                    val g = nav.guidance()
+                    val m = g.maneuvers[st.next]
+                    val after = g.maneuvers.drop(st.next + 1).firstOrNull { !it.silent() }
+                    Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
+                        after?.takeIf { (it.km - m.km) < 0.3 }?.let { "Ardından " + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
+                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, "%.0f km · %s", it, mins(st.remainingMin)) })
+                }
+            }
+        }
+        return say
+    }
+
+    private fun mins(m: Double): String = if (m.isNaN()) "" else if (m < 60) "${m.toInt()} dk" else "${(m / 60).toInt()} sa ${(m % 60).toInt()} dk"
+
+    private fun fetch(lat: Double, lon: Double, bearing: Double, t: List<DoubleArray>, s: String) {
+        fetching = true
+        lastFetchMs = System.currentTimeMillis()
+        val pts = listOf(doubleArrayOf(lat, lon)) + t
+        val body = Guidance.request(pts, bearing, useTolls,
+            if (RouteRepository.avoidHighways) 0.0 else null, if (RouteRepository.avoidFerries) 0.0 else null)
+        worker.execute {
+            try {
+                val g = Guidance.fromValhalla(RouteRepository.httpPost(RouteRepository.VALHALLA, body), 0)
+                main.post {
+                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null }
+                    fetching = false
+                }
+            } catch (e: Exception) {
+                main.post {
+                    failMs = System.currentTimeMillis(); fetching = false
+                    status = "Yol tarifi alınamadı (${e.message ?: "bağlantı"}); 30 sn sonra yeniden denenecek"
+                }
+            }
+        }
+    }
+
+    /** Ekranda manevra simgesi (yazi karakteri ile). */
+    fun arrow(type: Int): String = when (type) {
+        -1 -> "⚠"
+        Guidance.RIGHT -> "↱"
+        Guidance.LEFT -> "↰"
+        Guidance.SLIGHT_RIGHT, Guidance.EXIT_RIGHT, Guidance.STAY_RIGHT, Guidance.RAMP_RIGHT, Guidance.MERGE_RIGHT -> "↗"
+        Guidance.SLIGHT_LEFT, Guidance.EXIT_LEFT, Guidance.STAY_LEFT, Guidance.RAMP_LEFT, Guidance.MERGE_LEFT -> "↖"
+        Guidance.SHARP_RIGHT -> "↘"
+        Guidance.SHARP_LEFT -> "↙"
+        Guidance.UTURN_LEFT, Guidance.UTURN_RIGHT -> "↶"
+        Guidance.ROUNDABOUT_ENTER, Guidance.ROUNDABOUT_EXIT -> "↻"
+        Guidance.DESTINATION, Guidance.DESTINATION_LEFT, Guidance.DESTINATION_RIGHT -> "◉"
+        Guidance.FERRY_ENTER, Guidance.FERRY_EXIT -> "⛴"
+        else -> "↑"
+    }
+}
+
+
+/** Ustte manevra seridi: simge, mesafe, cumle; altinda "ardından ..." ve kalan yol. */
+@Composable
+fun NavBanner() {
+    if (!Nav.enabled) return
+    val b = Nav.banner
+    val st = Nav.status
+    if (b == null && st == null) return
+    val warn = b == null || b.type == -1
+    Row(
+        Modifier.fillMaxWidth()
+            .background(if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (b == null) {
+            Text(st ?: "", style = MaterialTheme.typography.labelLarge, color = Tone.warn, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            return@Row
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {
+            Text(Nav.arrow(b.type), fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                color = if (warn) Tone.warn else MaterialTheme.colorScheme.onPrimaryContainer)
+            if (b.dist.isNotEmpty()) Text(b.dist, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(b.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, color = if (warn) Tone.warn else MaterialTheme.colorScheme.onPrimaryContainer)
+            val sub = listOfNotNull(b.then, b.remaining).joinToString(" · ")
+            if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+        }
+    }
+}

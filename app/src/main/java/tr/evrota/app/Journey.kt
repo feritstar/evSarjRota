@@ -224,6 +224,7 @@ object Journey {
         configure(state)
         startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Yolculuk",
             if (state.planOffsetKm > 0) state.result?.paramsUsed?.startSocPct ?: state.startSoc.toDouble() else state.startSoc.toDouble())
+        Nav.start(state)
         ContextCompat.startForegroundService(context, Intent(context, TripService::class.java))
         active = true
     }
@@ -238,6 +239,7 @@ object Journey {
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
         startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Serbest sürüş", state.startSoc.toDouble())
         freeActive = true
+        Nav.start(state)
         freeSoc = state.startSoc.toDouble()
         freeAhead = free!!.ahead(12)
         freeDestOk = free!!.destinationReachable()
@@ -314,6 +316,7 @@ object Journey {
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
         free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null
+        Nav.stop()
         // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir
     }
 
@@ -434,7 +437,8 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             // Duraga uzakken seyrek (pil), yakinda ve rota disinda sik
             // Serbest surus: liste ve harita canli guncellenir (en seyrek 5 sn)
             val slowMs = if (Journey.free != null) 5_000L else 15_000L
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, if (f) 2_000L else slowMs, 0f, this, Looper.getMainLooper())
+            // Adim adim yol tarifinde saniyede bir konum
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, if (Nav.enabled) 1_000L else if (f) 2_000L else slowMs, 0f, this, Looper.getMainLooper())
             // GPS yokken (tunel, kapali alan) ag konumu yedek olarak kullanilir
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10_000L, 0f, this, Looper.getMainLooper())
@@ -453,6 +457,10 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         if (loc.provider == LocationManager.GPS_PROVIDER) lastGpsMs = System.currentTimeMillis()
         else if (System.currentTimeMillis() - lastGpsMs < 15_000 || (loc.hasAccuracy() && loc.accuracy > 500)) return
         val speed = if (loc.hasSpeed()) loc.speed * 3.6 else Double.NaN
+        if (Nav.enabled && loc.provider == LocationManager.GPS_PROVIDER) {
+            Nav.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN, speed,
+                if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) loc.bearing.toDouble() else Double.NaN).forEach { speak(it) }
+        }
         Journey.free?.let { onFree(it, loc, speed); return }
         val m = Journey.monitor ?: return
         val events = m.update(loc.latitude, loc.longitude, loc.time, speed)
@@ -464,7 +472,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         if (events.any { it.kind == TripMonitor.Kind.DESTINATION }) { finishTrip(); return }
         checkOffer(m)
         val d = Journey.nextDistKm
-        listen((d != null && d < 20) || Journey.offRoute || Journey.missed != null || Journey.offer != null)
+        listen(Nav.enabled || (d != null && d < 20) || Journey.offRoute || Journey.missed != null || Journey.offer != null)
         val title = Journey.nextName?.let { "Sıradaki durak: $it" } ?: "Varış noktasına"
         val text = buildString {
             d?.let { append(String.format(TR, "%.0f km", maxOf(it, 0.0))) }
@@ -524,7 +532,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         }
         val ls = f.lastSafe()
         val near = ls != null && !f.km().isNaN() && ls.routeKm - f.km() < 20
-        listen(near || f.isOffRoute() || Journey.missed != null || (Journey.freeSoc ?: 100.0) <= FreeDrive.COMFORT_PCT + 5)
+        listen(Nav.enabled || near || f.isOffRoute() || Journey.missed != null || (Journey.freeSoc ?: 100.0) <= FreeDrive.COMFORT_PCT + 5)
         updateOngoing("Serbest sürüş · tahmini ${pct(f.socNow())}",
             if (f.destinationReachable()) "Varışa yetiyor" else String.format(TR, "≈ %.0f km menzil", f.rangeKm()) +
                 (ls?.let { " · son güvenli: ${prettyName(it.name)}" } ?: ""))

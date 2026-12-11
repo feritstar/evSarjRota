@@ -1,4 +1,4 @@
-name: probe
+name: Yol tarifi benzetimi (elle)
 on: workflow_dispatch
 jobs:
   p:

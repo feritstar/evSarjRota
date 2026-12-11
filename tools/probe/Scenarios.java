@@ -125,8 +125,14 @@ public class Scenarios {
             // Durak sayisi alt sinira yakin mi (asiri durak yok)
             double need = r.totalKm() * wh * (1 + u.consumptionBufferPct / 100) / 10.0 / v.usableKwh;
             int lb = (int) Math.max(0, Math.ceil((need - (sc.startSoc - u.reserveAtDestinationPct)) / (u.maxChargePct - u.reserveAtStationPct) - 0.15));
-            out("  Durak alt sınırı (düz yol, ideal istasyon): %d", lb);
-            check(res.stops.size() >= Math.max(0, lb - 1) && res.stops.size() <= lb + 2 + (r.totalKm() > 900 ? 1 : 0), String.format("durak sayısı %d, alt sınır %d", res.stops.size(), lb));
+            // Algoritma kontrolu yedek istasyon sarti olmadan yapilir: seyrek bolgede yedek sarti bilerek durak ekler.
+            PlanParams nb = u.copy(); nb.requireBackup = false;
+            PlanResult resNb = new Planner(r, sites, v).plan(nb);
+            int nbStops = resNb.feasible ? resNb.stops.size() : -1;
+            out("  Durak alt sınırı (düz yol, ideal istasyon): %d · yedek istasyon şartı olmadan: %d durak", lb, nbStops);
+            check(res.stops.size() >= Math.max(0, lb - 1), String.format("durak sayısı %d alt sınırın altında (%d): enerji hesabı şüpheli", res.stops.size(), lb));
+            check(nbStops >= 0 && nbStops <= lb + 2 + (r.totalKm() > 900 ? 1 : 0), String.format("yedeksiz durak sayısı %d, alt sınır %d: gereksiz durak", nbStops, lb));
+            check(nbStops <= res.stops.size(), "yedek şartı kaldırılınca durak artmamalı");
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }

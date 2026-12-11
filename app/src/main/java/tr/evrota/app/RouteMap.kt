@@ -108,12 +108,52 @@ private fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, siz
 }
 
 /**
- * Canli surus haritasi: rota, aracin konumu ve yakin istasyonlar (listeyle ayni numaralar).
+ * Istasyon isaretleri: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir,
+ * dairede toplam istasyon sayisi yazar (tek istasyonlu tek nokta = duz nokta).
+ */
+private fun drawStationClusters(map: MapView, ahead: List<tr.evrota.engine.FreeDrive.Ahead>) {
+    map.overlays.removeAll { it is Marker && it.id == "st" }
+    val proj = map.projection
+    val minPx = 36 * map.context.resources.displayMetrics.density
+    val clusters = ArrayList<Pair<android.graphics.Point, MutableList<tr.evrota.engine.FreeDrive.Ahead>>>()
+    for (a in ahead) {   // mesafe sirasinda: kumenin merkezi en yakin istasyon
+        val pt = proj.toPixels(GeoPoint(a.site.lat, a.site.lon), null)
+        val c = clusters.firstOrNull { Math.hypot((it.first.x - pt.x).toDouble(), (it.first.y - pt.y).toDouble()) < minPx }
+        if (c != null) c.second.add(a) else clusters.add(pt to mutableListOf(a))
+    }
+    for ((_, list) in clusters) {
+        val a = list[0]
+        val n = list.sumOf { it.site.stations.size }
+        val m = Marker(map)
+        m.id = "st"
+        m.position = GeoPoint(a.site.lat, a.site.lon)
+        if (list.size == 1) {
+            m.title = prettyName(a.site.name) + if (n > 1) " ($n istasyon)" else ""
+            m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.site.maxKw())
+        } else {
+            m.title = "${list.size} nokta · $n istasyon"
+            m.snippet = list.take(4).joinToString("<br>") { String.format(TR, "%.0f km · %s", it.distKm, prettyName(it.site.name)) } +
+                (if (list.size > 4) "<br>…" else "")
+        }
+        val color = if (!a.reachable) 0xFF9E9E9E.toInt() else if (list.any { it.lastSafe }) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt()
+        m.icon = dotIcon(map.context, color, if (n > 1) "$n" else null, if (n > 1) (if (n > 99) 32 else 28) else 18)
+        m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        // Arac isareti hep ustte kalsin
+        val carIdx = map.overlays.indexOfFirst { it is Marker && it.id == "car" }
+        if (carIdx >= 0) map.overlays.add(carIdx, m) else map.overlays.add(m)
+    }
+    map.invalidate()
+}
+
+/**
+ * Canli surus haritasi: rota, aracin konumu ve yakin istasyonlar (ust uste binenler birlesir).
  * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner.
  */
 @Composable
 fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr.evrota.engine.FreeDrive.Ahead>, modifier: Modifier = Modifier) {
     val dark = LocalDark.current
+    // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
+    val holder = androidx.compose.runtime.remember { arrayOf<List<tr.evrota.engine.FreeDrive.Ahead>>(emptyList()) }
     AndroidView(
         modifier = modifier.clipToBounds(),
         onRelease = { it.onDetach() },
@@ -122,6 +162,11 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
                 setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+                addMapListener(object : org.osmdroid.events.MapListener {
+                    override fun onScroll(event: org.osmdroid.events.ScrollEvent?) = false
+                    override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { drawStationClusters(this@apply, holder[0]); return false }
+                })
+                addOnFirstLayoutListener { _, _, _, _, _ -> drawStationClusters(this, holder[0]) }
                 controller.setZoom(11.0)
                 controller.setCenter(GeoPoint(carLat ?: 39.9, carLon ?: 32.85))
                 if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
@@ -137,21 +182,12 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
             }
         },
         update = { map ->
-            map.overlays.removeAll { it is Marker }
-            ahead.take(8).forEach { a ->
-                val m = Marker(map)
-                m.position = GeoPoint(a.site.lat, a.site.lon)
-                val n = a.site.stations.size
-                m.title = prettyName(a.site.name) + if (n > 1) " ($n istasyon)" else ""
-                m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.site.maxKw())
-                // Etikette yalnizca o noktadaki istasyon sayisi (birden fazlaysa); tek istasyon duz nokta
-                m.icon = dotIcon(map.context, if (!a.reachable) 0xFF9E9E9E.toInt() else if (a.lastSafe) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt(),
-                    if (n > 1) "$n" else null, if (n > 1) 26 else 18)
-                m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                map.overlays.add(m)
-            }
+            holder[0] = ahead.take(8)
+            drawStationClusters(map, holder[0])
+            map.overlays.removeAll { it is Marker && it.id == "car" }
             if (carLat != null && carLon != null) {
                 val car = Marker(map)
+                car.id = "car"
                 car.position = GeoPoint(carLat, carLon)
                 car.title = "Aracın konumu"
                 car.icon = dotIcon(map.context, 0xFF1E88E5.toInt(), null, 22)

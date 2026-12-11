@@ -196,12 +196,16 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(
                 "${num(s.maxKw())} kW",
-                if (s.stations.size > 1) "${s.stations.size} ist." else null,
-                if (!price.isNaN()) String.format(TR, "%.2f TL", price) else null
+                if (s.stations.size > 1) "${s.stations.size} ist." else null
             ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (a.lastSafe) "Son istasyon · varış ${pct(a.arriveSocPct)}" else if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "şarj yetmez",
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                color = when { !a.reachable -> Tone.danger; a.lastSafe -> Tone.warn; else -> energyColor(a.arriveSocPct) })
+            // Fiyat varis satirinda: dar panelde kesilmesin
+            Row {
+                Text(if (a.lastSafe) "Son · varış ${pct(a.arriveSocPct)}" else if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "şarj yetmez",
+                    style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    color = when { !a.reachable -> Tone.danger; a.lastSafe -> Tone.warn; else -> energyColor(a.arriveSocPct) })
+                if (!price.isNaN()) Text(String.format(TR, " · %.2f TL", price), style = MaterialTheme.typography.labelSmall,
+                    color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
             Ico(R.drawable.ic_navigate, size = 16.dp, tint = Tone.success)

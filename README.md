@@ -1,8 +1,13 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.21.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.22.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.22'de yenilenenler
+- **Serbest sürüşte mesafeler aracın konumuna göre canlı:** konum en seyrek 5 sn'de bir alınır (GPS yokken ağ konumu yedek), liste ve tahmini şarj her konumda güncellenir; 10 km altında mesafe ondalıklı gösterilir; başlıkta "konum x sn önce" yazar.
+- **Rotanın dışındayken** (ör. şehir içinde rotaya henüz girmemişken ya da bir istasyona sapınca) liste donmaz: aracın bulunduğu yere en yakın istasyonlar, yaklaşık yol mesafesiyle (kuş uçuşu × 1,25, "≈" işaretli) sıralanır; rota dışında gidilen yol tahmini şarjdan düşülür, rotaya dönünce çifte sayılmaz.
+- **Canlı sürüş haritası:** aracın konumu, rota ve listedeki numaralarla yakın istasyonlar; harita aracı izler (kaydırınca 20 sn sonra araca döner). Telefon yatay tutulunca solda harita, sağda canlı istasyon listesi (ileride Android Auto ekranında kullanılacak düzen).
 
 ## 0.21'de yenilenenler
 - **Varsayılan şarj kuralı: en az durak + gerektiği kadar şarj (en çok %80).** Her durakta bir sonraki durağa yetecek kadar (güven payı dahil) şarj edilir; istasyona %10 civarında varılır. Ankara→Kars testinde durak sayısı aynı kalırken yol 24 dk kısaldı, ortalama varış %15'e indi. Her durakta %80'e kadar doldurmak isteyen ayarlardan açabilir ("Güvenli" hazır ayarı da bunu kullanır). Durak kartı "bir sonraki durağa yetecek kadar" notu gösterir.

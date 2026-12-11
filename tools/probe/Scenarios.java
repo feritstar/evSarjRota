@@ -131,8 +131,12 @@ public class Scenarios {
             int nbStops = resNb.feasible ? resNb.stops.size() : -1;
             out("  Durak alt sınırı (düz yol, ideal istasyon): %d · yedek istasyon şartı olmadan: %d durak", lb, nbStops);
             check(res.stops.size() >= Math.max(0, lb - 1), String.format("durak sayısı %d alt sınırın altında (%d): enerji hesabı şüpheli", res.stops.size(), lb));
-            check(nbStops >= 0 && nbStops <= lb + 2 + (r.totalKm() > 900 ? 1 : 0), String.format("yedeksiz durak sayısı %d, alt sınır %d: gereksiz durak", nbStops, lb));
-            check(nbStops <= res.stops.size(), "yedek şartı kaldırılınca durak artmamalı");
+            check(nbStops >= 0 && nbStops <= res.stops.size(), "yedek şartı kaldırılınca durak artmamalı");
+            // En az durak mi? Durak cezasi cok buyukken (saf "en az durak") ayni sayida durak cikmali
+            PlanParams mn = u.copy(); mn.extraStopPenaltyMin = 100000;
+            PlanResult resMin = new Planner(r, sites, v).plan(mn);
+            out("  Saf 'en az durak' çözümü: %d durak", resMin.feasible ? resMin.stops.size() : -1);
+            check(resMin.feasible && resMin.stops.size() == res.stops.size(), String.format("varsayılan %d durak, mümkün en az %d", res.stops.size(), resMin.stops.size()));
             for (String w : res.warnings) out("  > %s", w);
             out("");
         }

@@ -195,5 +195,5 @@ fun climateSummary(c: EnergyModel.Climate): String {
     val seats = when (c.seatHeaters) { 0 -> null; 1 -> "sürücü koltuğu ısıtma"; else -> "iki koltuk ısıtma" }
     val hp = when (c.heatPump) { 1 -> "ısı pompası var"; 2 -> "ısı pompası yok"; else -> "ısı pompası bilinmiyor" }
     return listOfNotNull(cabin, seats, if (c.steeringHeater) "direksiyon ısıtma" else null, hp).joinToString(", ") +
-        ". Koltuk/direksiyon ısıtma yalnızca 15 °C altında sayılır."
+        ". İlk 30-40 dk yüksek kademe, sonra oda sıcaklığı/orta kademe. Koltuk/direksiyon ısıtma yalnızca 15 °C altında sayılır."
 }

@@ -143,7 +143,7 @@ fun SettingsScreen(state: AppState) {
             "Normal hızla plan çıkmazsa 100, 90 ya da 80 km/h ile dener ve bunu açıkça söyler.")
 
         SectionTitle("Konfor: klima ve ısıtma")
-        Text("Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Plan bu ayarlarla hesaplanır.",
+        Text("Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon yüksek kademede sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık, direksiyon çoğunlukla kapalı). Plan bu ayarlarla hesaplanır.",
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Klima/kalorifer")
@@ -172,8 +172,10 @@ fun SettingsScreen(state: AppState) {
             val sm = tr.evrota.engine.EnergyModel.hvacWhPerKm(c, 32.0, 90.0)
             val pv = state.planVehicle
             val base = tr.evrota.engine.EnergyModel.baseWhPerKm(pv, 0.0)
-            Text(String.format(TR, "Bu ayarla 90 km/h ortalamada: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km.",
-                w, 100 * w / (base + w), sm), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(String.format(TR, "Bu ayarla 90 km/h ortalamada, oda sıcaklığı/orta kademede: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km. " +
+                "Yola çıkışta ilk 30-40 dk yüksek kademe: 0 °C'de +%.1f kWh, 32 °C'de +%.1f kWh; şarj molasından sonra kısa yeniden ısınma.",
+                w, 100 * w / (base + w), sm, c.warmupExtraKwh(0.0), c.warmupExtraKwh(32.0)),
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
 
         SectionTitle("Yoğunluk")

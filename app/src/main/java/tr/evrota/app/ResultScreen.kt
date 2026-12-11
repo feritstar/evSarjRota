@@ -135,7 +135,10 @@ fun ResultScreen(state: AppState) {
             state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             KeyValue("Hesaplanan tüketim", String.format(TR, "%.0f Wh/km", r.whPerKmUsed))
             val hv = r.paramsUsed.hvacWhPerKm()
-            KeyValue("Bunun klima/ısıtma payı", String.format(TR, "%.0f Wh/km · yol boyu ≈ %.1f kWh", hv, hv * r.totalKm / 1000))
+            val wu = r.paramsUsed.warmupExtraKwh()
+            val rs = r.paramsUsed.restartExtraKwh() * r.stops.size
+            KeyValue("Bunun klima/ısıtma payı", String.format(TR, "%.0f Wh/km · yol boyu ≈ %.1f kWh", hv, hv * r.totalKm / 1000 + wu + rs))
+            if (wu + rs >= 0.05) KeyValue("İlk 30-40 dk yüksek kademe + mola sonrası", String.format(TR, "+%.1f kWh (dahil)", wu + rs))
             Text(climateSummary(r.paramsUsed.climate), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             KeyValue("Güven payı", pct(r.paramsUsed.consumptionBufferPct))
             KeyValue("Batarya sağlığı", pct(state.batteryHealth.toDouble()))

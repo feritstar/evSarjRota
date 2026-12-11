@@ -105,6 +105,9 @@ public class Scenarios {
             out("  Rota %.0f km, %d site, %s (%.0f °C), başlangıç %%%.0f, tüketim %.0f Wh/km (bunun %.0f'i klima/ısıtma; güven payı hariç)",
                     r.totalKm(), sites.size(), sc.season == W ? "kış" : "yaz", p.tempC(), sc.startSoc, wh, p.hvacWhPerKm());
             check(p.hvacWhPerKm() > 0 && p.hvacWhPerKm() < 60, "klima/ısıtma payı makul aralıkta olmalı");
+            out("  Yola çıkış yüksek kademe (ilk 30-40 dk): +%.2f kWh · her mola sonrası yeniden ısınma/soğutma: +%.2f kWh",
+                    p.warmupExtraKwh(), p.restartExtraKwh());
+            check(p.warmupExtraKwh() >= 0 && p.warmupExtraKwh() < 1.5, "ısınma evresi enerjisi makul aralıkta olmalı");
             if (!res.feasible) {
                 out("  **Plan yok**: %s", res.warnings);
                 check(res.warnings.size() > 0, "planın neden çıkmadığı açıklanmalı");

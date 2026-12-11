@@ -27,11 +27,14 @@ public final class EnergyModel {
 
     /**
      * Iklimlendirme ve konfor yukleri (klima, kabin isitma, koltuk ve direksiyon isitma), kW.
-     * Bu yukler zamana bagli oldugu icin km basina etkileri ortalama hizla bolunerek bulunur:
-     * 2 kW isitma 100 km/h'de 20 Wh/km, 60 km/h'de 33 Wh/km ekler. Katsayilar yayinlanmis olcum
-     * araliklarina gore secilmis yaklasik degerlerdir (Tahmin): kabin isi kaybi ~0,085 kW/K,
-     * gunes yuku ~1 kW (yazin), klima COP ~2,2, isi pompasi COP -10 C'de ~1,9, 10 C'de ~3,3,
-     * koltuk isitma ~60 W/koltuk (surekli), direksiyon ~80 W, fan ve elektronik ~150 W.
+     * Iki evre: yola cikista yuksek kademe (kabin 30 dk, koltuk/direksiyon 40 dk; soguk/sicak kalmis kabini
+     * oda sicakligina getirme), sonra termostatin tuttugu oda sicakligi / orta kademe (surekli evre).
+     * Yukler zamana bagli oldugu icin km basina etkileri ortalama hizla bolunerek bulunur.
+     * Katsayilar yayinlanmis olcum araliklarina gore secilmis yaklasik degerlerdir (Tahmin): kabin isi kaybi
+     * ~0,085 kW/K, gunes yuku ~1 kW (yazin), klima COP ~2,2, isi pompasi COP -10 C'de ~1,9, 10 C'de ~3,3;
+     * isinma/sogutma evresinde kabin yuku surekli evrenin ~1,7 kati (isiticida en fazla 6 kW);
+     * koltuk isitma ilk 40 dk ~90 W, sonra ~40 W (aralikli); direksiyon ilk 40 dk ~80 W, sonra ~20 W (cogunlukla kapali);
+     * fan ve elektronik ~150 W. Sarj duragindan sonra kabin kismen sogudugu icin 15 dk, yarim siddette yeniden isinma.
      */
     public static final class Climate {
         /** Kabin iklimlendirme: 0 kapali, 1 eko (kis 19,5 C / yaz 25 C), 2 normal (21 C / 22 C). */
@@ -43,6 +46,10 @@ public final class EnergyModel {
         /** Isi pompasi: 0 bilinmiyor, 1 var, 2 yok. */
         public int heatPump = 0;
 
+        public static final double CABIN_WARMUP_MIN = 30, EXTRAS_WARMUP_MIN = 40;
+        public static final double RESTART_FACTOR = 0.5, RESTART_MIN = 15;
+        static final double WARMUP_LOAD = 1.7, HEATER_MAX_KW = 6.0;
+
         public Climate copy() {
             Climate c = new Climate();
             c.cabin = cabin; c.seatHeaters = seatHeaters; c.steeringHeater = steeringHeater; c.heatPump = heatPump;
@@ -51,30 +58,66 @@ public final class EnergyModel {
 
         public static double heatPumpCop(double t) { return Math.max(1.3, Math.min(3.5, 2.6 + 0.07 * t)); }
 
-        /** Kabin isitma/sogutma (fan dahil), kW. */
-        public double cabinKw(double t) {
-            if (cabin == 0) return 0;
-            double kw = 0.15;
+        /** Kabin isil yuku (kW, + isitma, - sogutma) surekli evrede. */
+        double thermalKw(double t) {
             double heatSet = cabin == 1 ? 19.5 : 21, coolSet = cabin == 1 ? 25 : 22;
-            if (t < heatSet - 2) {
-                double q = 0.085 * (heatSet - t);
+            if (t < heatSet - 2) return 0.085 * (heatSet - t);
+            if (t > coolSet) {
+                double sun = Math.max(0, Math.min(1, (t - 20) / 10.0));
+                return -(0.08 * (t - coolSet) + sun);
+            }
+            return 0;
+        }
+
+        /** Isil yukten elektrik gucu (kW). */
+        double electricKw(double q, double t) {
+            if (q > 0) {
                 double cop = heatPumpCop(t);
                 double inv = heatPump == 1 ? 1 / cop : heatPump == 2 ? 1 : 0.5 + 0.5 / cop;
-                kw += q * inv;
-            } else if (t > coolSet) {
-                double sun = Math.max(0, Math.min(1, (t - 20) / 10.0));
-                kw += (0.08 * (t - coolSet) + sun) / 2.2;
+                return q * inv;
             }
-            return kw;
+            return q < 0 ? -q / 2.2 : 0;
         }
 
-        /** Koltuk ve direksiyon isitma, kW. */
+        /** Kabin isitma/sogutma (fan dahil), kW, surekli evre (oda sicakligi, orta kademe). */
+        public double cabinKw(double t) {
+            if (cabin == 0) return 0;
+            return 0.15 + electricKw(thermalKw(t), t);
+        }
+
+        /** Kabin, yola cikista yuksek kademe (ilk 30 dk), kW. */
+        public double cabinStartKw(double t) {
+            if (cabin == 0) return 0;
+            double q = thermalKw(t);
+            double qs = q > 0 ? Math.min(HEATER_MAX_KW, q * WARMUP_LOAD) : q * WARMUP_LOAD;
+            return 0.15 + electricKw(qs, t);
+        }
+
+        /** Koltuk ve direksiyon isitma, surekli evre (ilk 40 dk sonrasi), kW. */
         public double extrasKw(double t) {
             if (t >= 15) return 0;
-            return Math.max(0, Math.min(2, seatHeaters)) * 0.06 + (steeringHeater ? 0.08 : 0);
+            return Math.max(0, Math.min(2, seatHeaters)) * 0.04 + (steeringHeater ? 0.02 : 0);
         }
 
+        /** Koltuk ve direksiyon isitma, ilk 40 dk (yuksek kademe), kW. */
+        public double extrasStartKw(double t) {
+            if (t >= 15) return 0;
+            return Math.max(0, Math.min(2, seatHeaters)) * 0.09 + (steeringHeater ? 0.08 : 0);
+        }
+
+        /** Surekli evre toplam guc (kW). */
         public double totalKw(double t) { return cabinKw(t) + extrasKw(t); }
+
+        /** Yola cikista surekli evreye gore fazladan harcanan enerji (kWh). */
+        public double warmupExtraKwh(double t) {
+            return (cabinStartKw(t) - cabinKw(t)) * CABIN_WARMUP_MIN / 60.0
+                    + (extrasStartKw(t) - extrasKw(t)) * EXTRAS_WARMUP_MIN / 60.0;
+        }
+
+        /** Sarj duragindan sonra yeniden isinma/sogutma icin fazladan enerji (kWh). */
+        public double restartExtraKwh(double t) {
+            return (cabinStartKw(t) - cabinKw(t)) * RESTART_FACTOR * RESTART_MIN / 60.0;
+        }
 
         /** Katalogdaki "soguk" (-10 C, isitma acik, 110 km/h) degerinin icerdigi varsayilan isitma. */
         public static final Climate REFERENCE = reference();

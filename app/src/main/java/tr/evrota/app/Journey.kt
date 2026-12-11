@@ -177,7 +177,7 @@ object Journey {
         ctxStations = state.stations
         ctxExcluded = state.excludedIds.toSet()
         ctxVehicle = state.planVehicle
-        ctxParams = state.params()
+        ctxParams = state.params().also { it.warmupAtStart = false }
         ctxFilter = state.siteFilter()
         allSites = null
         announceKm = state.announceKm.toDouble()

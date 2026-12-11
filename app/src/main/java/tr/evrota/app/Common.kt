@@ -341,7 +341,8 @@ suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
         val cal = if (active != null && active.feasible && planKm >= 0 && planKm <= active.totalKm)
             Replanner.calibrate(active, planKm, socNow, state.bufferPct.toDouble()) else null
         if (cal != null) state.effectiveBufferPct = cal.bufferPct
-        val params = state.params()
+        // Yolda yeniden planlama: arac zaten isinmis/sogumus, yola cikis isinma evresi sayilmaz
+        val params = state.params().also { it.warmupAtStart = false }
         val vehicle = state.planVehicle
         val route = state.route
         val excluded = state.excludedIds.toSet()

@@ -79,7 +79,8 @@ public class EngineTest {
         assertEquals(0, off.totalKw(-5), 1e-9);
         // Koltuk/direksiyon isitma kabin isitmadan cok daha az harcar
         EnergyModel.Climate seats = off.copy(); seats.seatHeaters = 2; seats.steeringHeater = true;
-        assertEquals(0.2, seats.totalKw(0), 1e-9);
+        assertEquals(0.1, seats.totalKw(0), 1e-9);          // 40 dk sonra: koltuk ~40 W x2, direksiyon ~20 W
+        assertEquals(0.26, seats.extrasStartKw(0), 1e-9);   // ilk 40 dk: koltuk ~90 W x2, direksiyon ~80 W
         assertEquals(0, seats.totalKw(25), 1e-9);
         // Isi pompasi kista daha az harcar
         EnergyModel.Climate hp = c.copy(); hp.heatPump = 1;
@@ -93,6 +94,29 @@ public class EngineTest {
         // 32 C normal kabin, 90 km/h: 5-20 Wh/km
         double s = EnergyModel.hvacWhPerKm(c, 32, 90);
         assertTrue(String.valueOf(s), s > 5 && s < 20);
+    }
+
+    @Test public void warmupPhaseAddsEnergyAtStartOnly() {
+        EnergyModel.Climate c = new EnergyModel.Climate();
+        double winter = c.warmupExtraKwh(-5), summer = c.warmupExtraKwh(32), mild = c.warmupExtraKwh(20);
+        // Kis isinmasi: ~0,4-1,2 kWh; yaz sogutmasi daha az; iliman havada yok denecek kadar
+        assertTrue(String.valueOf(winter), winter > 0.4 && winter < 1.2);
+        assertTrue(summer > 0.05 && summer < winter);
+        assertTrue(mild < 0.02);
+        assertTrue(c.restartExtraKwh(-5) < winter / 2);
+        // Yuksek kademe surekli evreden fazla ama isitici siniri asilmaz
+        assertTrue(c.cabinStartKw(-5) > c.cabinKw(-5));
+        EnergyModel.Climate res = c.copy(); res.heatPump = 2;
+        assertTrue(res.cabinStartKw(-30) <= 0.15 + 6.0 + 1e-9);
+        // Planlayici: isinma ilk bacaga eklenir, yolda yeniden planlamada eklenmez
+        Route r = flatRoute(300);
+        Vehicle v = testCar();
+        PlanParams a = mild(); a.tempOverrideC = -5.0;
+        PlanParams b = a.copy(); b.warmupAtStart = false;
+        Planner pl = new Planner(r, java.util.Collections.<Site>emptyList(), v);
+        double diff = pl.legPct(0, 1, a) - pl.legPct(0, 1, b);
+        assertEquals(a.warmupExtraKwh() * (1 + a.consumptionBufferPct / 100) / v.usableKwh * 100, diff, 1e-6);
+        assertTrue(diff > 0);
     }
 
     @Test public void seasonFromMonth() {

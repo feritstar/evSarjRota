@@ -24,6 +24,11 @@ public final class PlanParams {
     public Double tempOverrideC = null;
     /** Klima, kabin/koltuk/direksiyon isitma ayarlari. */
     public EnergyModel.Climate climate = new EnergyModel.Climate();
+    /**
+     * Yola cikista isinma/sogutma evresi (ilk 30-40 dk yuksek kademe) hesaba katilsin. Yolda yeniden planlamada
+     * (arac zaten isinmis) kapatilir. Sarj duraklarindan sonraki kismi yeniden isinma her zaman sayilir.
+     */
+    public boolean warmupAtStart = true;
     /** Ortalama yolculuk hizi (km/h), sure hesabi icin. */
     public double avgSpeedKmh = 90;
     /** Rotadan sapma surusu ortalama hizi (km/h). */
@@ -81,6 +86,7 @@ public final class PlanParams {
         p.season = season;
         p.tempOverrideC = tempOverrideC;
         p.climate = climate.copy();
+        p.warmupAtStart = warmupAtStart;
         p.avgSpeedKmh = avgSpeedKmh;
         p.detourSpeedKmh = detourSpeedKmh;
         p.stopOverheadMin = stopOverheadMin;
@@ -107,6 +113,13 @@ public final class PlanParams {
         return EnergyModel.baseWhPerKm(v, tempC()) * EnergyModel.speedFactor(cruiseKmh) * (1 + consumptionAdjustPct / 100.0)
                 + hvacWhPerKm();
     }
+
+    /** Yola cikis isinma evresinin fazladan enerjisi (kWh) ve kapsadigi mesafe (km). */
+    public double warmupExtraKwh() { return warmupAtStart ? climate.warmupExtraKwh(tempC()) : 0; }
+    public double warmupKm() { return EnergyModel.Climate.CABIN_WARMUP_MIN / 60.0 * avgSpeedKmh; }
+    /** Sarj duragindan sonra yeniden isinma (kWh) ve mesafesi (km). */
+    public double restartExtraKwh() { return climate.restartExtraKwh(tempC()); }
+    public double restartKm() { return EnergyModel.Climate.RESTART_MIN / 60.0 * avgSpeedKmh; }
 
     /** Iklimlendirme payi (Wh/km), ortalama yolculuk hizinda. */
     public double hvacWhPerKm() {

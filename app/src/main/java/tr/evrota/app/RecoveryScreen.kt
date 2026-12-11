@@ -64,7 +64,7 @@ fun RecoveryScreen(state: AppState) {
         busy = true
         val s = soc
         scope.launch {
-            val params = state.params()
+            val params = state.params().also { it.warmupAtStart = false }
             val list = withContext(Dispatchers.Default) {
                 Recovery.options(state.route, state.stations, state.excludedIds.toSet(), state.planVehicle, params,
                     km, s.toDouble(), state.siteFilter(), m?.fullKm ?: Double.NaN, m?.lateralKm ?: 0.0)

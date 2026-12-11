@@ -113,8 +113,24 @@ public final class Planner {
         double flat = flatKm * whKm / 1000.0 * buf;
         double elev = route.elevationEnergyKwh(nodeKm(i), nodeKm(j), vehicle.massKg);
         elev = elev > 0 ? elev * buf : elev * (1 - p.consumptionBufferPct / 100.0);
-        double kwh = Math.max(0, flat + elev);
+        double kwh = Math.max(0, flat + elev) + climateExtraKwh(i, j, p) * buf;
         return kwh / vehicle.usableKwh * 100.0;
+    }
+
+    /**
+     * Iklimlendirme isinma evresi: yola cikista (dugum 0) ilk ~30 dk'lik mesafeye yayilan fazladan enerji,
+     * sarj duragindan (site) cikista kisa yeniden isinma. Bacak bu bolgeyle ortustugu kadar pay alir.
+     */
+    double climateExtraKwh(int i, int j, PlanParams p) {
+        double from = nodeKm(i), to = nodeKm(j);
+        if (i == 0) {
+            double e = p.warmupExtraKwh(), zone = p.warmupKm();
+            if (e <= 0 || zone <= 0) return 0;
+            return e * Math.max(0, Math.min(to, zone) - from) / zone;
+        }
+        double e = p.restartExtraKwh(), zone = p.restartKm();
+        if (e <= 0 || zone <= 0) return 0;
+        return e * Math.min(1, Math.max(0, to - from) / zone);
     }
 
     double driveMin(int i, int j, PlanParams p) {

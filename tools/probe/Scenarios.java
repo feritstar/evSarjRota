@@ -142,7 +142,7 @@ public class Scenarios {
         try { new PoiIndex(get(raw + "osm/poi_tr.json")).annotate(st); } catch (Exception e) { out("POI yok: %s", e); }
         List<Vehicle> vs = DataLoader.defaultVehicles();
         PlanParams d0 = new PlanParams();
-        out("# Rota2Go senaryo testi%n%nİstasyon: %d DC. Varsayılan: istasyona ≥%%%.0f, %%%.0f ile çık, varış ≥%%%.0f, klima/ısıtma normal + sürücü koltuğu.%n",
+        out("# Rota2Go senaryo testi%n%nİstasyon: %d DC. Varsayılan: istasyona ≥%%%.0f, gerektiği kadar şarj (en çok %%%.0f), varış ≥%%%.0f, klima/ısıtma normal + sürücü koltuğu.%n",
                 st.size(), d0.reserveAtStationPct, d0.maxChargePct, d0.reserveAtDestinationPct);
         int n = 0;
         for (Sc sc : SC) {

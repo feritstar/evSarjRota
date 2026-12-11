@@ -1,8 +1,12 @@
 # Rota2Go
 
-Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.20.
+Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/portföy projesi, sürüm 0.21.
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
+
+## 0.21'de yenilenenler
+- **Varsayılan şarj kuralı: en az durak + gerektiği kadar şarj (en çok %80).** Her durakta bir sonraki durağa yetecek kadar (güven payı dahil) şarj edilir; istasyona %10 civarında varılır. Ankara→Kars testinde durak sayısı aynı kalırken yol 24 dk kısaldı, ortalama varış %15'e indi. Her durakta %80'e kadar doldurmak isteyen ayarlardan açabilir ("Güvenli" hazır ayarı da bunu kullanır). Durak kartı "bir sonraki durağa yetecek kadar" notu gösterir.
+- **40 senaryolu yayın öncesi test:** kullanıcının verdiği 16 rota (Ankara→İstanbul Anadolu/Avrupa, Bursa, Afyon→Antalya, Konya→Antalya, Afyon→Fethiye, Afyon→Bodrum, İstanbul→Bodrum, İzmir, Kars, Erzurum, Sivas, Gaziantep, Adana→Mersin, Kazan→Kadıköy, bayram arifesi) ve 24 ek il-il rotası (en az 400 km; 437-1114 km). Ankara→Kars için tanı raporu (yedek istasyon şartı, istasyon boşlukları) üretilir.
 
 ## 0.20'de yenilenenler
 - **İklimlendirme iki evreli:** yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon ısıtma yüksek kademede (soğuk ya da sıcak kalmış kabini oda sıcaklığına getirme) sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık ~40 W, direksiyon çoğunlukla kapalı ~20 W). Fazladan enerji yolun ilk ~30 dakikalık kısmına eklenir; şarj molasından sonra 15 dk, yarım şiddette yeniden ısınma/soğutma sayılır. Yolda yeniden planlamada (araç zaten ısınmış) çıkış evresi eklenmez.

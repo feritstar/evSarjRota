@@ -78,6 +78,11 @@ public class Scenarios {
                     s.routeKm, s.site.name, s.arriveSocPct, s.backup != null ? s.backup.name : "varış",
                     s.backup != null ? s.backup.routeKm : r.totalKm(), s.backupArriveSocPct);
         }
+        PlanParams nd = u.copy(); nd.chargeToMax = false;
+        PlanResult c = new Planner(r, sites, v).plan(nd);
+        StringBuilder sc0 = new StringBuilder();
+        for (PlanResult.Stop s : c.stops) sc0.append(String.format(" km%.0f:%%%.0f→%%%.0f", s.routeKm, s.arriveSocPct, s.departSocPct));
+        out("  Yedek AÇIK + gerektiği kadar şarj: %d durak, %s;%s", c.stops.size(), PlanResult.hm(c.totalMin), sc0);
         PlanParams nb = u.copy(); nb.requireBackup = false;
         PlanResult a = new Planner(r, sites, v).plan(nb);
         StringBuilder sb = new StringBuilder();
@@ -180,7 +185,12 @@ public class Scenarios {
             double need = r.totalKm() * wh * (1 + u.consumptionBufferPct / 100) / 10.0 / v.usableKwh;
             int lb = (int) Math.max(0, Math.ceil((need - (sc.startSoc - u.reserveAtDestinationPct)) / (u.maxChargePct - u.reserveAtStationPct) - 0.15));
             // Algoritma kontrolu yedek istasyon sarti olmadan yapilir: seyrek bolgede yedek sarti bilerek durak ekler.
-            PlanParams nb = u.copy(); nb.requireBackup = false;
+            PlanParams nd = u.copy(); nd.chargeToMax = false;
+        PlanResult c = new Planner(r, sites, v).plan(nd);
+        StringBuilder sc0 = new StringBuilder();
+        for (PlanResult.Stop s : c.stops) sc0.append(String.format(" km%.0f:%%%.0f→%%%.0f", s.routeKm, s.arriveSocPct, s.departSocPct));
+        out("  Yedek AÇIK + gerektiği kadar şarj: %d durak, %s;%s", c.stops.size(), PlanResult.hm(c.totalMin), sc0);
+        PlanParams nb = u.copy(); nb.requireBackup = false;
             PlanResult resNb = new Planner(r, sites, v).plan(nb);
             int nbStops = resNb.feasible ? resNb.stops.size() : -1;
             out("  Durak alt sınırı (düz yol, ideal istasyon): %d · yedek istasyon şartı olmadan: %d durak", lb, nbStops);

@@ -3,6 +3,8 @@ name: Senaryo testi (yayin oncesi)
 # Gercek rotalarla (Valhalla + rakim + EPDK) 13 Turkiye rotasinda plan uretir ve mantik kontrolleri yapar.
 on:
   workflow_dispatch:
+  push:
+    branches: [ "test-*" ]
 
 jobs:
   scenarios:

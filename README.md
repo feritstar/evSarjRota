@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.33'te yenilenenler
+
+- **İngilizce dil desteği:** arayüz, uyarılar, plan mesajları, araç ekranı (Android Auto) ve sesli yol tarifi komutları İngilizce. Ayarlar > Görünüm > "Dil / Language": Telefonun dili (varsayılan; telefon Türkçe ise Türkçe, değilse İngilizce) / Türkçe / English. Dil değişince uygulama yeniden başlar; yolculuk sürerken değiştirilemez.
+- Metin altyapısı: ekran metinleri `L("…")` ile, motor mesajları `I18n.t("…")` ile; çeviriler `engine/src/main/resources/tr/evrota/i18n/en.tsv` (783 kalıp). Çevirisi olmayan metin eklenirse birim testi başarısız olur.
+- İngilizcede sayılar nokta ondalıklı, yüzde "80%" biçiminde; araç versiyon adları (Önden çekiş → FWD, Makyajlı → Facelift) çevrilir.
+
 ## 0.32'de yenilenenler
 
 - Şerit yönlendirmesi: harita verisinde şerit bilgisi olan kavşaklarda sesli komuta "Soldaki iki şeridi kullanın / Sağ şeride geçin" eklenir; manevra şeridinde şerit okları (uygun şeritler parlak), araç ekranında Android Auto şerit gösterimi.
@@ -217,7 +223,7 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 - **Gerçek yol:** Uygulama ilk planda yol geometrisini, mesafeyi ve süreyi OSRM'den, rakımı Open-Meteo'dan alır ve önbelleğe kaydeder. Ağ yoksa uygulamaya gömülü yaklaşık rota kullanılır.
 - **kW bilgisi olmayan istasyonlar:** En düşük DC gücü (50 kW) varsayılır. Daha yüksek bir varsayım şarj süresini olduğundan kısa gösterir.
 
-## Ne yapar (0.32 itibarıyla)
+## Ne yapar (0.33 itibarıyla)
 
 ### Araç ve profil
 - Türkiye'de resmi satılmış 148 batarya versiyonu (model yılı → marka → model → batarya); makyajlı / makyaj öncesi ve Türkiye donanım adları ayrı.
@@ -279,6 +285,9 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 - Navigasyon görünümü: manevra kartı, şeritler, kalan km, süre ve varış saati.
 - Araç ekranından yolculuk başlatma (son yolculuk / geçmiş, şarj seçimi).
 - Yakın istasyonlar listesi; dokununca o istasyona yol tarifi.
+
+### Dil
+- Türkçe ve İngilizce (telefonun diline göre ya da Ayarlar'dan); sesli yol tarifi komutları da iki dilde.
 
 ### Kalite kontrol
 - Her sürümden önce gerçek veriyle 40 Türkiye rotasında plan testi.

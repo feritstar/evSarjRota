@@ -227,15 +227,21 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             it.extra?.let { e -> row.addText(e) }
             list.addItem(row.build())
         }
+        // Android Auto kurali: sablon basina yalnizca BIR yazili dugme; digerleri yalnizca simge
         val strip = ActionStrip.Builder()
         var actions = 0
-        if (!Journey.active) strip.addAction(Action.Builder().setTitle(L("Başlat")).setOnClickListener {
-            screenManager.push(StartScreen(carContext))
-        }.build()).also { actions++ }
-        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle(L("Durum")).setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build()).also { actions++ }
-        if (Nav.enabled) strip.addAction(Action.Builder().setTitle(L("Yol tarifi")).setOnClickListener {
+        var titled = false
+        fun add(title: String, icon: String, onClick: () -> Unit) {
+            val b = Action.Builder().setOnClickListener { onClick() }
+            if (!titled) { b.setTitle(title); titled = true } else b.setIcon(CarMapRenderer.textIcon(carContext, icon))
+            strip.addAction(b.build()); actions++
+        }
+        if (!Journey.active) add(L("Başlat"), "▶") { screenManager.push(StartScreen(carContext)) }
+        // Listeyi gizle: yalnizca harita; yol tarifi varsa navigasyon gorunumu
+        if (Nav.enabled) add(L("Yol tarifi »"), "»") {
             navDismissedMs = 0; screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
-        }.build()).also { actions++ }
+        } else add(L("Listeyi gizle »"), "»") { screenManager.push(MapOnlyScreen(carContext, renderer)) }
+        if (Journey.freeActive) add(L("Durum"), "i") { Journey.say(carContext, Journey.freeStatus()) }
         val loading = items.isEmpty() && stations.isEmpty()
         val api = carContext.carAppApiLevel
         if (api >= 7) {

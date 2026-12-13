@@ -124,7 +124,7 @@ class SocScreen(carContext: CarContext, private val goal: CarStarter.Goal) : Scr
         val values = if (limit >= 8) listOf(100, 90, 80, 70, 60, 50, 40, 30) else listOf(100, 80, 60, 50, 40, 30)
         val list = ItemList.Builder()
         values.take(maxOf(1, limit)).forEach { v ->
-            list.addItem(Row.Builder().setTitle("%${v}").setOnClickListener {
+            list.addItem(Row.Builder().setTitle(tr.evrota.app.pct(v.toDouble())).setOnClickListener {
                 busy = true; invalidate(); main.post(poll)
                 CarStarter.start(carContext, goal, v) { err ->
                     busy = false

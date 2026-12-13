@@ -123,7 +123,7 @@ fun OnRoadScreen(state: AppState) {
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     if (locating) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        BoltLoader(20.dp)
                         Spacer(Modifier.width(8.dp))
                         Text(L("Konum alınıyor…"))
                     } else Text(L("GPS ile konumumu al"))
@@ -176,7 +176,7 @@ fun OnRoadScreen(state: AppState) {
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
             if (state.busy) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                BoltLoader(20.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(state.busyText)
             } else Text(if (km == null) L("Önce konumunu belirle") else L("Kalan yolu planla"))

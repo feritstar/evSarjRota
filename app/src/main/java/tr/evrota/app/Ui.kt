@@ -355,3 +355,21 @@ fun variantLabel(v: tr.evrota.engine.Vehicle): String {
 
 /** Kisa arac adi: "Skoda Elroq 59 kWh". */
 fun vehicleShort(v: tr.evrota.engine.Vehicle): String = "${v.brand} ${v.model}".trim().ifBlank { v.name } + L(" {0} kWh", kwh(v.usableKwh))
+
+/** Yukleniyor gostergesi: atan simsek (dalga dalga parlar, hafifce buyur, renk turkuazdan yesile gecer). */
+@Composable
+fun BoltLoader(size: Dp = 22.dp) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "bolt")
+    val phase by t.animateFloat(0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse), label = "phase")
+    val color = androidx.compose.ui.graphics.lerp(Brand.cyan, Brand.green, phase)
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        // Arkada yumusak parilti halkasi
+        Box(Modifier.size(size * (0.7f + 0.5f * phase))
+            .background(color.copy(alpha = 0.25f * (1f - phase)), androidx.compose.foundation.shape.CircleShape))
+        Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = color.copy(alpha = 0.55f + 0.45f * phase),
+            modifier = Modifier.size(size * (0.85f + 0.15f * phase)))
+    }
+}

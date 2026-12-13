@@ -137,7 +137,7 @@ fun RecoveryScreen(state: AppState) {
 
         if (busy || options == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                BoltLoader(20.dp)
                 Text(L("  Seçenekler hesaplanıyor…"))
             }
         } else options!!.forEach { o -> OptionCard(o, m, hereKm, { apply(o) }) {

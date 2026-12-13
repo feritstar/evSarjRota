@@ -1,0 +1,78 @@
+package tr.evrota.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Yatay ekranda harita + sagda liste. Liste varsayilan sabit; kucuk "»" ile saga gizlenir, haritanin
+ * sag kenarindaki kucuk "«" ile gecici olarak (haritanin ustunde) acilir, kilit simgesiyle yeniden sabitlenir.
+ */
+@Composable
+fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel: @Composable (Modifier) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val pinned = state.sidePanelPinned
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    @Composable
+    fun tiny(text: String?, desc: String, onClick: () -> Unit) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)).clickable(onClick = onClick),
+            contentAlignment = Alignment.Center) {
+            if (text != null) Text(text, fontSize = 15.sp, color = muted)
+            else Icon(Icons.Filled.Lock, contentDescription = desc, tint = muted, modifier = Modifier.size(14.dp))
+        }
+    }
+    if (pinned) {
+        Row(Modifier.fillMaxSize()) {
+            map(Modifier.weight(0.7f).fillMaxHeight())
+            Box(Modifier.weight(0.3f).fillMaxHeight()) {
+                panel(Modifier.fillMaxSize().padding(horizontal = 8.dp))
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 4.dp)) {
+                    tiny("»", L("Listeyi gizle")) { state.sidePanelPinned = false; open = false }
+                }
+            }
+        }
+    } else {
+        Box(Modifier.fillMaxSize()) {
+            map(Modifier.fillMaxSize())
+            if (open) {
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.32f)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))) {
+                    panel(Modifier.fillMaxSize().padding(horizontal = 8.dp))
+                    Row(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 4.dp)) {
+                        tiny(null, L("Listeyi sabitle")) { state.sidePanelPinned = true; open = false }
+                        Box(Modifier.size(4.dp))
+                        tiny("»", L("Listeyi gizle")) { open = false }
+                    }
+                }
+            } else {
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) {
+                    tiny("«", L("Listeyi aç")) { open = true }
+                }
+            }
+        }
+    }
+}

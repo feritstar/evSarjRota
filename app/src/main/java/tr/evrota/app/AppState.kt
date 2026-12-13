@@ -355,6 +355,8 @@ class AppState(context: Context) {
     var carIconColor: Int by intPref("carIconColor", 0)
     /** Navigasyonda harita gidis yonu yukarida (false: kuzey yukarida). */
     var mapHeadingUp: Boolean by boolPref("mapHeadingUp", true)
+    /** Yatay ekranda sagdaki liste sabit mi (false: gizli, "«" ile gecici acilir). */
+    var sidePanelPinned: Boolean by boolPref("sidePanelPinned", true)
 
     // ---- fiyatlar ----
     var prices: tr.evrota.engine.Prices? = null

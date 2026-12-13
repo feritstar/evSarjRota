@@ -139,7 +139,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
         val b = Nav.banner
         val t = NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder()
-                .addAction(Action.Builder().setTitle(L("İstasyonlar")).setOnClickListener { onLeave(); screenManager.pop() }.build())
+                .addAction(Action.Builder().setTitle(L("« İstasyonlar")).setOnClickListener { onLeave(); screenManager.pop() }.build())
                 .build())
             .setMapActionStrip(mapStrip(carContext, renderer))
         when {

@@ -127,7 +127,7 @@ fun PlanScreen(state: AppState) {
                 },
                     Modifier.fillMaxWidth(), icon = R.drawable.ic_route, enabled = !state.busy) {
                     if (state.busy) Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                        BoltLoader(22.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(state.busyText, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else Row(verticalAlignment = Alignment.CenterVertically) {

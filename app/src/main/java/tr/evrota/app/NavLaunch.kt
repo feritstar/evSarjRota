@@ -75,7 +75,7 @@ fun GoToHost(state: AppState) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (working) Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    BoltLoader(20.dp)
                     Text("  " + state.busyText.ifBlank { L("Rota hazırlanıyor…") })
                 } else {
                     Text(L("Şu anki şarj (araç ekranındaki değer); serbest sürüş bu noktaya başlar."),

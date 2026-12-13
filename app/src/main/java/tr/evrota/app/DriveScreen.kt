@@ -67,7 +67,8 @@ fun DriveScreen(state: AppState) {
     val panel: @Composable (Modifier) -> Unit = { mod ->
         Column(mod) {
             Spacer(Modifier.size(6.dp))
-            Text(L("Kalan şarj durakları"), style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold)
+            Text(L("Kalan şarj durakları"), style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 30.dp))
             Text(if (now == null) L("GPS bekleniyor") else String.format(TR, L("rota km %.0f · varışta %s"), now, pct(r.arriveDestSocPct)),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Spacer(Modifier.size(6.dp))
@@ -83,10 +84,7 @@ fun DriveScreen(state: AppState) {
             }
         }
     }
-    if (landscape) Row(Modifier.fillMaxSize()) {
-        map(Modifier.weight(0.7f).fillMaxSize())
-        panel(Modifier.weight(0.3f).fillMaxSize().padding(horizontal = 8.dp))
-    } else Column(Modifier.fillMaxSize()) {
+    if (landscape) MapWithSidePanel(state, map, panel) else Column(Modifier.fillMaxSize()) {
         map(Modifier.weight(1f).fillMaxWidth())
         panel(Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.45f).dp).padding(horizontal = 12.dp))
     }

@@ -124,8 +124,8 @@ fun FreeDriveScreen(state: AppState) {
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
 
     val header: @Composable () -> Unit = {
-        // Dar panel icin alt alta: baslik, konum yasi, rota disi uyarisi
-        Column {
+        // Dar panel icin alt alta: baslik, konum yasi, rota disi uyarisi (sagda gizle dugmesine yer)
+        Column(Modifier.padding(end = 30.dp)) {
             Text(if (Journey.offRoute) L("Yakındaki istasyonlar") else L("Önündeki istasyonlar"),
                 style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold, maxLines = 1)
             val age = if (Journey.lastFixMs > 0) (now - Journey.lastFixMs) / 1000 else -1
@@ -162,17 +162,18 @@ fun FreeDriveScreen(state: AppState) {
             }
         }
     }
-    if (landscape) {
-        // Arac ekrani duzeni: harita %70, sagda sabit liste %30
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(0.7f).fillMaxSize()) {
-                LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
-                    Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp)
-                NavBanner(overlay = true)
-            }
-            panel(Modifier.weight(0.3f).fillMaxSize().padding(horizontal = 8.dp))
+    val freeMap: @Composable (Modifier) -> Unit = { mod ->
+        // Tarif seridi haritanin ustune biner (harita kuculmez)
+        Box(mod) {
+            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
+                Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
+                if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp)
+            NavBanner(overlay = true)
         }
+    }
+    if (landscape) {
+        // Arac ekrani duzeni: harita %70, sagda liste %30 (gizlenebilir)
+        MapWithSidePanel(state, freeMap, panel)
     } else {
         // Dikey: ustte harita, altta sabit liste
         Column(Modifier.fillMaxSize()) {

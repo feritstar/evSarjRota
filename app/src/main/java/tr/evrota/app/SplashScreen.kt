@@ -41,7 +41,7 @@ fun SplashScreen() {
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(Modifier.height(36.dp))
-        CircularProgressIndicator(color = Color(0xFF53D6C6), modifier = Modifier.size(36.dp))
+        BoltLoader(40.dp)
         Spacer(Modifier.height(12.dp))
         Text(L("İstasyonlar ve rota yükleniyor…"), color = Color(0xFFB8CCD6), style = MaterialTheme.typography.bodySmall)
     }

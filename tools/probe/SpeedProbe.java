@@ -27,9 +27,11 @@ public class SpeedProbe {
             String body = "{\"locations\":[{\"lat\":" + p0[0] + ",\"lon\":" + p0[1] + "},{\"lat\":" + p1[0] + ",\"lon\":" + p1[1] + "}],\"costing\":\"auto\",\"units\":\"kilometers\",\"directions_type\":\"none\"}";
             String s = post("https://valhalla1.openstreetmap.de/route", body);
             System.out.println("== " + t[0] + " native len=" + s.length() + " speed_limit in route: " + s.contains("speed_limit"));
-            Matcher m = Pattern.compile("\"shape\":\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(s);
-            if (!m.find()) { System.out.println("shape yok"); continue; }
-            String shape = m.group(1);
+            int si = s.indexOf("\"shape\":\"");
+            if (si < 0) { System.out.println("shape yok"); continue; }
+            si += 9; StringBuilder sb = new StringBuilder();
+            for (int k = si; k < s.length(); k++) { char ch = s.charAt(k); if (ch == '\\') { sb.append(ch).append(s.charAt(++k)); continue; } if (ch == '"') break; sb.append(ch); }
+            String shape = sb.toString();
             String tb = "{\"encoded_polyline\":\"" + shape + "\",\"costing\":\"auto\",\"shape_match\":\"edge_walk\",\"filters\":{\"attributes\":[\"edge.speed_limit\",\"edge.length\",\"edge.road_class\"],\"action\":\"include\"}}";
             Thread.sleep(1200);
             long t0 = System.currentTimeMillis();

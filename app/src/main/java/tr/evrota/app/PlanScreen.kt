@@ -50,6 +50,7 @@ fun PlanScreen(state: AppState) {
     val scope = rememberCoroutineScope()
     val v = state.vehicle
     var seasonDialog by remember { mutableStateOf(false) }
+    var destSuggest by remember { mutableStateOf<tr.evrota.engine.DestinationCheck.Suggestion?>(null) }
     // Serbest surus: rota hazirlanir, izin alinir, yolculuk modu durak planlamadan baslar
     val freeStart = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
@@ -60,6 +61,18 @@ fun PlanScreen(state: AppState) {
             state.screen = Screen.FREE
         } else state.planError = L("Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır.")
     }
+
+    fun startPlan() {
+        scope.launch {
+            runPlan(state, context)
+            if (state.freeMode && state.planError == null && state.result != null) {
+                state.screen = Screen.PLAN
+                freeStart.launch(tripPermissions())
+            }
+        }
+    }
+
+    destSuggest?.let { s -> DestSuggestDialog(state, s) { destSuggest = null; startPlan() } }
 
     Column(Modifier.fillMaxSize()) {
         Column(
@@ -117,13 +130,9 @@ fun PlanScreen(state: AppState) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.planError?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodyMedium) }
                 GradientButton(L("Rotayı planla"), {
-                    scope.launch {
-                        runPlan(state, context)
-                        if (state.freeMode && state.planError == null && state.result != null) {
-                            state.screen = Screen.PLAN
-                            freeStart.launch(tripPermissions())
-                        }
-                    }
+                    // Varis noktasinda hizli sarj azsa once sor (hedef basina bir kez)
+                    val sug = state.destinationSuggestion()
+                    if (sug != null) destSuggest = sug else startPlan()
                 },
                     Modifier.fillMaxWidth(), icon = R.drawable.ic_route, enabled = !state.busy) {
                     if (state.busy) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -217,12 +226,14 @@ private fun ModeSwitch(state: AppState) {
 /** Plan oncesi bilgi: hangi sarj kuraliyla planlanacagi (varsayilan: %25 ile gir, %80 ile cik). */
 @Composable
 private fun ChargeRuleNote(state: AppState) {
-    val r = num(state.reserve.toDouble()); val m = num(state.maxCharge.toDouble()); val d = num(state.reserveDest.toDouble())
+    val r = num(state.reserve.toDouble()); val m = num(state.maxCharge.toDouble()); val d = num(state.effectiveReserveDest().toDouble())
     val head = if (state.currentPreset() == 1) L("Varsayılan şarj kuralı") else L("Şarj kuralın")
     val body = if (state.chargeToMax)
         L("İstasyona en az %{0} şarjla girilir, {1} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %{2}) yetecek kadar şarj edilir.", r, pctTo(state.maxCharge.toDouble()), d)
     else L("En az durakla planlanır. İstasyona en az %{0} şarjla girilir; her durakta bir sonraki durağa yetecek kadar (en çok %{1}) şarj edilir. Varışta en az %{2}.", r, m, d)
-    val extra = L(" Klima/ısıtma ayarın tüketime eklenir") + (if (state.busyAware) L("; bayram/tatil yoğunluğu hesaba katılır.") else ".")
+    val destNote = if (state.effectiveReserveDest() > state.reserveDest)
+        L(" Varış çevresinde hızlı şarj az: bu yolculukta varış en az %{0}.", d) else ""
+    val extra = destNote + L(" Klima/ısıtma ayarın tüketime eklenir") + (if (state.busyAware) L("; bayram/tatil yoğunluğu hesaba katılır.") else ".")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { state.screen = Screen.SETTINGS }.padding(12.dp),

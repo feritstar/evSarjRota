@@ -78,7 +78,7 @@ fun SettingsScreen(state: AppState) {
                 FilterChip(selected = cur == i, onClick = { state.applyPreset(i); state.result = null }, label = { Text(label) })
             }
             if (cur < 0) Text(L("özel"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InfoButton(L("Hazır ayar"), L("Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta bir sonrakine yetecek kadar (en çok %80) şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n") +
+            InfoButton(L("Hazır ayar"), L("Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta %80'e kadar şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n") +
                 L("Güvenli: istasyona en az %20, her durakta %80'e kadar, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n") +
                 L("Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin."))
         }
@@ -212,8 +212,8 @@ fun SettingsScreen(state: AppState) {
         )
         SwitchSetting(
             L("Her durakta {0} kadar şarj et", pctTo(state.maxCharge.toDouble())), state.chargeToMax, { state.chargeToMax = it; state.result = null },
-            L("Kapalı (varsayılan): her durakta bir sonraki durağa yetecek kadar şarj edilir (en çok üst sınır); istasyona %10 civarında varılır, durak sayısı değişmez, yol kısalır. ") +
-                L("Açık: ara duraklarda üst sınıra kadar doldurulur; varışlar yüksek kalır, bekleme uzar.")
+            L("Açık (varsayılan): ara duraklarda üst sınıra kadar doldurulur; istasyonlara yüksek şarjla varılır, durakta bekleme biraz uzar. ") +
+                L("Kapalı: her durakta bir sonraki durağa yetecek kadar şarj edilir; istasyona %10 civarında varılır, yol kısalır.")
         )
         SliderSetting(
             L("Varış noktasında en az: {0}", pct(state.reserveDest.toDouble())),
@@ -243,7 +243,7 @@ fun SettingsScreen(state: AppState) {
         HorizontalDivider()
         OutlinedButton(
             onClick = {
-                state.applyPreset(1); state.breaksOn = false; state.breakMin = 120f; state.maxCharge = 80f; state.chargeToMax = false
+                state.applyPreset(1); state.breaksOn = false; state.breakMin = 120f; state.maxCharge = 80f; state.chargeToMax = true
                 state.climateCabin = 2; state.seatHeaters = 1; state.steeringHeater = false; state.heatPump = 0; state.busyAware = true
                 state.batteryHealth = 100f; state.consumptionAdjust = 0f; state.relSpeed = 100f; state.maxSpeed = 130f
                 state.stopPref = 0; state.minSockets = 1; state.allowSlow = true; state.weatherMode = 0

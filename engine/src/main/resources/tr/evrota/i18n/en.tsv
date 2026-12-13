@@ -792,3 +792,17 @@ Listeyi aç	Show list
 Listeyi gizle »	Hide list »
 Yol tarifi »	Directions »
 « İstasyonlar	« Stations
+Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta %80'e kadar şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n	Balanced (default): arrive at stations with at least 10%, charge to 80% at every stop; at least 15% at destination, 7% consumption buffer, backup station required.\n
+Açık (varsayılan): ara duraklarda üst sınıra kadar doldurulur; istasyonlara yüksek şarjla varılır, durakta bekleme biraz uzar. 	On (default): charge up to the limit at intermediate stops; you reach stations with a higher charge, stops take a bit longer. 
+Kapalı: her durakta bir sonraki durağa yetecek kadar şarj edilir; istasyona %10 civarında varılır, yol kısalır.	Off: charge just enough to reach the next stop; you arrive at stations around 10%, the trip gets shorter.
+ Varış çevresinde hızlı şarj az: bu yolculukta varış en az %{0}.	 Few fast chargers near the destination: arrive with at least {0}% on this trip.
+Varış noktası çevresinde 50 kW ve üstü hızlı şarj istasyonu bulunamadı.	No fast charger (50 kW or more) found near the destination.
+Varış noktasına en yakın hızlı istasyon çok uzakta: yaklaşık {0} km ({1}).	The nearest fast charger to the destination is far away: about {0} km ({1}).
+Varış noktasına en yakın hızlı istasyon yaklaşık {0} km uzakta: {1} ({2}).	The nearest fast charger to the destination is about {0} km away: {1} ({2}).
+ Yakındaki {0} istasyon düşük güçlü (en çok {1}).	 {0} nearby stations are low power (up to {1}).
+Varışta en az {0} şarjla kalmanı öneririz. Daha yükseği son durakta %80 üstü yavaş şarj demek.	We suggest arriving with at least {0}. More would mean slow charging above 80% at the last stop.
+Varıştan sonra oraya güvenle gidebilmen için varış şarjını {0} yapalım mı? (Şu an: {1}, yalnızca bu yolculuk için değişir.)	Raise the arrival charge to {0} so you can safely reach it after arrival? (Now: {1}; changes only for this trip.)
+\n\nEvde ya da konaklamada AC şarj imkânın varsa gerek yok: veride yalnızca DC istasyonlar var.	\n\nNot needed if you can charge on AC at home or where you stay: the data only covers DC stations.
+Varış noktasında hızlı şarj az	Few fast chargers at the destination
+Uygula ({0})	Apply ({0})
+Böyle kalsın	Keep as is

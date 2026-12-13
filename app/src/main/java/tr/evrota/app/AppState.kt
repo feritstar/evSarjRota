@@ -161,6 +161,14 @@ class AppState(context: Context) {
             }
             e.apply()
         }
+        // 0.37: varsayilan yeniden "her durakta %80'e kadar sarj". Dengeli hazir ayarindakiler gecer; ozel ayar korunur.
+        if (!prefs.getBoolean("mig037", false)) {
+            val e = prefs.edit().putBoolean("mig037", true)
+            val r = prefs.getFloat("reserve", 10f); val d = prefs.getFloat("reserveDest", 15f); val b = prefs.getFloat("bufferPct", 7f)
+            val ms = prefs.getFloat("minStopMin", 0f); val bk = prefs.getBoolean("requireBackup", true)
+            if (r == 10f && d == 15f && b == 7f && ms == 0f && bk) e.putBoolean("chargeToMax", true)
+            e.apply()
+        }
         if (!prefs.getBoolean("mig031", false)) prefs.edit().putBoolean("voiceGuidance", true).putBoolean("mig031", true).apply()
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
@@ -293,16 +301,46 @@ class AppState(context: Context) {
     fun applyPreset(i: Int) {
         when (i) {
             0 -> { reserve = 20f; reserveDest = 20f; bufferPct = 10f; requireBackup = true; minStopMin = 15f; chargeToMax = true }
-            1 -> { reserve = 10f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = false }
+            1 -> { reserve = 10f; reserveDest = 15f; bufferPct = 7f; requireBackup = true; minStopMin = 0f; chargeToMax = true }
             else -> { reserve = 10f; reserveDest = 10f; bufferPct = 5f; requireBackup = false; minStopMin = 0f; chargeToMax = false }
         }
     }
     /** Ayarlarin hangi hazir ayara uydugu; -1 = ozel. */
     fun currentPreset(): Int = when {
         reserve == 20f && reserveDest == 20f && bufferPct == 10f && requireBackup && minStopMin == 15f && chargeToMax -> 0
-        reserve == 10f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && !chargeToMax -> 1
+        reserve == 10f && reserveDest == 15f && bufferPct == 7f && requireBackup && minStopMin == 0f && chargeToMax -> 1
         reserve == 10f && reserveDest == 10f && bufferPct == 5f && !requireBackup && minStopMin == 0f && !chargeToMax -> 2
         else -> -1
+    }
+
+    // ---- varis noktasinda hizli sarj az: bu yolculuk icin varis sarji onerisi ----
+    /** Hedef anahtari (koordinat); oneri yalnizca o hedef icin gecerli. */
+    private fun destKey(): String? = destination?.let { String.format(java.util.Locale.ROOT, "%.4f,%.4f", it.lat, it.lon) }
+    /** (hedef anahtari, uygulanan varis %) — oturumluk. */
+    var destReserveOverride by mutableStateOf<Pair<String, Float>?>(null)
+    /** Bu hedef icin oneri soruldu mu (Uygula ya da Boyle kalsin). */
+    private var destAskedKey: String? = null
+    fun effectiveReserveDest(): Float {
+        val o = destReserveOverride
+        return if (o != null && o.first == destKey()) maxOf(reserveDest, o.second) else reserveDest
+    }
+    /** Soru gerekiyorsa oneri; bu hedef icin zaten sorulduysa ya da gerek yoksa null. */
+    fun destinationSuggestion(): tr.evrota.engine.DestinationCheck.Suggestion? {
+        val d = destination ?: return null
+        val key = destKey()
+        if (key == destAskedKey) return null
+        val temp = forecastTempC ?: season.defaultTempC
+        val wh = tr.evrota.engine.EnergyModel.whPerKm(planVehicle, temp, climate(), 80.0, 55.0)
+        return try {
+            tr.evrota.engine.DestinationCheck.check(d.lat, d.lon, stations, wh, planVehicle.usableKwh, bufferPct.toDouble(),
+                reserve.toDouble(), reserveDest.toDouble())
+        } catch (e: Exception) { null }
+    }
+    fun answerDestinationSuggestion(apply: Boolean, pct: Double) {
+        val key = destKey() ?: return
+        destAskedKey = key
+        destReserveOverride = if (apply) key to pct.toFloat() else null
+        result = null
     }
 
     /** Zorunlu sarj duraklari: (istasyon id, gorunen ad). */
@@ -380,7 +418,7 @@ class AppState(context: Context) {
     var priceVersion by mutableStateOf(0)
 
     /** Plan sonucunu etkileyen ayarlarin ozeti (gorunum haric). */
-    fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, reserveDest, maxCharge, chargeToMax, bufferPct,
+    fun settingsSignature(): String = listOf(breaksOn, breakMin, minStopMin, reserve, effectiveReserveDest(), maxCharge, chargeToMax, bufferPct,
         climateCabin, seatHeaters, steeringHeater, heatPump, busyAware,
         requireBackup, batteryHealth, avoidTolls, planPriority, consumptionAdjust, relSpeed, maxSpeed, stopPref, minSockets,
         avoidHighways, avoidFerries, allowSlow, weatherMode, manualTemp, preferredOpsJson, excludedOpsJson).joinToString("|")
@@ -406,7 +444,7 @@ class AppState(context: Context) {
     var reserveDest: Float by floatPref("reserveDest", 15f)
     var maxCharge: Float by floatPref("maxCharge", 80f)
     /** Her durakta ust sinira (%80) kadar sarj; kapaliysa sure acisindan en iyi miktar. */
-    var chargeToMax: Boolean by boolPref("chargeToMax", false)
+    var chargeToMax: Boolean by boolPref("chargeToMax", true)
 
     // ---- kalici: konfor (klima ve isitma) ----
     /** 0 kapali, 1 eko, 2 normal */
@@ -497,7 +535,7 @@ class AppState(context: Context) {
         p.startSocPct = startSoc.toDouble()
         p.season = season
         p.reserveAtStationPct = reserve.toDouble()
-        p.reserveAtDestinationPct = reserveDest.toDouble()
+        p.reserveAtDestinationPct = effectiveReserveDest().toDouble()
         p.maxChargePct = maxCharge.toDouble()
         p.chargeToMax = chargeToMax
         p.climate = climate()

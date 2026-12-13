@@ -126,6 +126,18 @@ object Nav {
 
     private fun sig(t: List<DoubleArray>) = t.joinToString(";") { String.format(Locale.US, "%.4f,%.4f", it[0], it[1]) }
 
+    /**
+     * Ag (baz istasyonu/Wi-Fi) konumu: henuz tarif yoksa hemen istenir. Bina icinde/otoparkta GPS gec gelir;
+     * yaklasik baslangic yeterli, GPS gelince sapma varsa zaten yeniden hesaplanir.
+     */
+    fun onCoarseFix(lat: Double, lon: Double) {
+        if (!enabled || navigator != null || fetching) return
+        val now = System.currentTimeMillis()
+        if (now - lastFetchMs < 5_000 || now - failMs < 30_000) return
+        val t = targets()
+        if (t.isNotEmpty()) fetch(lat, lon, Double.NaN, t, sig(t))
+    }
+
     /** Konum guncellemesi: soylenecek cumleler. */
     fun onFix(lat: Double, lon: Double, accuracyM: Double, speedKmh: Double, bearing: Double): List<String> {
         if (!enabled) return emptyList()

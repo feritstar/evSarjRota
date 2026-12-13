@@ -444,6 +444,11 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             // GPS yokken (tunel, kapali alan) ag konumu yedek olarak kullanilir
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10_000L, 0f, this, Looper.getMainLooper())
+            // Yol tarifi icin hemen baslangic: son bilinen (2 dk icinde) konumla tarif istenir
+            if (Nav.enabled) listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }
+                .filter { System.currentTimeMillis() - it.time < 120_000 }
+                .maxByOrNull { it.time }?.let { Nav.onCoarseFix(it.latitude, it.longitude) }
         } catch (e: Exception) {
             Journey.message = L("Konum alınamıyor: izin ya da GPS kapalı")
         }
@@ -463,6 +468,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             Journey.carLat = loc.latitude; Journey.carLon = loc.longitude; Journey.lastFixMs = System.currentTimeMillis()
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) Journey.carBearing = loc.bearing.toDouble()
         }
+        if (Nav.enabled && loc.provider != LocationManager.GPS_PROVIDER) Nav.onCoarseFix(loc.latitude, loc.longitude)
         if (Nav.enabled && loc.provider == LocationManager.GPS_PROVIDER) {
             Nav.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN, speed,
                 if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) loc.bearing.toDouble() else Double.NaN).forEach { speak(it) }

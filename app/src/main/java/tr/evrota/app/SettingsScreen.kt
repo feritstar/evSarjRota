@@ -53,6 +53,8 @@ fun SettingsScreen(state: AppState) {
             }
         }
         CarIconPicker(state)
+        SwitchSetting(L("Navigasyonda harita gidiş yönüne döner"), state.mapHeadingUp, { state.mapHeadingUp = it },
+            help = L("Açık: gidiş yönü hep yukarıda, araç ekranın alt kısmında. Kapalı: kuzey yukarıda."))
         LanguagePicker()
         SectionTitle(L("Sesli uyarılar"))
         SwitchSetting(L("Sesli yol tarifi komutları"), state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },

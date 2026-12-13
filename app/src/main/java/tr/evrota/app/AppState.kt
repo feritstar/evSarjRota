@@ -353,6 +353,8 @@ class AppState(context: Context) {
     /** Haritada arac simgesi: 0 mavi ok, 1 sari ok, 2 yaris arabasi, 3 otomobil (renk: carIconColor, CAR_COLORS sirasi). */
     var carIconStyle: Int by intPref("carIconStyle", 0)
     var carIconColor: Int by intPref("carIconColor", 0)
+    /** Navigasyonda harita gidis yonu yukarida (false: kuzey yukarida). */
+    var mapHeadingUp: Boolean by boolPref("mapHeadingUp", true)
 
     // ---- fiyatlar ----
     var prices: tr.evrota.engine.Prices? = null

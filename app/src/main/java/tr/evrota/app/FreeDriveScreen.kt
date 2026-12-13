@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.height
@@ -154,7 +155,8 @@ fun FreeDriveScreen(state: AppState) {
             Spacer(Modifier.size(6.dp))
             header()
             Spacer(Modifier.size(6.dp))
-            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Dikeyde liste icerigi kadar yer kaplar (en fazla ekranin %45i), kalan alan haritanin
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 rows()
                 item { Spacer(Modifier.size(8.dp)) }
             }
@@ -166,7 +168,7 @@ fun FreeDriveScreen(state: AppState) {
             Box(Modifier.weight(0.7f).fillMaxSize()) {
                 LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
                     Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                    if (Nav.enabled) Nav.polyline() else null)
+                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp)
                 NavBanner(overlay = true)
             }
             panel(Modifier.weight(0.3f).fillMaxSize().padding(horizontal = 8.dp))
@@ -174,13 +176,13 @@ fun FreeDriveScreen(state: AppState) {
     } else {
         // Dikey: ustte harita, altta sabit liste
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(0.55f).fillMaxWidth()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
                     Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                    if (Nav.enabled) Nav.polyline() else null)
+                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp)
                 NavBanner(overlay = true)
             }
-            panel(Modifier.weight(0.45f).fillMaxWidth().padding(horizontal = 12.dp))
+            panel(Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.45f).dp).padding(horizontal = 12.dp))
         }
     }
     FreeSocDialog(socDialog || FreeUi.socRequest) { socDialog = false; FreeUi.socRequest = false }

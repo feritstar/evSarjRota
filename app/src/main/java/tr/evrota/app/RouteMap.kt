@@ -229,11 +229,12 @@ fun carIcon(ctx: android.content.Context, style: Int, color: Int, bearing: Doubl
  */
 @Composable
 fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<MapPin>, modifier: Modifier = Modifier,
-                 bearing: Double = Double.NaN, iconStyle: Int = 0, iconColor: Int = CAR_COLORS[0].first, navLine: List<DoubleArray>? = null) {
+                 bearing: Double = Double.NaN, iconStyle: Int = 0, iconColor: Int = CAR_COLORS[0].first, navLine: List<DoubleArray>? = null,
+                 navMode: Boolean = false, headingUp: Boolean = true) {
     val dark = LocalDark.current
     // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
     val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
-    val navOn = navLine != null
+    val navOn = navLine != null || navMode
     AndroidView(
         modifier = modifier.clipToBounds(),
         onRelease = { it.onDetach() },
@@ -274,7 +275,15 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 l.id = "nav"; l.relatedObject = navLine
                 val ri = map.overlays.indexOfFirst { it is Polyline && it.id == "route" }
                 map.overlays.add(if (ri >= 0) ri + 1 else 0, l)
-                if (old == null) map.controller.setZoom(16.0)
+                if (old == null && !navMode) map.controller.setZoom(16.0)
+            }
+            val touched = (map.tag as? Long) ?: 0L
+            val follow = System.currentTimeMillis() - touched > 20_000
+            // Navigasyonda: arac ekranin alt kisminda (onundeki yol gorunsun), istenirse harita gidis yonune doner
+            if (follow) {
+                map.setMapCenterOffset(0, if (navMode && map.height > 0) (map.height * 0.25).toInt() else 0)
+                val target = if (navMode && headingUp && !bearing.isNaN()) (-bearing).toFloat() else if (navMode && headingUp) map.mapOrientation else 0f
+                if (kotlin.math.abs(target - map.mapOrientation) > 0.5f) map.mapOrientation = target
             }
             holder[0] = pins.take(8)
             drawPinClusters(map, holder[0])
@@ -284,11 +293,12 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 car.id = "car"
                 car.position = GeoPoint(carLat, carLon)
                 car.title = L("Aracın konumu")
-                car.icon = android.graphics.drawable.BitmapDrawable(map.context.resources, carIcon(map.context, iconStyle, iconColor, bearing))
+                // Simge ekran duzleminde: harita donukse yon farki kadar cizilir (gidis yonu yukarida ise ok dik)
+                val screenBearing = if (bearing.isNaN()) bearing else bearing + map.mapOrientation
+                car.icon = android.graphics.drawable.BitmapDrawable(map.context.resources, carIcon(map.context, iconStyle, iconColor, screenBearing))
                 car.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 map.overlays.add(car)
-                val touched = (map.tag as? Long) ?: 0L
-                if (System.currentTimeMillis() - touched > 20_000) map.controller.animateTo(GeoPoint(carLat, carLon))
+                if (follow) map.controller.animateTo(GeoPoint(carLat, carLon))
             }
             map.invalidate()
         }

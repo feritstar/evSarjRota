@@ -236,14 +236,20 @@ fun AppRoot(state: AppState) {
                 // Planli yolculuk haritasi: siradaki durak bilgisi ust cubukta (ayri serit yok, harita kuculmez)
                 val driveTop = state.screen == Screen.DRIVE && Journey.active && !Journey.freeActive && Journey.missed == null
                 val topCtx = LocalContext.current
+                // Yatayda (arac duzeni) ust cubuk ve yazilari kucuk: haritaya yer kalsin
+                val compactTop = (freeTop || driveTop) && androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val topTitle = if (compactTop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
+                val topSub = if (compactTop) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
                 TopAppBar(
+                    expandedHeight = if (compactTop) 48.dp else androidx.compose.material3.TopAppBarDefaults.TopAppBarExpandedHeight,
                     title = {
                         if (freeTop) Column {
                             // Serbest surus: durum satiri ust cubukta (ayri serit yok, ekranda yer acilir)
                             // Yuzdeye dokununca sarj girme penceresi acilir
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.clickable { FreeUi.socRequest = true }) {
-                                Text(L("Serbest sürüş · tahmini {0}", pct(Journey.freeSoc ?: 0.0)), style = MaterialTheme.typography.titleMedium,
+                                Text(L("Serbest sürüş · tahmini {0}", pct(Journey.freeSoc ?: 0.0)), style = topTitle,
                                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false))
                                 Icon(Icons.Filled.Edit, contentDescription = L("Şarjı düzelt"),
@@ -252,16 +258,16 @@ fun AppRoot(state: AppState) {
                             Text(listOfNotNull(
                                 if (Journey.freeDestOk) L("varışa yetiyor") else Journey.freeRangeKm?.let { String.format(TR, L("≈ %.0f km menzil"), it) },
                                 Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) L("GPS bekleniyor") else null
-                            ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ).joinToString(" · "), style = topSub, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         } else if (driveTop) Column {
-                            Text(Journey.nextName?.let { L("Sıradaki: {0}", it) } ?: L("Varışa gidiliyor"), style = MaterialTheme.typography.titleMedium,
+                            Text(Journey.nextName?.let { L("Sıradaki: {0}", it) } ?: L("Varışa gidiliyor"), style = topTitle,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(listOfNotNull(
                                 Journey.nextDistKm?.let { String.format(TR, L("%.0f km"), maxOf(it, 0.0)) },
                                 Journey.nextExpectedSoc?.let { L("tahmini {0}", pct(it)) },
                                 Journey.message ?: if (Journey.currentKm == null) L("GPS bekleniyor") else null
-                            ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ).joinToString(" · "), style = topSub, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         } else Text(state.screen.title)
                     },

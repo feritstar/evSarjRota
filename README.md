@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.37'de yenilenenler
+
+- **Varsayılan şarj kuralı yeniden: her durakta %80'e kadar şarj.** İstasyonlara daha yüksek şarjla varılır; karşılığında duraklarda bekleme biraz uzar. Dengeli hazır ayarındaki kullanıcılar otomatik geçer, kendi ayarını yapmış olanlarınki korunur. "Gerektiği kadar şarj" Ayarlar'dan açılabilir (Hızlı hazır ayarı onu kullanır).
+- **Varış noktasında hızlı şarj az uyarısı:** Rota planlanmadan (planlı ya da serbest) önce, varış noktasına en yakın 50 kW ve üstü istasyon hesaplanır. Oraya varıştan sonra gidebilmek için gereken şarj, ayarlanan varış şarjından yüksekse uygulama sorar: "Varış şarjını %X yapalım mı?" [Uygula] / [Böyle kalsın]. Öneri yalnızca o yolculuk için geçerlidir ve en çok %60'tır (daha fazlası son durakta yavaş %80 üstü şarj demek). Her hedef için bir kez sorulur. Veride yalnızca DC istasyonlar olduğundan evde/konaklamada AC şarjı olanlar "Böyle kalsın" diyebilir.
+
 ## 0.36'da yenilenenler
 
 - Yatay ekranda (planlı yolculuk ve serbest sürüş) sağdaki istasyon listesi küçük "»" ile sağa gizlenir, harita tam ekran olur. Sağ kenardaki "«" listeyi haritanın üstünde açar; kilit simgesiyle yeniden sabitlenir. Varsayılan: sabit. Tercih hatırlanır.

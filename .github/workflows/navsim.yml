@@ -14,7 +14,10 @@ jobs:
           ints=[i for s in steps for i in s.get("intersections",[])]
           withl=[i for i in ints if i.get("lanes")]
           print("adim",len(steps),"kavsak",len(ints),"serit bilgili",len(withl))
-          for i in withl[:3]: print(json.dumps(i["lanes"],ensure_ascii=False))
+          print("ROUTEKEYS", list(r.keys()), "LEGKEYS", list(r["legs"][0].keys()))
+          for s in steps[:4]:
+              s2=dict(s); s2["geometry"]=str(s2.get("geometry"))[:30]; s2["intersections"]=s2.get("intersections",[])[:2]
+              print("STEP", json.dumps(s2,ensure_ascii=False)[:1500])
           '
             sleep 2
           done

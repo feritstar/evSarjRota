@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -241,8 +243,10 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                 val driveTop = state.screen == Screen.DRIVE && Journey.active && !Journey.freeActive && Journey.missed == null
                 val topCtx = LocalContext.current
                 // Yatayda (arac duzeni) ust cubuk ve yazilari kucuk: haritaya yer kalsin
-                val compactTop = (freeTop || driveTop) && androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
-                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                // Alcak yatay ekranda (telefon yatay) tum ekranlarda ince cubuk: icerige yer kalsin
+                val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+                val landscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val compactTop = landscape && ((freeTop || driveTop) || cfg.screenHeightDp < 480)
                 val topTitle = if (compactTop) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium
                 val topSub = if (compactTop) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium
                 TopAppBar(
@@ -291,7 +295,10 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                 QueueBar(state)
                 // Harita ekranlarinda (FREE, DRIVE) tarif seridi haritanin ustune biner; digerlerinde satir olarak
                 if (state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD) NavBanner()
-                Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Genis ekran (tablet, yatay): harita disindaki ekranlar ortada en cok 720 dp; satirlar ekran boyu uzamaz
+                val fullWidth = state.screen == Screen.FREE || state.screen == Screen.DRIVE || state.screen == Screen.FINDER
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)
                     Screen.PLAN -> PlanScreen(state)
@@ -307,6 +314,7 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                     Screen.DRIVE -> DriveScreen(state)
                     Screen.FINDER -> FinderScreen(state)
                     Screen.LOG -> DriveLogScreen(state)
+                }
                 }
                 }
             }

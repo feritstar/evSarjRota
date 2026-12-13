@@ -15,7 +15,8 @@ public class I18nTest {
 
     @Test public void englishUsesTableOrFallsBack() {
         I18n.setLang("en");
-        assertEquals("Settings", I18n.t("Ayarlar"));
+        assertEquals("Save", I18n.t("Kaydet"));
+        assertEquals("{0} min ago".replace("{0}", "5"), I18n.t("{0} dk önce", 5));
         assertEquals("Bu metin tabloda yok", I18n.t("Bu metin tabloda yok"));
     }
 }

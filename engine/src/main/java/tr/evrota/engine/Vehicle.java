@@ -60,7 +60,7 @@ public final class Vehicle {
         this.id = id;
         this.brand = brand == null ? "" : brand;
         this.model = model == null ? "" : model;
-        this.variant = variant == null ? "" : variant;
+        this.variant = localizeVariant(variant == null ? "" : variant);
         this.name = (this.brand + " " + this.model + " " + this.variant).trim().replaceAll("\\s+", " ");
         this.usableKwh = usableKwh;
         this.whKmMild = whKmMild;
@@ -74,4 +74,19 @@ public final class Vehicle {
 
     @Override
     public String toString() { return name; }
+
+    /** Katalogdaki Turkce versiyon ifadeleri (Ingilizce arayuzde): "Önden çekiş" -> "FWD", ondalik virgul -> nokta. */
+    private static final String[][] VARIANT_EN = {
+        {"Makyaj öncesi", "Pre-facelift"}, {"Makyajlı", "Facelift"}, {"(makyajlı)", "(facelift)"},
+        {"Önden çekiş", "FWD"}, {"Arkadan itiş", "RWD"}, {"Uzun menzil", "Long Range"}, {"Standart menzil", "Standard Range"},
+        {"Yeni nesil", "New generation"}, {"1. nesil", "1st gen"}, {"2. nesil", "2nd gen"}, {"İlk kasa", "First body style"},
+        {" koltuk", " seats"},
+    };
+
+    static String localizeVariant(String v) {
+        if (!I18n.en() || v.isEmpty()) return v;
+        String r = v;
+        for (String[] p : VARIANT_EN) r = r.replace(p[0], p[1]);
+        return r.replaceAll("(\\d),(\\d)", "$1.$2");
+    }
 }

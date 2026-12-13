@@ -1,2 +1,785 @@
-# Rota2Go Ingilizce ceviri tablosu: Turkce<TAB>English (yer tutucular {0}, {1} korunur)
-Ayarlar	Settings
+# Rota2Go Ingilizce ceviri tablosu: Turkce<TAB>English. Yer tutucular {0},{1} ve %-bicimleri ayni kalmali.
+# Uretim: kaynak koddaki L("...") ve I18n.t("...") kaliplari. Eksik kalip Turkce gosterilir.
+Hızını saatte {0} kilometreye düşür. Klima ve ısıtmayı kıs.	Slow down to {0} kilometers per hour. Turn down the air conditioning and heating.
+Durağı geçtin	You passed your stop
+Şarj seçenekleri	Charging options
+%.0f km geride kaldı	%.0f km behind you
+Konumun bilinmiyor. ‘Yolda güncelle’ ekranından konumunu belirle.	Your location is unknown. Set it on the ‘Update on the road’ screen.
+Yolda güncelle	Update on the road
+Araç ekranındaki şarj	Charge shown on the car display
+tahmin {0}	estimate {0}
+Bu şarjla yeniden hesapla	Recalculate with this charge
+  Seçenekler hesaplanıyor…	  Calculating options…
+Uyarıyı kapat	Dismiss alert
+%s · %.0f km ileride · varışta %s	%s · %.0f km ahead · %s on arrival
+İleride şarj et	Charge further ahead
+Hız ve rezerv kuralların korunuyor.	Your speed and reserve rules are kept.
+Bu planı kullan	Use this plan
+Kaçan durağa geri dön	Go back to the missed stop
+≈ %.0f km · varışta ~%s · +%s	≈ %.0f km · ~%s on arrival · +%s
+İlk kavşaktan dön. Tesise karşı yönden giriş olmayabilir; olmazsa tekrar dönmen gerekir.	Turn around at the first junction. There may be no entrance from the opposite direction; if so, you will need to turn around again.
+Geri dönüş yolunu aç	Open the route back
+Hızını {0} km/h'e düşür	Slow down to {0} km/h
+Yavaş sürüş tüketimi azaltır; klima ve ısıtmayı kısmak da yardımcı olur.	Driving slower reduces consumption; turning down the air conditioning and heating also helps.
+Yavaş planı kullan	Use the slow plan
+Acil: {0} km/h, düşük rezerv	Emergency: {0} km/h, low reserve
+Varışta güven payı çok az ve yedek istasyon yok. Sağ şeritte sabit hız; klima ve ısıtma kapalı.	Very little safety margin on arrival and no backup station. Keep a steady speed in the right lane; air conditioning and heating off.
+Acil planı kullan	Use the emergency plan
+Menzil içinde istasyon yok	No station within range
+Hızını 80 km/h'e düşür ve ilk dinlenme tesisinde ya da akaryakıt istasyonunda güvenli şekilde dur.	Slow down to 80 km/h and stop safely at the first rest area or fuel station.
+Kasko / yol yardım hattını ara. Tehlikedeysen 112.	Call your insurer / roadside assistance. If you are in danger, call 112.
+Yakındaki şarj istasyonlarını ara	Search for nearby charging stations
+şarj istasyonu	charging station
+112'yi ara	Call 112
+Daha iyi istasyon: {0}	Better station: {0}
+−%.0f TL	−%.0f TL
+%.0f km sonra	in %.0f km
+Hayır	No
+Gir	Enter
+Serbest sürüş · tahmini {0}	Free drive · est. {0}
+varışa yetiyor	enough to reach the destination
+≈ %.0f km menzil	≈ %.0f km range
+GPS bekleniyor	Waiting for GPS
+Bitir	End
+Durak kaçtı: {0}	Missed stop: {0}
+Seçenekler için dokun	Tap for options
+Sıradaki: {0}	Next: {0}
+Varışa gidiliyor	Heading to destination
+%.0f km	%.0f km
+tahmini {0}	est. {0}
+Varışta şarj kaç?	Charge on arrival?
+{0}: şarj	{0}: charge
+Araç ekranındaki değeri gir; gerçek tüketimin ölçülür.	Enter the value shown on the car display; your real consumption is measured.
+Şarja başlarken ve bitirirken araç ekranındaki yüzde.	The percentage on the car display when you start and finish charging.
+Şimdi	Now
+Geldiğimde	On arrival
+Çıkarken	On departure
+Kaydet	Save
+Atla	Skip
+Boş soket vardı	A socket was free
+Sıra vardı	There was a queue
+Arızalı / çalışmıyor	Faulty / not working
+{0} dk önce	{0} min ago
+{0} sa önce	{0} h ago
+Bildirimin ({0}): {1}	Your report ({0}): {1}
+, {0} araç	, {0} cars
+ölçülen bekleme ort. {0} dk ({1} kez)	measured wait avg. {0} min ({1} times)
+{0}: soket durumu?	{0}: socket status?
+Bildirimin bu istasyon için sonraki planlarında bekleme tahminini düzeltir.	Your report corrects the waiting time estimate for this station in your future plans.
+Boş soket var, şarja başladım	A socket is free, I started charging
+Sıra var	There is a queue
+Önümde	Ahead of me
+3+ araç	3+ cars
+{0} araç	{0} cars
+Sırayı bildir	Report queue
+Sıradasın: {0}	You are in the queue: {0}
+Şarja başlayınca dokun; bekleme süren ölçülür.	Tap when charging starts; your waiting time is measured.
+Şarja başladım	I started charging
+klima/kalorifer kapalı	climate control off
+klima/kalorifer eko	climate control eco
+klima/kalorifer normal	climate control normal
+sürücü koltuğu ısıtma	driver seat heating
+iki koltuk ısıtma	two seat heaters
+ısı pompası var	has a heat pump
+ısı pompası yok	no heat pump
+ısı pompası bilinmiyor	heat pump unknown
+direksiyon ısıtma	steering wheel heating
+. İlk 30-40 dk yüksek kademe, sonra oda sıcaklığı/orta kademe. Koltuk/direksiyon ısıtma yalnızca 15 °C altında sayılır.	. High setting for the first 30-40 min, then room temperature / medium setting. Seat and steering wheel heating are only counted below 15 °C.
+ ({0} üzerinden)	 (based on {0})
+Ücretli yol bilgisi alınamadı (yönlendirme servisi: {0}); ücretsiz alternatif yok.	Toll road information could not be retrieved (routing service: {0}); no toll-free alternative.
+Ücretsiz alternatif rota alınamadı ({0}).	Toll-free alternative route could not be retrieved ({0}).
+Rakım servisine ulaşılamadı; örnek rotanın tahmini rakımları kullanıldı.	Elevation service unreachable; estimated elevations of the sample route were used.
+Rakım servisine ulaşılamadı; yol düz kabul edildi. Yokuşlu rotalarda tüketim düşük tahmin edilebilir; güven payını artır. Dağlık kesim kontrolü yapılamadı.	Elevation service unreachable; the road was assumed flat. Consumption may be underestimated on hilly routes; increase the safety margin. Mountain section check could not be done.
+Ücretsiz	Toll-free
+Ücretli yollar serbest	Toll roads allowed
+ · alternatif {0}	 · alternative {0}
+Bu noktalar arasında araçla gidilebilir yol bulunamadı	No drivable road was found between these points
+Yol tarifi için konum izni gerekli.	Location permission is required for directions.
+Rota hazırlanamadı.	The route could not be prepared.
+{0} için yol tarifi	Directions to {0}
+Rota hazırlanıyor…	Preparing route…
+Şu anki şarj (araç ekranındaki değer); serbest sürüş bu noktaya başlar.	Current charge (value on the car display); a free drive to this point will start.
+Şarj	Charge
+Başlat	Start
+Vazgeç	Cancel
+Tahmini şarj	Estimated charge
+Varışa yetiyor	Enough to reach the destination
+Şarjı gir	Enter charge
+  Söyle	  Speak
+Telefon aracın gerçek şarjını bilmez; şarj ettikten sonra ya da araç ekranı farklı gösterdiğinde gir.	The phone does not know the car's real charge; enter it after charging or when the car display shows a different value.
+{0}: şarjın şimdi kaç?	{0}: what is your charge now?
+Şarjın şimdi kaç?	What is your charge now?
+Haritaya dön	Back to map
+Serbest sürüş kapalı	Free drive is off
+Plan ekranında ‘Serbest’i seçip yola çıkabilirsin.	Choose ‘Free’ on the plan screen and start driving.
+Plan ekranına git	Go to plan screen
+Yakındaki istasyonlar	Nearby stations
+Önündeki istasyonlar	Stations ahead
+konum {0} dk önce	location {0} min ago
+konum {0} sn önce	location {0} s ago
+ · km %.0f	 · km %.0f
+Rotanın dışındasın · mesafeler yaklaşık	You are off the route · distances are approximate
+Önünde istasyon görünmüyor.	No stations visible ahead.
+{0} kW	{0} kW
+{0} ist.	{0} stn.
+Son · varış {0}	Last · arrival {0}
+varış {0}	arrival {0}
+şarj yetmez	not enough charge
+ · %.2f TL	 · %.2f TL
+Rota2Go'ya hoş geldin	Welcome to Rota2Go
+Planlar aracının batarya ve tüketim değerleriyle hesaplanır. Önce aracını seç; sonra rotanı belirleyelim. 	Plans are calculated with your car's battery and consumption values. First choose your car; then let's set your route. 
+Bu bilgileri istediğin zaman menüdeki Profil ve araç sayfasından değiştirebilirsin.	You can change this information at any time on the Profile and car page in the menu.
+Profil	Profile
+Adın (isteğe bağlı)	Your name (optional)
+Araç seçimi	Vehicle selection
+Araç ara (ör. elroq, ioniq 5, t10x)	Search vehicle (e.g. elroq, ioniq 5, t10x)
+Bulunamadı. Aşağıdan kendi aracını girebilirsin.	Not found. You can enter your own vehicle below.
+1. Model yılı	1. Model year
+2. Marka	2. Brand
+3. Model	3. Model
+Kayıtlı aracın ({0}) Türkiye'de resmi satılmamış bir versiyon; listeden kaldırıldı. Lütfen aracını yeniden seç.	Your saved vehicle ({0}) is a version not officially sold in Turkey and was removed from the list. Please choose your vehicle again.
+4. Batarya	4. Battery
+Seç	Select
+Yalnızca Türkiye'de resmi satılan versiyonlar listelenir. Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.	Only versions officially sold in Turkey are listed. Choose the model year on the registration; years are approximate, based on the Turkish sales period.
+Kaydet ve rota belirle	Save and set route
+Bu araçla planla	Plan with this vehicle
+kullanılabilir batarya	usable battery
+azami DC gücü	max DC power
+ortalama DC gücü	average DC power
+kütle	mass
+ılık hava otoyol tüketimi	mild-weather highway consumption
+soğuk hava otoyol tüketimi	cold-weather highway consumption
+WLTP menzil	WLTP range
+{0} kWh	{0} kWh
+kullanılabilir	usable
+{0} km	{0} km
+en hızlı DC	fastest DC
+Otoyolda menzil	Highway range
+110 km/h sabit hızda, %100'den %0'a, güven payı hariç. Planlar bu tüketimle yapılır; WLTP yalnızca karşılaştırma içindir.	At a constant 110 km/h, from 100% to 0%, excluding the safety margin. Plans use this consumption; WLTP is for comparison only.
+\n\nTahmini değerler: 	\n\nEstimated values: 
+Kaynak: EV Database	Source: EV Database
+Kaynak: üretici	Source: manufacturer
+Kendi aracımı düzenle	Edit my own vehicle
+Aracım listede yok, kendim gireyim	My vehicle is not listed, let me enter it
+Kendi aracın	Your own vehicle
+Ad (ör. Elroq 50)	Name (e.g. Elroq 50)
+Net batarya (kWh)	Net battery (kWh)
+Otoyol tüketimi, ılık hava (Wh/km)	Highway consumption, mild weather (Wh/km)
+En yüksek DC şarj (kW)	Max DC charging (kW)
+Otoyol tüketimini bilmiyorsan: WLTP tüketiminin ~1,35 katı (ör. 15 kWh/100 km → ~200 Wh/km). Soğuk hava ve şarj eğrisi tahmin edilir.	If you don't know the highway consumption: about 1.35× the WLTP consumption (e.g. 15 kWh/100 km → ~200 Wh/km). Cold weather and the charging curve are estimated.
+Kaydet ve seç	Save and select
+Anladım	Got it
+Planlar tahmindir	Plans are estimates
+İstasyonların çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından kontrol et.	Whether stations are working is unknown. Check the station in the operator's app before you set off and at every stop.
+Plan ayarları güncellendi. Yeni ayarlarla planlamak için ‘Rotayı planla’ya bas.	Plan settings updated. Tap ‘Plan route’ to plan with the new settings.
+Plan ayarları güncellendi. Yeni ayarlar bir sonraki planda kullanılacak.	Plan settings updated. The new settings will be used in the next plan.
+Rota2Go	Rota2Go
+Profil adı girilmedi	No profile name entered
+Şarjı düzelt	Correct charge
+Menü	Menu
+latitude=	latitude=
+Ankara	Ankara
+Kızılay	Kızılay
+Sivrihisar	Sivrihisar
+Eskişehir	Eskişehir
+Afyonkarahisar	Afyonkarahisar
+Merkez	Centre
+Burdur	Burdur
+Avsallar	Avsallar
+Alanya, Antalya	Alanya, Antalya
+Arama servisi HTTP {0}	Search service HTTP {0}
+Adres servisi HTTP {0}	Address service HTTP {0}
+Varış noktasını seç.	Choose the destination.
+Başlangıç 'Mevcut konum' için konum izni gerekli.	Location permission is required for the ‘Current location’ start.
+Konum alınamadı. Konum servisini aç ya da başlangıç noktasını aramayla seç.	Could not get your location. Turn on location services or choose the start point by search.
+Mevcut konum	Current location
+Başlangıç noktasını seç.	Choose the start point.
+Varış noktası ({0}) ara noktalarda da var. Ara noktayı kaldır ya da başka bir yer seç.	The destination ({0}) is also among the waypoints. Remove the waypoint or choose another place.
+Gerçek yol alınamadı ({0}). Yaklaşık örnek rota kullanılıyor; ücretli yol ve dağlık kesim bilgisi yok.	The real road could not be retrieved ({0}). An approximate sample route is used; no toll road or mountain section information.
+Yol alınamadı: {0}. İnternet bağlantını kontrol edip tekrar dene.	Road could not be retrieved: {0}. Check your internet connection and try again.
+Yolculuk hazırlanıyor…	Preparing trip…
+Yol, ücretli kesimler ve rakım alınıyor…	Getting road, toll sections and elevation…
+İstasyon verisi güncelleniyor…	Updating station data…
+Yolculuk günü hava tahmini alınıyor…	Getting the weather forecast for the trip day…
+Yol boyu, geçiş saatlerinde ortalama {0} ({1} … {2}). Tüketim buna göre hesaplandı.	Along the route, at passing times, average {0} ({1} … {2}). Consumption was calculated accordingly.
+Mevsim ortalaması kullanıldı: {0}.	Seasonal average used: {0}.
+Elle girilen sıcaklık kullanıldı: {0}.	Manually entered temperature used: {0}.
+Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); {0} ortalaması kullanıldı.	No weather forecast (departure more than 15 days away or the service did not respond); {0} average used.
+Duraklar hesaplanıyor…	Calculating stops…
+Normal hızla plan çıkmadı: otoyolda en fazla {0} km/h ile gidersen mümkün. Klima ve ısıtmayı kıs.	No plan at normal speed: possible if you drive at most {0} km/h on the highway. Turn down the air conditioning and heating.
+Seçtiğin şarj durağı plana alınamadı: {0} (rotadan uzak ya da güvenli plana uymuyor).	The charging stop you chose could not be added to the plan: {0} (far from the route or does not fit a safe plan).
+Daha az karanlık dağ yolu için alternatif rota seçildi: %.0f km yerine %.0f km, +%s.	Alternative route chosen for less mountain driving in the dark: %.0f km instead of %.0f km, +%s.
+Bu rotada ücretli otoyol ya da köprü görünmüyor.	No toll highway or bridge on this route.
+Ücretsiz rota kullanılıyor: %.0f km, sürüş ~%s. Ücretli yollarla: %.0f km, ~%s.	Using the toll-free route: %.0f km, driving ~%s. With toll roads: %.0f km, ~%s.
+Bu rota ~%.0f km ücretli otoyol/köprü kullanıyor.	This route uses ~%.0f km of toll highway/bridge.
+ Ücretsiz alternatif: %.0f km, sürüş ~%s (%s%s).	 Toll-free alternative: %.0f km, driving ~%s (%s%s).
+İstasyon verisi güncellenemedi ({0}). 	Station data could not be updated ({0}). 
+Önceki EPDK verisi kullanılıyor.	Using the previous EPDK data.
+Gömülü koridor verisi kullanılıyor.	Using the built-in corridor data.
+Önce bir rota planla.	Plan a route first.
+Kalan yol hesaplanıyor…	Calculating the remaining route…
+Bu bağlantıyı açacak uygulama bulunamadı.	No app found to open this link.
+Yolculuk modu: rota km %.0f	Trip mode: route km %.0f
+Konum alınamadı. Konum servisini aç ya da aşağıdan bulunduğun durağı seç.	Could not get your location. Turn on location services or choose your stop below.
+Rotadan yaklaşık %.0f km uzaktasın. Bu sürüm yalnızca rota üzerindeyken yeniden planlar.	You are about %.0f km from the route. This version only replans while on the route.
+GPS: rota km %.0f (rotaya %.1f km, ±%.0f m doğruluk)	GPS: route km %.0f (%.1f km from route, ±%.0f m accuracy)
+Konum izni verilmedi. Bulunduğun durağı listeden seçebilirsin.	Location permission not granted. You can choose your stop from the list.
+Yolda gerçek şarjını gir; uygulama kalan yolu buna göre yeniden planlar. Tüketim plandan yüksekse güven payını otomatik artırır.	Enter your real charge on the road; the app replans the rest of the route. If consumption is higher than planned, the safety margin is increased automatically.
+1. Neredesin?	1. Where are you?
+Konum alınıyor…	Getting location…
+GPS ile konumumu al	Get my location by GPS
+2. Şu anki şarjın: {0}	2. Your current charge: {0}
+Plana göre burada ~%s olmalıydın (fark %+.0f puan).	According to the plan you should have had ~%s here (difference %+.0f points).
+Bu nokta aktif planın dışında; karşılaştırma yapılmadan planlanacak.	This point is outside the active plan; it will be planned without comparison.
+Kullanılmayacak istasyonlar	Stations not to use
+Geri al	Undo
+Önce konumunu belirle	Set your location first
+Kalan yolu planla	Plan the remaining route
+Bu yolculuğun kayıtları	Records of this trip
+ · plan {0}	 · plan {0}
+ · tüketim ×%.2f	 · consumption ×%.2f
+{0} · km {1} · gerçek {2}{3}{4}	{0} · km {1} · actual {2}{3}{4}
+Şu an kullanılan güven payı: {0}	Safety margin currently used: {0}
+Planın başlangıç noktası	Start point of the plan
+{0}. durak: {1}	Stop {0}: {1}
+…ya da bulunduğun durağı seç	…or choose the stop you are at
+{0} (rota km {1})	{0} (route km {1})
+Konum izni verilmedi. Başlangıç noktasını aramayla seçebilirsin.	Location permission not granted. You can choose the start point by search.
+Nereden	From
+Konumum	My location
+Ara nokta	Waypoint
+Nereye	To
+  Şarj durağı: {0}	  Charging stop: {0}
+Kaldır	Remove
++ Ara nokta	+ Waypoint
+⇅ Yönü çevir	⇅ Reverse
+Nereden?	From where?
+Nereye?	Where to?
+Sürükle	Drag
+Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin.	No results. Try with a province/district name.
+Adres araması yapılamadı ({0}).	Address search failed ({0}).
+Yer, ilçe ya da adres ara	Search for a place, district or address
+Adres / yer adı olarak ara	Search as address / place name
+GPS ile, planlarken alınır	By GPS, taken when planning
+Son kullanılanlar	Recently used
+Listede yoksa ‘Adres / yer adı olarak ara’ya dokun.	If it's not listed, tap ‘Search as address / place name’.
+Arama: yerel OSM dizini, Photon, Nominatim · © OpenStreetMap katkıcıları	Search: local OSM index, Photon, Nominatim · © OpenStreetMap contributors
+Şüpheli veri: yalnızca {0} istasyon	Suspicious data: only {0} stations
+EPDK verisi henüz yayınlanmamış (404)	EPDK data not published yet (404)
+Sürüm {0}	Version {0}
+Elektrikli araçla uzun yolda şarj durağı planlayıcısı. Mola ver, şarj et, yola devam.	Charging stop planner for long trips by electric car. Take a break, charge, keep going.
+Sorumluluk reddi	Disclaimer
+Planlar tahmindir. Gerçek tüketim hız, rüzgâr, yük ve batarya durumuna göre değişir. İstasyonların çalışıp 	Plans are estimates. Real consumption varies with speed, wind, load and battery condition. Whether stations are working, 
+çalışmadığı, doluluğu ve fiyatı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından 	how busy they are and their prices are unknown. Before setting off and at every stop, check the station in the operator's app. 
+kontrol et. Trafik kurallarına ve yol koşullarına uymak sürücünün sorumluluğundadır.	Following traffic rules and road conditions is the driver's responsibility.
+Gizlilik	Privacy
+Hesap yok. Profil, araç, ayarlar ve geçmiş yolculuklar yalnızca bu telefonda saklanır. Rota hesabı için 	No account. Profile, vehicle, settings and past trips are stored only on this phone. For route calculation, 
+başlangıç, ara ve varış noktaları yönlendirme, rakım ve hava servislerine gönderilir; konum geçmişi tutulmaz.	start, waypoints and destination are sent to routing, elevation and weather services; no location history is kept.
+Veri kaynakları	Data sources
+İstasyonlar: EPDK Şarj@TR (günlük)	Stations: EPDK Şarj@TR (daily)
+Harita, tesisler, şehir merkezleri: © OpenStreetMap katkıcıları (ODbL)	Map, facilities, town centres: © OpenStreetMap contributors (ODbL)
+Yol ve ücretli kesimler: Valhalla (FOSSGIS); yedek OSRM	Road and toll sections: Valhalla (FOSSGIS); backup OSRM
+Rakım: Open-Meteo, Copernicus DEM	Elevation: Open-Meteo, Copernicus DEM
+Hava tahmini: Open-Meteo (CC BY 4.0)	Weather forecast: Open-Meteo (CC BY 4.0)
+Yer arama: Photon (komoot)	Place search: Photon (komoot)
+Araç değerleri: EV Database ve üretici verileri	Vehicle values: EV Database and manufacturer data
+Gömülü koridor verisi: OpenChargeMap (ODbL)	Built-in corridor data: OpenChargeMap (ODbL)
+Açık kaynak bileşenler	Open source components
+Jetpack Compose, AndroidX · Apache 2.0	Jetpack Compose, AndroidX · Apache 2.0
+Kotlin, kotlinx.coroutines · Apache 2.0	Kotlin, kotlinx.coroutines · Apache 2.0
+osmdroid · Apache 2.0	osmdroid · Apache 2.0
+Material Icons · Apache 2.0	Material Icons · Apache 2.0
+Rota2Go uygulaması, kodu ve tasarımı izinsiz kopyalanamaz, dağıtılamaz ve değiştirilemez. 	The Rota2Go app, its code and design may not be copied, distributed or modified without permission. 
+Üçüncü taraf veriler kendi lisanslarına tabidir.	Third-party data is subject to its own licences.
+Aç	Open
+Açıklama	Description
+Tamam	OK
+dinlenme tesisi	rest area
+akaryakıt istasyonu	fuel station
+şehir merkezi	town centre
+otel	hotel
+{0} dk	{0} min
+{0} sa {1} dk	{0} h {1} min
+{0} kWh net ({1} brüt)	{0} kWh net ({1} gross)
+{0} kWh net	{0} kWh net
+ {0} kWh	 {0} kWh
+Başlangıç: 	Start: 
+Varış: 	Destination: 
+%%%.0f → %%%.0f, ~%.0f dk	%.0f%% → %.0f%%, ~%.0f min
+ ({0} istasyon)	 ({0} stations)
+%.0f km · %.0f kW	%.0f km · %.0f kW
+{0} nokta · {1} istasyon	{0} points · {1} stations
+<br>	<br>
+%.0f km · %s	%.0f km · %s
+<br>…	<br>…
+Mavi ok	Blue arrow
+Sarı ok	Yellow arrow
+Yarış arabası	Race car
+Otomobil	Car
+Beyaz	White
+Siyah	Black
+Kırmızı	Red
+Gri	Grey
+Mavi	Blue
+Aracın konumu	Car position
+Plandan düşük şarjla çıktın: ‘Yoldayım’dan planı güncelle	You left with less charge than planned: update the plan from ‘On the road’
+Arızalı bildirildi	Reported faulty
+. Yedek: {0}	. Backup: {0}
+. ‘Yoldayım’dan planı güncelle	. Update the plan from ‘On the road’
+Bekleme kaydedildi: {0} dk	Wait recorded: {0} min
+Önerilen azami hız: {0} km/h	Recommended max speed: {0} km/h
+Yolculuk	Trip
+Serbest sürüş	Free drive
+Tahmini şarj yüzde {0}. Şarjın varışa yetiyor.	Estimated charge {0} percent. Your charge is enough to reach the destination.
+Tahmini şarj yüzde {0}, menzil yaklaşık {1} kilometre.	Estimated charge {0} percent, range about {1} kilometers.
+ En yakın istasyon {0} kilometre sonra: {1}, {2} kilovat.	 Nearest station in {0} kilometers: {1}, {2} kilowatts.
+ Menzilindeki son istasyon {0} kilometre sonra: {1}.	 Last station within your range in {0} kilometers: {1}.
+Önce {0}: {1}'e şarj	First {0}: charge to {1}
+, tahmini şarj yüzde {0}	, estimated charge {0} percent
+{0} kilometre sonra şarj durağı: {1}{2}.	Charging stop in {0} kilometers: {1}{2}.
+{0} kilometre sonra şarj durağı: {1}. Sağ şeride geç.	Charging stop in {0} kilometers: {1}. Move to the right lane.
+Şimdi şarj durağı için çık: {0}.	Exit now for the charging stop: {0}.
+{0}: durağa varıldı	{0}: arrived at stop
+Şarj durağına vardın. Soket durumunu uygulamadan bildirebilirsin.	You have reached the charging stop. You can report the socket status in the app.
+Dikkat! {0} şarj durağını geçtin. Uygulamayı aç, seçenekleri gösteriyorum.	Attention! You passed the charging stop {0}. Open the app, I am showing the options.
+Rotanın dışındasın	You are off the route
+Varış noktasına ulaştın. Yolculuk modu kapanıyor.	You have reached your destination. Trip mode is ending.
+Varış	Destination
+Yolculuk modu	Trip mode
+Durak uyarıları	Stop alerts
+Yolculuk modu açık	Trip mode on
+GPS bekleniyor…	Waiting for GPS…
+Konum alınamıyor: izin ya da GPS kapalı	Cannot get location: permission or GPS is off
+Sıradaki durak: {0}	Next stop: {0}
+Varış noktasına	To destination
+ · tahmini {0}	 · est. {0}
+Tahmini şarjın varışa yetiyor. Gerekmedikçe uyarı vermeyeceğim.	Your estimated charge is enough to reach the destination. I won't alert you unless needed.
+Tahmini şarjın yüzde {0}. Önümüzdeki 60 kilometrede {1} uygun istasyon var. İlki {2} kilometre sonra: {3}, {4} kilovat.	Your estimated charge is {0} percent. There are {1} suitable stations in the next 60 kilometers. The first is in {2} kilometers: {3}, {4} kilowatts.
+Tahmini şarjın yüzde {0}. Şarj için uygun bir istasyon aramaya başla.	Your estimated charge is {0} percent. Start looking for a suitable station to charge.
+{0} kilometre sonra {1}: {2} kilovat	In {0} kilometers {1}: {2} kilowatts
+, kilovatsaati {0} lira	, {0} lira per kilowatt-hour
+Dikkat. {0} kilometre sonra {1}, menzilindeki son istasyon. Geçersen sıradakine yetmeyebilir.	Attention. In {0} kilometers, {1} is the last station within your range. If you pass it, you may not reach the next one.
+3 kilometre sonra son güvenli istasyon: {0}. Şarj için çık.	Last safe station in 3 kilometers: {0}. Exit to charge.
+Dikkat! Menzilindeki son istasyonu geçtin. Uygulamayı aç, seçenekleri gösteriyorum.	Attention! You passed the last station within your range. Open the app, I am showing the options.
+En yakın istasyon {0} kilometre sonra: {1}.	Nearest station in {0} kilometers: {1}.
+{0}: durdun	{0}: you stopped
+ · son güvenli: {0}	 · last safe: {0}
+kalan yolu yaklaşık {0} dakika kısaltır	shortens the remaining trip by about {0} minutes
+yaklaşık {0} lira daha ucuz	about {0} lira cheaper
+{0} kilometre sonra {1}, {2} kilovat: {3}. Girmek istersen uygulamadan onayla.	In {0} kilometers, {1}, {2} kilowatts: {3}. If you want to stop there, confirm in the app.
+Şarj kaç?	Charge?
+{0}: geliş ve çıkış şarjını gir; tahminler ve tüketim ölçümü düzelsin	{0}: enter your arrival and departure charge to improve estimates and consumption measurement
+Şarj durağını geçtin	You passed the charging stop
+{0}: seçenekleri görmek için dokun	{0}: tap to see options
+GPS kapalı	GPS off
+Planlı yolculuk yok	No planned trip
+Plan sonucunda ‘Yola çık’a dokununca bu ekranda harita ve kalan duraklar görünür.	When you tap ‘Start trip’ on the plan result, the map and remaining stops appear on this screen.
+Ana sayfa	Home
+Kalan şarj durakları	Remaining charging stops
+rota km %.0f · varışta %s	route km %.0f · %s on arrival
+Durak kalmadı; varışa gidiliyor.	No stops left; heading to destination.
+varış {0} → {1}	arrival {0} → {1}
+Görünüm	Appearance
+Sistem	System
+Açık	Light
+Koyu	Dark
+Sesli uyarılar	Voice alerts
+Sesli yol tarifi komutları	Voice navigation prompts
+Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca "300 metre sonra sağa dönün" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil).	Directions are always inside the app on every trip: manoeuvre bar at the top of the screen, map, and navigation on the car display. This setting only turns voice prompts like "In 300 meters, turn right" on or off. During a trip GPS is read every second (battery).
+Yolda daha iyi istasyon önerisi	Better station suggestions on the road
+Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez.	On a planned trip, if a station not in the plan shortens the remaining trip by at least 10 min or makes it at least 150 TL cheaper, a voice suggestion is given 5 km before it. At most one suggestion per stop; safety rules do not change.
+Serbest sürüşte düzenli anons	Regular announcements in free drive
+Düzenli anons	Regular announcements
+Seçilen aralıkla en yakın ulaşılabilir istasyonu söyler. Kapalıyken yine de şarj ~%50'ye inince, hızlı istasyonlara yaklaşınca ve menzildeki son istasyondan önce uyarı verilir.	Announces the nearest reachable station at the chosen interval. When off, you are still alerted when charge drops to ~50%, when approaching fast stations and before the last station within your range.
+Kapalı	Off
+15 km	15 km
+30 km	30 km
+Hazır ayar	Preset
+Güvenli	Safe
+Dengeli	Balanced
+Hızlı	Fast
+özel	custom
+Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta bir sonrakine yetecek kadar (en çok %80) şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n	Balanced (default): arrive at stations with at least 10%, charge at each stop just enough for the next one (at most 80%); at least 15% at the destination, 7% safety margin, backup station required.\n
+Güvenli: istasyona en az %20, her durakta %80'e kadar, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n	Safe: at least 20% at stations, up to 80% at every stop, 20% at the destination, 10% safety margin, stops at least 15 min.\nFast: 10% / 10%, charge as needed, 5% safety margin, no backup requirement.\n
+Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin.	None of them forces breaks; you can take a break whenever you like.
+Sürüş profili	Driving profile
+Tüketim düzeltmesi: {0}{1}%	Consumption adjustment: {0}{1}%
+Aracın katalogdakinden fazla harcıyorsa artı, az harcıyorsa eksi. Örnek: araç ekranı otoyolda 200 Wh/km, 	Plus if your car uses more than the catalogue, minus if less. Example: if the car display shows 200 Wh/km on the highway 
+katalog 180 diyorsa +11%.	and the catalogue says 180, use +11%.
+Ölçümlerine göre öneri: %+.0f%%	Suggestion based on your measurements: %+.0f%%
+Uygula	Apply
+Göreli hız: %{0}	Relative speed: {0}%
+100 = yolun olağan hızı. 90 = daha sakin sürüş: daha uzun süre, daha az tüketim.	100 = normal road speed. 90 = calmer driving: longer time, less consumption.
+En yüksek hız: {0} km/h	Maximum speed: {0} km/h
+Duraklar	Stops
+En az durak	Fewest stops
+En kısa süre	Shortest time
+Durak sayısı	Number of stops
+En az durak (varsayılan): önce durak sayısını en aza indirir, eşitse en kısa süreyi seçer. Dengeli: her durağı 15 dk sayar. En kısa süre: toplam süreye bakar; kısa ve sık duraklar çıkabilir. Güvenlik payları değişmez.	Fewest stops (default): first minimises the number of stops, then picks the shortest time. Balanced: counts each stop as 15 min. Shortest time: looks at total time; short, frequent stops may appear. Safety margins do not change.
+Bir durağın en kısa süresi: {0} dk	Minimum stop duration: {0} min
+Mola zaten bu kadar sürecekse bu süre şarjla doldurulur. 0 = yalnızca gereken şarj.	If the break will last this long anyway, the time is filled with charging. 0 = only the charge needed.
+En az soket	Minimum sockets
+Hepsi	All
+Tek soketli istasyonlar doluysa beklersin; 2+ seçersen planda yalnızca birden fazla soketli yerler kullanılır.	If a single-socket station is busy, you wait; with 2+, only places with more than one socket are used in the plan.
+Mola aralığı sınırı	Break interval limit
+Kapalı önerilir: molanı kendin verirsin. Açıkken iki durak arasında en fazla aşağıdaki süre kadar sürülür.	Off is recommended: you take your own breaks. When on, you drive at most the time below between two stops.
+En uzun kesintisiz sürüş: {0} dk	Longest continuous drive: {0} min
+Rota	Route
+Ücretli yolları kullanma	Avoid toll roads
+Açıkken otoyol ve köprü ücreti olmayan rota kullanılır (rota ücretli kesim içeriyorsa).	When on, a route without highway and bridge tolls is used (if the route includes toll sections).
+Otoyollardan kaçın	Avoid highways
+Rota yeniden alınır. Süre uzar; şarj istasyonları çoğunlukla otoyol tesislerinde olduğu için seçenek azalabilir.	The route is fetched again. Travel time increases; options may be fewer since charging stations are mostly at highway service areas.
+Feribotlardan kaçın	Avoid ferries
+Yetmiyorsa yavaşla	Slow down if needed
+Normal hızla plan çıkmazsa 100, 90 ya da 80 km/h ile dener ve bunu açıkça söyler.	If no plan works at normal speed, tries 100, 90 or 80 km/h and says so clearly.
+Konfor: klima ve ısıtma	Comfort: air conditioning and heating
+Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon yüksek kademede sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık, direksiyon çoğunlukla kapalı). Plan bu ayarlarla hesaplanır.	Air conditioning and heating consume over time; their effect per km grows when driving slowly. At departure, climate control is counted at high setting for the first 30 min, seat and steering wheel heating for the first 40 min; then room temperature and medium setting (seat low, steering wheel mostly off). The plan is calculated with these settings.
+Klima/kalorifer	Climate control
+Eko	Eco
+Normal	Normal
+Eko: kışın 19,5 °C, yazın 25 °C. Normal: kışın 21 °C, yazın 22 °C. Kapalı: yalnızca koltuk/direksiyon ısıtma sayılır.	Eco: 19.5 °C in winter, 25 °C in summer. Normal: 21 °C in winter, 22 °C in summer. Off: only seat/steering wheel heating is counted.
+Isıtmalı koltuk	Heated seats
+Yok	None
+Sürücü	Driver
+İki koltuk	Two seats
+Direksiyon ısıtma	Steering wheel heating
+Isı pompası	Heat pump
+Bilmiyorum	Don't know
+Var	Yes
+Isı pompası kışın kaloriferin harcadığını yaklaşık yarıya indirir. Aracının donanım listesinde yazar; bilmiyorsan ikisinin ortalaması kullanılır.	A heat pump roughly halves the energy used for heating in winter. It is in your car's equipment list; if you don't know, the average of both is used.
+Bu ayarla 90 km/h ortalamada, oda sıcaklığı/orta kademede: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km. 	With this setting at 90 km/h average, room temperature / medium setting: +%.0f Wh/km at 0 °C (~%.0f%% of range), +%.0f Wh/km at 32 °C. 
+Yola çıkışta ilk 30-40 dk yüksek kademe: 0 °C'de +%.1f kWh, 32 °C'de +%.1f kWh; şarj molasından sonra kısa yeniden ısınma.	High setting for the first 30-40 min after departure: +%.1f kWh at 0 °C, +%.1f kWh at 32 °C; short reheating after a charging break.
+Yoğunluk	Crowding
+Bayram ve tatil yoğunluğunu hesaba kat	Take holiday crowding into account
+Bayram/arife, resmî tatil, yaz hafta sonları ve saate göre olası soket beklemesini tahmin eder; çok soketli istasyonları tercih eder ve beklemeyi süreye ekler. Kendi soket bildirimlerin de hesaba katılır.	Estimates possible socket waiting time by religious holidays and their eves, public holidays, summer weekends and time of day; prefers stations with many sockets and adds the wait to the trip time. Your own socket reports are also taken into account.
+Hava	Weather
+Tahmin	Forecast
+Mevsimsel	Seasonal
+Elle	Manual
+Tahmin: yolculuk saatlerindeki hava tahmini (15 güne kadar). Mevsimsel: mevsim ortalaması. Elle: sıcaklığı sen belirlersin.	Forecast: weather forecast for the trip hours (up to 15 days). Seasonal: seasonal average. Manual: you set the temperature.
+Sıcaklık: {0}	Temperature: {0}
+Şarj ve güvenlik	Charging and safety
+İstasyona varışta en az: {0}	Minimum on arrival at a station: {0}
+Varsayılan %10. Klima ve ısıtma tüketime ayrıca eklendiği için bu pay yalnızca beklenmeyen durumlar içindir.	Default 10%. Since air conditioning and heating are added to consumption separately, this margin is only for unexpected situations.
+Her durakta {0} kadar şarj et	Charge to {0} at every stop
+Kapalı (varsayılan): her durakta bir sonraki durağa yetecek kadar şarj edilir (en çok üst sınır); istasyona %10 civarında varılır, durak sayısı değişmez, yol kısalır. 	Off (default): at each stop, charge just enough to reach the next stop (up to the limit); you arrive at stations with about 10%, the number of stops stays the same and the trip gets shorter. 
+Açık: ara duraklarda üst sınıra kadar doldurulur; varışlar yüksek kalır, bekleme uzar.	On: intermediate stops are filled to the limit; arrivals stay high, waiting gets longer.
+Varış noktasında en az: {0}	Minimum at the destination: {0}
+Yolda şarj üst sınırı: {0}	Charging limit on the road: {0}
+%80 üstünde DC şarj belirgin yavaşlar. Küçük bataryalı araçlarda uzun boşluklar için %90 gerekebilir.	DC charging slows down noticeably above 80%. Cars with small batteries may need 90% for long gaps.
+Tüketim güven payı: {0}	Consumption safety margin: {0}
+Rüzgâr, yük gibi hesaba girmeyen etkiler için tüketime eklenir.	Added to consumption for effects not in the calculation, such as wind and load.
+Batarya sağlığı: {0}	Battery health: {0}
+Aracın gösterdiği batarya sağlığı (SoH). Kullanılabilir kapasite bu oranda azaltılır. Bilmiyorsan: 	The battery health (SoH) shown by your car. Usable capacity is reduced by this ratio. If you don't know: 
+3 yaşına kadar %100, 3-6 yaş için %93-95 makul bir tahmindir.	100% up to 3 years old, 93-95% for 3-6 years is a reasonable estimate.
+Yedek istasyon şartı	Backup station requirement
+Açıkken seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur.	When on, there is enough charge to reach the next station if the chosen stop is not working.
+Varsayılanlara dön	Reset to defaults
+Rota planla	Plan route
+İşletmeciler	Operators
+Tercih: {0}	Preferred: {0}
+Hariç: {0}	Excluded: {0}
+Hepsi eşit	All equal
+Dokun: tercih (★) → hariç (✕) → nötr	Tap: preferred (★) → excluded (✕) → neutral
+★ tercih	★ preferred
+✕ hariç	✕ excluded
+Temizle	Clear
+Haritada araç simgesi	Car icon on the map
+Dil / Language	Dil / Language
+Telefonun dili	Phone language
+Dil değişikliği	Language change
+Yolculuk sürerken dil değiştirilemez. Yolculuğu bitirince tekrar dene.	The language cannot be changed during a trip. Try again after ending the trip.
+Uygulama yeni dille yeniden başlatılacak.	The app will restart in the new language.
+Yeniden başlat	Restart
+Kendi aracım	My own vehicle
+Yolculuklarım	My trips
+Son plan	Last plan
+Profil ve araç	Profile and vehicle
+Planlama ayarları	Planning settings
+Veri güncelleme	Data updates
+Hakkında	About
+Şarj durumu	Charge status
+Yolculuk haritası	Trip map
+Durak kaçtı	Missed stop
+İstasyon bul	Find stations
+Sürüş geçmişi	Driving history
+Gömülü koridor verisi (OpenChargeMap/OSM, Ankara–Avsallar)	Built-in corridor data (OpenChargeMap/OSM, Ankara–Avsallar)
+EPDK Serbest Erişim Platformu (Türkiye geneli)	EPDK Open Access Platform (all of Turkey)
+Yaklaşık örnek rota (gömülü, rota motoru yok)	Approximate sample route (built-in, no routing engine)
+Gerçek yol (OSRM) + rakım (Open-Meteo)	Real road (OSRM) + elevation (Open-Meteo)
+Gerçek yol (önbellekten)	Real road (from cache)
+Yol tarifi hazırlanıyor…	Preparing directions…
+Yol tarifi istasyona hesaplanıyor…	Calculating directions to the station…
+Rota yeniden hesaplanıyor.	Recalculating route.
+Yeniden hesaplanıyor…	Recalculating…
+Ardından 	Then 
+Yol tarifi alınamadı ({0}); 30 sn sonra yeniden denenecek	Directions could not be retrieved ({0}); retrying in 30 s
+bağlantı	connection
+Hedef	Destination
+Başka haritada aç	Open in another map
+Nereye gidiyoruz?	Where are we going?
+Merhaba {0}, nereye gidiyoruz?	Hello {0}, where are we going?
+Yeni rota planla	Plan a new route
+Geçmiş yolculuklar	Past trips
+Dokun: yeniden planla · Basılı tut: sabitle · Sola kaydır: sil	Tap: replan · Hold: pin · Swipe left: delete
+Henüz planlanmış rota yok	No routes planned yet
+\n\nEski plan (	\n\nOld plan (
+, güncel değil): 	, not current): 
+%d durak, toplam %s.	%d stops, total %s.
+plan çıkmamıştı.	no plan was found.
+Sil	Delete
+Sabitlendi	Pinned
+plan yok	no plan
+≈ %.0f km	≈ %.0f km
+{0} koşulunda, otoyolda %100 → %0	In {0} conditions, on the highway 100% → 0%
+Henüz plan yok.	No plan yet.
+Yolculuk modu için konum izni gerekli.	Location permission is required for trip mode.
+Navigasyon	Navigation
+Yola çık	Start trip
+  Yoldayım	  On the road
+Harita	Map
+Ücretli yol	Toll road
+Ücretli yol bilgisi yok.	No toll road information.
+Ücretli yol tercihini değiştir	Change toll road preference
+Dağ yolu ve karanlık	Mountain roads and darkness
+Hava ve tüketim	Weather and consumption
+Hesaplanan tüketim	Calculated consumption
+%.0f Wh/km	%.0f Wh/km
+Bunun klima/ısıtma payı	Climate control share of this
+%.0f Wh/km · yol boyu ≈ %.1f kWh	%.0f Wh/km · ≈ %.1f kWh along the route
+İlk 30-40 dk yüksek kademe + mola sonrası	High setting for the first 30-40 min + after breaks
++%.1f kWh (dahil)	+%.1f kWh (included)
+Güven payı	Safety margin
+Batarya sağlığı	Battery health
+Rota verisi	Route data
+Şarj ücreti	Charging cost
+%.0f kWh × %s ≈ %,.0f TL	%.0f kWh × %s ≈ %,.0f TL
+Toplam	Total
+≈ %,.0f TL	≈ %,.0f TL
+Liste fiyatları {0} tarihli; sarjfiyat.com.tr ve evrouteai.com'dan derlendi. 	List prices dated {0}; compiled from sarjfiyat.com.tr and evrouteai.com. 
+İstasyonda kampanya, konum/saat indirimi ya da zam olabilir. Şarj kaybı (~%8) dahil. 	There may be promotions, location/time discounts or price increases at the station. Charging losses (~8%) included. 
+Fiyatı bilinmeyen durakta ortalama fiyat kullanıldı. 	The average price was used for stops with unknown prices. 
+Durak kartında işletmeci fiyatına dokunarak düzeltebilirsin.	You can correct it by tapping the operator price on the stop card.
+Öncelik	Priority
+En hızlı	Fastest
+En ucuz	Cheapest
+Güvenli plan bulunamadı	No safe plan found
+Nedeni aşağıda.	The reason is below.
+{0} durak	{0} stops
+sürüş {0}	driving {0}
+şarj {0}	charging {0}
+%.0f kWh	%.0f kWh
+Olası soket bekleme ~{0} dk dahil (yoğunluk tahmini)	Possible socket wait ~{0} min included (crowding estimate)
+Kalan yol: km %.0f'den, %s ile	Remaining route: from km %.0f, with %s
+%.0f km ücretli	%.0f km toll
+Ücretsiz rota	Toll-free route
+Ücretli yol yok	No toll roads
+%.0f km karanlık dağ	%.0f km mountains in the dark
+Dağlar gündüz	Mountains in daylight
+≈ %,.0f TL şarj	≈ %,.0f TL charging
+Sağlık {0}	Health {0}
+Karanlıkta %.0f km dağ yolu var.	There are %.0f km of mountain roads in the dark.
+Dağlık kesimlerin tamamı gündüz geçiliyor.	All mountain sections are passed in daylight.
+{0} alternatif rota karşılaştırıldı	{0} alternative routes compared
+; hepsi karanlıkta dağdan geçiyor.	; all of them cross mountains in the dark.
+km %.0f–%.0f · %.0f m · %s	km %.0f–%.0f · %.0f m · %s
+Dağları gündüz geçmek için en yakın kalkış: {0}	Earliest departure to cross the mountains in daylight: {0}
+Kalkışı {0} yap ve yeniden planla	Depart at {0} and replan
+06:00–17:00 arasındaki hiçbir kalkışla dağlar gündüze denk gelmiyor. Yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün.	No departure between 06:00 and 17:00 crosses the mountains in daylight. Consider splitting the trip with an overnight stay in a city.
+  Yol boyunca batarya	  Battery along the route
+en düşük {0}	lowest {0}
+0 km	0 km
+- - rezerv {0}	- - reserve {0}
+Başlangıç	Start
+km {0}	km {0}
+Fiyat bilinmiyor · ~%,.0f TL	Price unknown · ~%,.0f TL
+%.2f TL/kWh · ≈ %,.0f TL	%.2f TL/kWh · ≈ %,.0f TL
+%80 üstü yavaş dolar: bu kısım ~{0} dk	Charging above 80% is slow: this part ~{0} min
+Karanlıkta tenha konum	Isolated location in the dark
+Varışa yetecek kadar (güven payı dahil).	Enough to reach the destination (safety margin included).
+Bir sonraki durağa yetecek kadar (güven payı dahil). İstersen %{0}'e kadar doldurabilirsin.	Enough to reach the next stop (safety margin included). You can charge up to {0}% if you like.
+Yoğunluk: {0} · ~{1} dk bekleme olabilir	Crowding: {0} · ~{1} min wait possible
+{0} operatör · {1} soket	{0} operators · {1} sockets
+Git	Go
+Paylaş	Share
+Durak: {0} (rota km {1})	Stop: {0} (route km {1})
+Yedek: varış noktası	Backup: destination
+Yedek: {0}	Backup: {0}
+Rotadan %.1f km sapma	%.1f km off the route
+Soket durumunu bildir	Report socket status
+ (otel)	 (hotel)
+~{0} kW?	~{0} kW?
+ · {0} soket	 · {0} sockets
+Fiyat yok · ekle	No price · add
+%.2f TL/kWh	%.2f TL/kWh
+ (başka kaynak %.2f)	 (other source %.2f)
+ · düzelt	 · correct
+Çalışmıyor	Not working
+{0} DC fiyatı	{0} DC price
+TL/kWh	TL/kWh
+Yalnızca bu telefonda kullanılır; yeni planlarda geçerli olur.	Used only on this phone; applies to new plans.
+Listeye dön	Back to list
+Dikkat	Attention
+Durağı gönder	Send stop
+İl merkezi	Province centre
+İlçe	District
+Semt / mahalle	Neighbourhood
+Köy	Village
+Mola ver, şarj et, yola devam	Take a break, charge, keep going
+İstasyonlar ve rota yükleniyor…	Loading stations and route…
+Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır.	Location permission is required for free drive: estimated charge and station alerts are calculated from your location.
+{0} {1} kWh	{0} {1} kWh
+Yalnız ücretsiz yollar	Toll-free roads only
+Ücretli yollar dahil	Toll roads included
+Özel ayar	Custom setting
+  Yola çıkış şarjı	  Departure charge
+Rotayı planla	Plan route
+Serbest yola çık	Start free drive
+Mevsim	Season
+Kalkış tarihine göre otomatik: {0}. Hava tahmini varsa o kullanılır.	Automatic by departure date: {0}. The weather forecast is used if available.
+%s ile tahmini tüketim: %.0f Wh/km	Estimated consumption in %s: %.0f Wh/km
+Planlı	Planned
+Serbest	Free
+Durak planlanmaz. Yolda önündeki istasyonları görürsün; şarj azalınca ve menzildeki son istasyona yaklaşınca sesli uyarı alırsın.	No stops are planned. On the road you see the stations ahead; you get voice alerts when charge runs low and when approaching the last station within your range.
+Varsayılan şarj kuralı	Default charging rule
+Şarj kuralın	Your charging rule
+İstasyona en az %{0} şarjla girilir, {1} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %{2}) yetecek kadar şarj edilir.	Arrive at stations with at least {0}% charge, charge to {1} and leave. At the last stop, only charge enough to reach the destination (at least {2}%).
+En az durakla planlanır. İstasyona en az %{0} şarjla girilir; her durakta bir sonraki durağa yetecek kadar (en çok %{1}) şarj edilir. Varışta en az %{2}.	Planned with the fewest stops. Arrive at stations with at least {0}% charge; at each stop, charge just enough to reach the next stop (at most {1}%). At least {2}% at the destination.
+ Klima/ısıtma ayarın tüketime eklenir	 Your climate settings are added to consumption
+; bayram/tatil yoğunluğu hesaba katılır.	; holiday crowding is taken into account.
+Değiştirmek için dokun → Ayarlar	Tap to change → Settings
+Konum alınamadı. GPS açık mı?	Could not get location. Is GPS on?
+Konum izni verilmedi.	Location permission not granted.
+Rota boyunca	Along the route
+Yakınımda	Near me
+Tüm DC	All DC
+{0}+ kW	{0}+ kW
+Her soket	Any sockets
+{0}+ soket	{0}+ sockets
+Sırala	Sort
+Mesafe	Distance
+Hız	Speed
+Fiyat	Price
+{0} istasyon	{0} stations
+Konum bekleniyor.	Waiting for location.
+Bu filtrelerle istasyon yok.	No stations with these filters.
+Seçtiğim duraklarla planla	Plan with my selected stops
+Tüm işletmeciler	All operators
+{0} işletmeci	{0} operators
+Birden fazla seçebilirsin; hiçbiri seçili değilse hepsi gösterilir.	You can select more than one; if none is selected, all are shown.
+rota km	route km
+{0} soket	{0} sockets
+%.2f TL	%.2f TL
+Durağı kaldır	Remove stop
+Şarj durağı yap	Make it a charging stop
+Ölçülen tüketim	Measured consumption
+Yolculuk modunda duraklarda ve varışta şarjı girdikçe gerçek tüketimin ölçülür. 	Your real consumption is measured as you enter the charge at stops and on arrival in trip mode. 
+Bu araçla en az 100 km ölçüm olunca öneri burada çıkar.	A suggestion appears here once at least 100 km is measured with this vehicle.
+Son ölçümlere göre önerilen tüketim düzeltmesi: %+.0f%% (şu an %+.0f%%).	Suggested consumption adjustment based on recent measurements: %+.0f%% (currently %+.0f%%).
+Öneriyi uygula	Apply suggestion
+Ayarın ölçümle uyumlu.	Your setting matches the measurements.
+Henüz ölçüm yok.	No measurements yet.
+%s · %.0f km ölçüldü · %s	%s · %.0f km measured · %s
+Geçmişi sil	Delete history
+Yüzde: ölçülen tüketimin o anki plan tahminine göre farkı. Artı = araç plandan fazla harcadı.	Percentage: difference of measured consumption from the plan estimate at that time. Plus = the car used more than planned.
+Alınıyor…	Fetching…
+Gerçek yolu yeniden al	Fetch the real road again
+Şarj istasyonları	Charging stations
+{0} DC istasyon	{0} DC stations
+rotada {0}	{0} on route
+Güncel: 	Updated: 
+Kayıt tarihleri: {0} – {1}	Record dates: {0} – {1}
+Anlık doluluk, arıza ve fiyat bilgisi yok.	No live availability, fault or price information.
+İstasyon verisini güncelle	Update station data
+Şarj fiyatları	Charging prices
+Liste: {0}	List: {0}
+yüklenmedi	not loaded
+Elle derlenen DC liste fiyatları (sarjfiyat.com.tr, evrouteai.com). İstasyonda indirim ya da zam olabilir.	Manually compiled DC list prices (sarjfiyat.com.tr, evrouteai.com). There may be discounts or price increases at the station.
+Senin düzeltmelerin	Your corrections
+%s: %.2f TL/kWh	%s: %.2f TL/kWh
+Listeyi gizle	Hide list
+Tüm fiyatları göster	Show all prices
+ (≥%.0f kW: %.2f)	 (≥%.0f kW: %.2f)
+ · başka kaynak %.2f	 · other source %.2f
+Fiyat listesini güncelle	Update price list
+Soket bildirimlerin	Your socket reports
+{0} bildirim, {1} ölçülen bekleme. Bildirimlerin şimdilik yalnızca bu telefonda 	{0} reports, {1} measured waits. For now your reports are stored only on this phone 
+saklanır ve senin planlarını etkiler (sıra: 3 saat, arıza: 24 saat). Diğer kullanıcılarla paylaşım için sunucu bağlantısı 	and affect your plans (queue: 3 hours, fault: 24 hours). Sharing with other users via a server is planned for 
+sonraki sürümde.	a later version.
+Araç kataloğu	Vehicle catalogue
+{0} versiyon	{0} versions
+{0} marka	{0} brands
+Kaynaklar ve lisanslar: menü → Hakkında	Sources and licences: menu → About
+İstasyonlar	Stations
+Telefonda Rota2Go'yu açıp konum iznini ver.	Open Rota2Go on your phone and grant location permission.
+Plan hazırlanamadı.	The plan could not be prepared.
+Bu şarjla güvenli plan çıkmadı; telefonda ayrıntıya bak.	No safe plan with this charge; see details on the phone.
+Başlatılamadı	Could not start
+Kayıtlı yolculuk yok. Telefonda bir rota planla.	No saved trips. Plan a route on your phone.
+Son yolculuk	Last trip
+Serbest sürüş başlat	Start free drive
+Planlı yolculuk başlat	Start planned trip
+Şarj kaç? · {0}	Charge? · {0}
+Şu anki şarj kaç?	What is your current charge?
+Hazırlanıyor…	Preparing…
+Yakın şarj istasyonları	Nearby charging stations
+ · tahmini %%%.0f	 · est. %.0f%%
+Planlı duraklar	Planned stops
+varış %%%.0f → %%%.0f	arrival %.0f%% → %.0f%%
+varış %%%.0f	arrival %.0f%%
+ · menzildeki son istasyon	 · last station within range
+Konum bekleniyor…	Waiting for location…
+Yakında hızlı şarj istasyonu görünmüyor.	No fast charging stations nearby.
+%.1f km	%.1f km
+%s · %.0f kW · %d soket	%s · %.0f kW · %d sockets
+ · {0} istasyon	 · {0} stations
+Durum	Status
+Yol tarifi	Directions
+{0} arifesi (gidiş yoğunluğu)	{0} eve (outbound rush)
+{0} öncesi (gidiş yoğunluğu)	Before {0} (outbound rush)
+{0} 1. gün	{0}, day 1
+{0} son günü (dönüş yoğunluğu)	{0}, last day (return rush)
+{0} sonrası (dönüş yoğunluğu)	After {0} (return rush)
+Resmî tatil	Public holiday
+Uzun hafta sonu	Long weekend
+Yaz tatili, Cuma	Summer holiday, Friday
+Yaz tatili, hafta sonu	Summer holiday, weekend
+Yaz tatili, Pazar dönüşü	Summer holiday, Sunday return
+Yaz tatili	Summer holiday
+Cuma	Friday
+Hafta sonu	Weekend
+Pazar dönüşü	Sunday return
+şehir merkezi, otel	town centre, hotel
+tenha konum	isolated location
+Son duraktan beri tüketim ölçmek için çok az yol gidildi; güven payı değiştirilmedi.	Too little distance since the last stop to measure consumption; safety margin unchanged.
+Tüketim plandakinden %%%.0f fazla. Kalan yol %%%.0f güven payıyla planlandı.	Consumption is %.0f%% higher than planned. The remaining route was planned with a %.0f%% safety margin.
+Tüketim plandakinden %%%.0f az. Temkin için güven payı %%%.0f'in altına indirilmedi.	Consumption is %.0f%% lower than planned. To stay cautious, the safety margin was not reduced below %.0f%%.
+Tüketim planla uyumlu.	Consumption matches the plan.
+%.0f dakikada bir mola kuralı bu rotada sağlanamadı; daha uzun bacaklar var.	The break-every-%.0f-minutes rule could not be met on this route; some legs are longer.
+Bazı duraklarda %%%.0f'e kadar şarj etmek yerine gereken kadar şarj edilecek.	At some stops, the car will be charged only as much as needed instead of up to %.0f%%.
+DİKKAT: İstasyonlar seyrek; istasyona varış alt sınırı %%%.0f yerine %%15 alındı.	ATTENTION: Stations are sparse; minimum arrival at stations set to 15%% instead of %.0f%%.
+DİKKAT: Uzun istasyon boşluğu nedeniyle bazı duraklarda %90'a kadar şarj gerekiyor (%80 üstü şarj yavaştır).	ATTENTION: Due to a long gap between stations, charging up to 90% is needed at some stops (charging above 80% is slow).
+DİKKAT: Yedek istasyon şartı sağlanamadı. 'KRİTİK' işaretli durak çalışmazsa bir sonraki istasyona yetmeyebilir.	ATTENTION: The backup station requirement could not be met. If a stop marked 'CRITICAL' is not working, you may not reach the next station.
+DİKKAT: Plan ancak istasyona %10 ile girip %100'e kadar şarj ederek mümkün. Yavaş gidin, istasyonları önceden arayın.	ATTENTION: The plan only works by arriving at stations with 10% and charging up to 100%. Drive slowly and call the stations in advance.
+Seçtiğin zorunlu şarj durağıyla güvenli plan çıkmadı; durak serbest bırakıldı.	No safe plan with the required charging stop you chose; the stop was released.
+{0}: tek DC soket görünüyor; doluysa/arızalıysa yedek durağa geç.	{0}: only one DC socket appears; if it is busy or faulty, go to the backup stop.
+{0}: otel istasyonu; misafir dışına kapalı olabilir, önceden ara.	{0}: hotel station; may be closed to non-guests, call ahead.
+%s: kW bilgisi kaynakta yok; en düşük DC gücü (%.0f kW) varsayıldı. Gerçek güç daha yüksekse şarj daha kısa sürer.	%s: no kW information in the source; the lowest DC power (%.0f kW) was assumed. If the real power is higher, charging is shorter.
+%s: rotadan yaklaşık %.1f km sapma.	%s: about %.1f km off the route.
+KRİTİK: {0} çalışmazsa sonraki istasyona yetmeyebilir.	CRITICAL: if {0} is not working, you may not reach the next station.
+%s: yoğunluk %s, ~%.0f dk bekleme olabilir (tahmin%s). Yedek: %s.	%s: crowding %s, ~%.0f min wait possible (estimate%s). Backup: %s.
+varış noktası	destination
+Yoğun dönem: {0}. Plan, beklemesi düşük (çok soketli) istasyonları tercih etti; beklemeler toplam süreye eklendi.	Busy period: {0}. The plan preferred stations with low waiting (many sockets); waits were added to the total time.
+Araç verisinde tahmini alanlar: {0}.	Estimated fields in the vehicle data: {0}.
+Başlangıç şarjı (%%%.0f) ilk istasyona (%s, km %.0f) rezervle yetmiyor. Yola çıkmadan şarj et.	The starting charge (%.0f%%) is not enough to reach the first station (%s, km %.0f) with the reserve. Charge before you set off.
+%s → %s arası batarya penceresini aşıyor (gereken %%%.0f, kullanılabilir %%%.0f). Rezervi düşür, şarj üst sınırını yükselt ya da bu aralığa istasyon ekle.	The section %s → %s exceeds the battery window (needed %.0f%%, usable %.0f%%). Lower the reserve, raise the charging limit or add a station in this section.
+Verilen kısıtlarla güvenli plan bulunamadı.	No safe plan found with the given constraints.
+Ramazan Bayramı	Ramadan Feast
+Kurban Bayramı	Feast of Sacrifice
+Düşük	Low
+Orta	Medium
+Yüksek	High
+Çok yüksek	Very high
+Kış	Winter
+İlkbahar/Sonbahar	Spring/Autumn
+Yaz	Summer

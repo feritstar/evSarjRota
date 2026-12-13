@@ -36,7 +36,7 @@ fun L(s: String, vararg a: Any?): String = tr.evrota.engine.I18n.t(s, *a)
 fun pct(x: Double) = if (tr.evrota.engine.I18n.en()) String.format(TR, "%.0f%%", x) else String.format(TR, "%%%.0f", x)
 fun num(x: Double) = String.format(TR, "%.0f", x)
 /** "%80'e", "%90'a": sarj ust siniri (70-100) icin Turkce yonelme eki. */
-fun pctTo(x: Double): String { val n = Math.round(x).toInt(); return "%${n}" + (if (n == 90 || n == 30 || n == 40 || n == 60) "'a" else if (n == 100) "'e" else "'e") }
+fun pctTo(x: Double): String { val n = Math.round(x).toInt(); if (tr.evrota.engine.I18n.en()) return "$n%"; return "%${n}" + (if (n == 90 || n == 30 || n == 40 || n == 60) "'a" else if (n == 100) "'e" else "'e") }
 fun dateText(ms: Long): String = SimpleDateFormat("d MMM yyyy HH:mm", TR).format(Date(ms))
 
 /** Kullaniciya gosterilecek planlama hatasi. */

@@ -4,6 +4,8 @@ on:
   push:
     branches: ["test-*"]
     paths: ["app/**", ".github/workflows/screens.yml"]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -21,3 +23,10 @@ jobs:
           path: |
             app/build/outputs/roborazzi/*.png
             app/build/reports/tests/testDebugUnitTest/
+      - name: Goruntuleri screens dalina yaz
+        if: always()
+        run: |
+          mkdir -p /tmp/shots && cp app/build/outputs/roborazzi/*.png /tmp/shots/ 2>/dev/null || true
+          git config user.name "rota2go-bot"; git config user.email "actions@users.noreply.github.com"
+          git checkout -q --orphan screens && git rm -rqf . && cp /tmp/shots/*.png . 2>/dev/null || true
+          git add -A && git commit -qm "Ekranlar ${GITHUB_SHA::7}" && git push -qf origin screens

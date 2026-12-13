@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.44'te yenilenenler
+
+- Telefondaki haritalar ekran yoğunluğuna göre ölçeklenir: yoğun ekranlı küçük telefonlarda (ör. Galaxy S25) sokak adları ve simgeler küçülüp sıkışmaz; her telefonda yaklaşık aynı boyda görünür.
+- Sistem yazı boyutu çok büyütülmüşse düzen bozulmasın diye büyüme sınırlanır: sürüş ekranlarında en çok 1,15, diğer ekranlarda 1,3 kat.
+
 ## 0.43'te yenilenenler
 
 - Yolculuk ve serbest sürüş haritasında "konumum" düğmesi: haritada elle gezinince sağ altta belirir, dokununca araca döner ve takip yeniden başlar (dokunulmazsa 20 sn sonra kendiliğinden döner). Araç ekranında aynı iş ◎ düğmesiyle yapılır.

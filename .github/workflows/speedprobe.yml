@@ -1,0 +1,11 @@
+name: Hiz siniri kapsami (elle)
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: |
+          mkdir -p /tmp/c && javac -encoding UTF-8 -d /tmp/c tools/probe/SpeedProbe.java && java -Dfile.encoding=UTF-8 -cp /tmp/c SpeedProbe

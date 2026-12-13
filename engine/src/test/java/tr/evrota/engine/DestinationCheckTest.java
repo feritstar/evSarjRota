@@ -39,4 +39,21 @@ public class DestinationCheckTest {
         List<Station> s = Arrays.asList(st("far", 120, 40.40, 32.85));
         assertNull(DestinationCheck.check(39.95, 32.85, s, 170, 60, 7, 10, 35));
     }
+
+    @Test public void singleNearbyFastStationUsesBackupWhenRequired() {
+        // Baydigin (Yozgat) benzeri: 120 kW istasyon ~13 km, yedegi ~27 km
+        List<Station> s = Arrays.asList(st("near", 120, 40.1400, 35.2714), st("alaca", 120, 40.1585, 34.8493));
+        assertNull(DestinationCheck.check(40.22, 35.162, s, 180, 74, 7, 10, 15, false));
+        DestinationCheck.Suggestion r = DestinationCheck.check(40.22, 35.162, s, 180, 74, 7, 10, 15, true);
+        assertNotNull(r);
+        assertEquals(20, r.pct, 0.01);
+        assertEquals("near", r.nearestFast.id);
+        assertEquals("alaca", r.backupFast.id);
+    }
+
+    @Test public void sameSiteDoesNotCountAsBackup() {
+        List<Station> s = Arrays.asList(st("a", 120, 39.92, 32.85), st("b", 120, 39.9201, 32.8501), st("c", 120, 39.95, 32.86));
+        DestinationCheck.Suggestion r = DestinationCheck.check(39.9205, 32.85, s, 170, 60, 7, 10, 15, true);
+        assertNull(r);
+    }
 }

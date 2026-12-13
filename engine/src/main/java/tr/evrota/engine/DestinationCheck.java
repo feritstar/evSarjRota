@@ -29,6 +29,9 @@ public final class DestinationCheck {
         /** Varisin 10 km cevresindeki dusuk guclu (<50 kW) DC istasyon sayisi ve en yuksek gucu. */
         public final int slowNearby;
         public final double slowMaxKw;
+        /** Yedek istasyon sarti acikken hesaba giren ikinci en yakin hizli istasyon (yoksa null) ve yol km'si. */
+        public Station backupFast;
+        public double backupRoadKm = Double.NaN;
         /** Gereken hesap ust sinira takildi mi (hizli istasyon cok uzak). */
         public final boolean capped;
 
@@ -48,6 +51,15 @@ public final class DestinationCheck {
      */
     public static Suggestion check(double lat, double lon, List<Station> stations, double whPerKm, double usableKwh,
                                    double bufferPct, double stationReservePct, double destReservePct) {
+        return check(lat, lon, stations, whPerKm, usableKwh, bufferPct, stationReservePct, destReservePct, false);
+    }
+
+    /**
+     * @param requireBackup yedek istasyon sarti: en yakin hizli istasyon calismazsa ikincisine yetecek sarj aranir
+     *                      (planlayici ara duraklarda da ayni kurali uygular). Ayni yerdeki istasyonlar (1 km) tek sayilir.
+     */
+    public static Suggestion check(double lat, double lon, List<Station> stations, double whPerKm, double usableKwh,
+                                   double bufferPct, double stationReservePct, double destReservePct, boolean requireBackup) {
         Station fast = null; double fastKm = Double.MAX_VALUE;
         int slow = 0; double slowMax = 0;
         for (Station s : stations) {
@@ -57,6 +69,15 @@ public final class DestinationCheck {
                 if (d < fastKm) { fastKm = d; fast = s; }
             } else if (d <= 10) { slow++; slowMax = Math.max(slowMax, s.kw); }
         }
+        Station backup = null; double backupKm = Double.MAX_VALUE;
+        if (requireBackup && fast != null) {
+            for (Station s : stations) {
+                if (!s.isCcs() || s.kw < FAST_KW || s == fast) continue;
+                if (Geo.distKm(fast.lat, fast.lon, s.lat, s.lon) < 1.0) continue;
+                double d = Geo.distKm(lat, lon, s.lat, s.lon);
+                if (d < backupKm) { backupKm = d; backup = s; }
+            }
+        }
         double need;
         boolean capped;
         double roadKm;
@@ -65,13 +86,16 @@ public final class DestinationCheck {
             need = CAP_PCT; capped = true;
         } else {
             roadKm = fastKm * ROAD_FACTOR;
-            double kwh = roadKm * whPerKm * (1 + bufferPct / 100.0) / 1000.0;
+            double target = (backup != null && backupKm <= SEARCH_KM) ? backupKm * ROAD_FACTOR : roadKm;
+            double kwh = target * whPerKm * (1 + bufferPct / 100.0) / 1000.0;
             need = stationReservePct + kwh / Math.max(1, usableKwh) * 100.0;
             capped = need > CAP_PCT;
         }
         double pct = Math.min(CAP_PCT, Math.ceil(need / 5.0) * 5.0);
         // Kucuk farklar icin rahatsiz etme: ayar en az 5 puan dusukse oner
         if (pct < destReservePct + 5) return null;
-        return new Suggestion(pct, fast, roadKm, slow, slowMax, capped);
+        Suggestion r = new Suggestion(pct, fast, roadKm, slow, slowMax, capped);
+        if (backup != null && backupKm <= SEARCH_KM) { r.backupFast = backup; r.backupRoadKm = backupKm * ROAD_FACTOR; }
+        return r;
     }
 }

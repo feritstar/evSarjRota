@@ -333,7 +333,7 @@ class AppState(context: Context) {
         val wh = tr.evrota.engine.EnergyModel.whPerKm(planVehicle, temp, climate(), 80.0, 55.0)
         return try {
             tr.evrota.engine.DestinationCheck.check(d.lat, d.lon, stations, wh, planVehicle.usableKwh, bufferPct.toDouble(),
-                reserve.toDouble(), reserveDest.toDouble())
+                reserve.toDouble(), reserveDest.toDouble(), requireBackup)
         } catch (e: Exception) { null }
     }
     fun answerDestinationSuggestion(apply: Boolean, pct: Double) {

@@ -20,6 +20,9 @@ fun DestSuggestDialog(state: AppState, s: DestinationCheck.Suggestion, onDone: (
         if (f == null) append(L("Varış noktası çevresinde 50 kW ve üstü hızlı şarj istasyonu bulunamadı."))
         else if (s.capped) append(L("Varış noktasına en yakın hızlı istasyon çok uzakta: yaklaşık {0} km ({1}).", num(s.fastRoadKm), L("{0} kW", num(f.kw))))
         else append(L("Varış noktasına en yakın hızlı istasyon yaklaşık {0} km uzakta: {1} ({2}).", num(s.fastRoadKm), f.name, L("{0} kW", num(f.kw))))
+        s.backupFast?.let { b ->
+            append(L(" Yedek istasyon şartı açık: o çalışmazsa sonraki hızlı istasyon yaklaşık {0} km ({1}).", num(s.backupRoadKm), L("{0} kW", num(b.kw))))
+        }
         if (s.slowNearby > 0) append(L(" Yakındaki {0} istasyon düşük güçlü (en çok {1}).", s.slowNearby, L("{0} kW", num(s.slowMaxKw))))
     }
     val body = why + "\n\n" + (if (s.capped)

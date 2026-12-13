@@ -806,3 +806,4 @@ Varıştan sonra oraya güvenle gidebilmen için varış şarjını {0} yapalım
 Varış noktasında hızlı şarj az	Few fast chargers at the destination
 Uygula ({0})	Apply ({0})
 Böyle kalsın	Keep as is
+ Yedek istasyon şartı açık: o çalışmazsa sonraki hızlı istasyon yaklaşık {0} km ({1}).	 Backup station rule is on: if it is out of service, the next fast charger is about {0} km away ({1}).

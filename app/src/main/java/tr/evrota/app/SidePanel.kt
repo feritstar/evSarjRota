@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +27,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Yatay ekranda harita + sagda liste. Liste varsayilan sabit; kucuk "»" ile saga gizlenir, haritanin
- * sag kenarindaki kucuk "«" ile gecici olarak (haritanin ustunde) acilir, kilit simgesiyle yeniden sabitlenir.
+ * sag kenarindaki kucuk "«" ile gecici olarak (haritanin ustunde) acilir, raptiye simgesiyle yeniden sabitlenir.
  */
 @Composable
 fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel: @Composable (Modifier) -> Unit) {
@@ -42,7 +40,7 @@ fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)).clickable(onClick = onClick),
             contentAlignment = Alignment.Center) {
             if (text != null) Text(text, fontSize = 15.sp, color = muted)
-            else Icon(Icons.Filled.Lock, contentDescription = desc, tint = muted, modifier = Modifier.size(14.dp))
+            else Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_pin), contentDescription = desc, tint = muted, modifier = Modifier.size(15.dp))
         }
     }
     if (pinned) {

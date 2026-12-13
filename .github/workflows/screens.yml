@@ -15,7 +15,7 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
       - name: Ekran goruntuleri
-        run: ./gradlew :app:testDebugUnitTest --tests 'tr.evrota.app.ScreenShots' --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --tests 'tr.evrota.app.Shots*' --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -28,5 +28,5 @@ jobs:
         run: |
           mkdir -p /tmp/shots && cp app/build/outputs/roborazzi/*.png /tmp/shots/ 2>/dev/null || true
           git config user.name "rota2go-bot"; git config user.email "actions@users.noreply.github.com"
-          git checkout -q --orphan screens && git rm -rqf . && cp /tmp/shots/*.png . 2>/dev/null || true
-          git add -A && git commit -qm "Ekranlar ${GITHUB_SHA::7}" && git push -qf origin screens
+          git checkout -q --orphan screens && git rm -rqf . && git clean -fdxq && cp /tmp/shots/*.png . 2>/dev/null || true
+          git add *.png && git commit -qm "Ekranlar ${GITHUB_SHA::7}" && git push -qf origin screens

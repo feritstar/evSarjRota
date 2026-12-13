@@ -783,3 +783,5 @@ Yüksek	High
 Kış	Winter
 İlkbahar/Sonbahar	Spring/Autumn
 Yaz	Summer
+Navigasyonda harita gidiş yönüne döner	Map rotates to heading during navigation
+Açık: gidiş yönü hep yukarıda, araç ekranın alt kısmında. Kapalı: kuzey yukarıda.	On: heading always up, car in the lower part of the screen. Off: north up.

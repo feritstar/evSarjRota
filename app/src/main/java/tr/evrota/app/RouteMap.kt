@@ -1,6 +1,16 @@
 package tr.evrota.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
@@ -238,8 +248,15 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
     // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
     val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
     val navOn = navLine != null || navMode
+    // Elle gezinince takip 20 sn durur; "konumum" dugmesi hemen araca doner
+    var movedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
+    val mapRef = androidx.compose.runtime.remember { arrayOfNulls<MapView>(1) }
+    androidx.compose.runtime.LaunchedEffect(movedAt) {
+        if (movedAt > 0) { kotlinx.coroutines.delay(20_500); if (System.currentTimeMillis() - movedAt >= 20_000) movedAt = 0 }
+    }
+    androidx.compose.foundation.layout.Box(modifier) {
     AndroidView(
-        modifier = modifier.clipToBounds(),
+        modifier = Modifier.fillMaxSize().clipToBounds(),
         onRelease = { it.onDetach() },
         factory = { ctx ->
             MapView(ctx).apply {
@@ -262,7 +279,8 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                     line.id = "route"
                     overlays.add(line)
                 }
-                setOnTouchListener { v, _ -> v.tag = System.currentTimeMillis(); false }
+                setOnTouchListener { v, _ -> val t = System.currentTimeMillis(); v.tag = t; movedAt = t; false }
+                mapRef[0] = this
             }
         },
         update = { map ->
@@ -310,4 +328,18 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
             map.invalidate()
         }
     )
+    if (movedAt > 0 && carLat != null && carLon != null) {
+        val shape = androidx.compose.foundation.shape.CircleShape
+        androidx.compose.foundation.layout.Box(
+            Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(10.dp).size(46.dp)
+                .shadow(4.dp, shape).background(androidx.compose.material3.MaterialTheme.colorScheme.surface, shape)
+                .border(1.5.dp, Brand.cyan, shape)
+                .clickable {
+                    movedAt = 0
+                    mapRef[0]?.let { m -> m.tag = 0L; m.controller.animateTo(GeoPoint(carLat, carLon)) }
+                },
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) { Ico(R.drawable.ic_my_location, size = 24.dp, tint = Brand.cyan) }
+    }
+    }
 }

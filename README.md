@@ -217,18 +217,72 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 - **Gerçek yol:** Uygulama ilk planda yol geometrisini, mesafeyi ve süreyi OSRM'den, rakımı Open-Meteo'dan alır ve önbelleğe kaydeder. Ağ yoksa uygulamaya gömülü yaklaşık rota kullanılır.
 - **kW bilgisi olmayan istasyonlar:** En düşük DC gücü (50 kW) varsayılır. Daha yüksek bir varsayım şarj süresini olduğundan kısa gösterir.
 
-## Ne yapar
+## Ne yapar (0.32 itibarıyla)
 
-- Araç, yola çıkış şarjı ve mevsim (otomatik) seçilir. Plan, mevsime göre tüketimle hesaplanır.
-- Şu kurallara uyan, toplam süresi en kısa şarj durağı dizisini bulur:
-  - Her istasyona varışta en az **%12**, varış noktasında en az **%15** şarj kalır.
-  - Tüketime **%10 güven payı** eklenir.
-  - **Yedek istasyon şartı:** Seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur. Yalnızca otellerden oluşan istasyonlar yedek sayılmaz.
-  - **Mola sınırı:** Varsayılan olarak en fazla 120 dakika kesintisiz sürüş. Her durak en az 15 dakika sayılır ve bu süre şarjla doldurulur.
-- Plan bulunamazsa uydurmaz; nedenini ve hangi aralığın sorun olduğunu söyler.
-- Birden fazla DC soketi, farklı operatörleri olan ve dinlenme tesisinde bulunan lokasyonlar tercih edilir. Tek soketli ve otel istasyonları cezalandırılır.
-- Her durakta o noktadaki tüm istasyonlar operatör, kW ve soket bilgisiyle listelenir.
-- Plan Google Maps'e ara noktalarla aktarılır, navigasyon orada yapılır.
+### Araç ve profil
+- Türkiye'de resmi satılmış 148 batarya versiyonu (model yılı → marka → model → batarya); makyajlı / makyaj öncesi ve Türkiye donanım adları ayrı.
+- Katalogda olmayan araç için kendi değerlerini girme; batarya sağlığı ayarı.
+- Tüketim düzeltmesi, göreli hız ve en yüksek hız ayarları.
+- Sürüş geçmişinden tüketim ölçümü ve tek dokunuşla düzeltme önerisi.
+
+### Rota planlama
+- Başlangıç: mevcut konum ya da arama; en fazla 3 ara nokta, sürükleyerek sıralama.
+- İnternetsiz ve anında yer arama (81 il, ilçeler, semtler, köyler uygulamanın içinde).
+- Gerçek yol, rakım ve ücretli yol bilgisi; ücretli yoldan, otoyoldan, feribottan kaçınma.
+- Kalkış saati seçimi; yol boyunca geçiş saatlerindeki hava tahmini tüketime yansır.
+- Dağlık kesim karanlıkta geçilecekse uyarı ve gündüz kalkış önerisi.
+- Plan çıkmazsa uydurmaz: sorunlu aralığı söyler ya da daha yavaş gitmeyi önerir (100/90/80 km/h).
+
+### Şarj planı
+- Varsayılan: en az durak, her durakta gerektiği kadar şarj (en çok %80); istasyona en az %10, varışa en az %15.
+- Hazır ayarlar: Güvenli / Dengeli / Hızlı. Öncelik: En hızlı / Dengeli / En ucuz.
+- Yedek istasyon şartı: durak çalışmazsa bir sonrakine yetecek şarj kalır.
+- Klima, ısıtmalı koltuk, direksiyon ısıtma ve ısı pompası ayrı hesaplanır; yolun başındaki ısıtma/soğutma evresi eklenir.
+- Bayram, tatil ve hafta sonu yoğunluk tahmini: çok soketli istasyon tercihi ve bekleme süresi.
+- 50 işletmecinin fiyatı, toplam şarj ücreti; fiyat telefonda düzeltilebilir.
+- İşletmeci tercih / hariç tutma, en az soket sayısı, dinlenme tesisi tercihi.
+
+### Sonuç ekranı
+- Toplam süre, saatli durak şeridi, batarya grafiği, ücretli yol ve dağ uyarıları.
+- Her durakta o noktadaki tüm istasyonlar (kW, soket, fiyat) ve yedek durak; Git / Paylaş / Çalışmıyor.
+
+### İstasyon verisi
+- EPDK'dan her gece güncellenen ~8.000 DC istasyon.
+- İstasyon bul: rota boyunca ya da yakınımda; hız, soket ve işletmeci filtresi (çoklu seçim, kalıcı); seçilen istasyonu zorunlu durak yapma.
+
+### Yolculuk (planlı)
+- "Yola çık" uygulama içi yolculuk haritasını açar: canlı harita, kalan duraklar, varış → çıkış şarjı.
+- Durağa 15 km / 3 km / 800 m kala sesli uyarı; kaçırılırsa alarm ve kurtarma ekranı (ileride şarj, geri dönüş, yavaş plan, acil plan).
+- Yolda daha iyi istasyon önerisi (≥10 dk ya da ≥150 TL kazanç).
+- Durakta soket durumu bildirimi (boş / sıra / arızalı) ve şarj sorusu; bildirimler şimdilik telefonda.
+- "Yolda güncelle": gerçek şarjla kalan yolu yeniden planlama.
+
+### Serbest sürüş
+- Durak planlanmaz; tahmini şarj ve menzil, önündeki istasyonlar canlı mesafe ve varış şarjıyla.
+- Rota dışındayken en yakın istasyonlar yaklaşık mesafeyle; menzildeki son istasyon uyarıları ve alarm.
+- Üst çubuktaki yüzdeye dokunarak şarjı düzeltme.
+
+### Yol tarifi (uygulama içinde; Google Haritalar açılmaz)
+- Türkçe sesli komutlar ("300 metre sonra, sağa dönün, Atatürk Bulvarı") ve ekranın üstünde manevra şeridi.
+- Rotadan çıkınca yeniden hesaplama; şarj durakları yol tarifinin hedeflerine eklenir.
+- Şerit bilgisi olan kavşaklarda şerit yönlendirmesi (Türkiye'de OSM verisinde az sayıda kavşakta var).
+- Her yerde "Git": yolculuk varsa yol tarifi oraya çevrilir; yoksa şarj sorulur ve o istasyona serbest sürüş başlar.
+- Sesli komutlar Ayarlar'dan kapatılabilir. Yol servisi yanıt vermezse yalnızca elle "Başka haritada aç".
+
+### Harita
+- Aracı izleyen canlı harita; aynı yerdeki istasyonlar tek işarette birleşir ve sayı gösterir.
+- Seçilebilir araç simgesi (mavi ok, sarı ok, yarış arabası, otomobil 5 renk), gidiş yönüne döner.
+- Yatayda harita %70 / liste %30; koyu tema.
+
+### Android Auto
+- Navigasyon uygulaması: harita uygulama tarafından çizilir (gece modunda koyu).
+- Navigasyon görünümü: manevra kartı, şeritler, kalan km, süre ve varış saati.
+- Araç ekranından yolculuk başlatma (son yolculuk / geçmiş, şarj seçimi).
+- Yakın istasyonlar listesi; dokununca o istasyona yol tarifi.
+
+### Kalite kontrol
+- Her sürümden önce gerçek veriyle 40 Türkiye rotasında plan testi.
+- Yol tarifi için 8 gerçek rotada saniyede bir konumla sürüş benzetimi (elle çalıştırılır).
 
 ## Yapı
 
@@ -257,11 +311,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 ## Bilinen sınırlar
 
-- Anlık istasyon durumu (doluluk, arıza) **yok**.
-- Gerçek yol alınamadığında gömülü rota kullanılır. Bu rotanın bölüm km'leri kaynaklı veya tahmini, ara noktaları yaklaşıktır.
-- OSRM'nin genel sunucusu bir demo hizmetidir: garanti yoktur ve yoğun kullanım yasaktır. Rota bu yüzden her planda değil, rota başına bir kez alınır.
-- İstasyon verisi topluluk kaynaklı (OpenChargeMap/OSM) ve Ekim–Aralık 2026 tarihli. Eksik istasyonlar var. Örneğin Afyon Tesla Supercharger'ın koordinatı bulunamadığı için eklenmedi.
-- Kütle ve bazı şarj değerleri tahmindir. Araç verisinde `estimated` alanında listelenir.
+- Trafik bilgisi **yok** (ücretli sağlayıcıların şartları araştırılıyor).
+- Anlık istasyon durumu (doluluk, arıza) **yok**; soket bildirimleri kullanıcılar arasında paylaşılmıyor (sunucu gerekir).
+- Yol tarifi ve rota gönüllülerin işlettiği ücretsiz Valhalla sunucusuna (FOSSGIS) bağlı; çalışma garantisi yoktur. Ağ yoksa ilk rota için gömülü yaklaşık rota kullanılır.
+- Şerit bilgisi yalnızca OpenStreetMap'te şerit etiketi olan kavşaklarda var.
+- Android Auto tarafı henüz araçta denenmedi; APK ile kurulumda Android Auto geliştirici ayarlarında "Bilinmeyen kaynaklar" gerekir.
+- Kütle, bazı şarj değerleri ve yoğunluk katsayıları tahmindir (araç verisinde `estimated` alanı).
 
 ## Lisans
 
@@ -269,6 +324,7 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 ## Veri lisansları
 
-- İstasyon konumları: © OpenChargeMap katkıcıları, © OpenStreetMap katkıcıları (ODbL), araclo.com üzerinden.
+- İstasyon verisi: EPDK Serbest Erişim Platformu (şarj hizmeti verileri). Eski gömülü koridor verisi: © OpenChargeMap katkıcıları, © OpenStreetMap katkıcıları (ODbL).
+- Harita, yer adları, rota ve yol tarifi: © OpenStreetMap katkıcıları (ODbL); yönlendirme Valhalla (FOSSGIS sunucusu); rakım ve hava Open-Meteo.
 - Araç değerleri: ev-database.org (kaynak gösterilerek, kişisel/hobi kullanımı).
 - `app/debug.keystore` yalnızca test imzasıdır (standart `android` şifresi). Gizli bilgi içermez. Mağaza yayını için kullanılmamalıdır.

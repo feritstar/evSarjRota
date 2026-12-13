@@ -67,7 +67,7 @@ fun TripCard(state: AppState) {
 
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PlaceRow(R.drawable.ic_trip_origin, L("Nereden"), if (state.originGps) L("Konumum") else state.origin?.label() ?: L("Seç")) {
+            PlaceRow(R.drawable.ic_trip_origin, L("Nereden"), if (state.originGps) L("Konumum") else state.origin?.label() ?: L("Nereden?")) {
                 editing = "origin"
             }
             // Ara noktalar: tutamaktan surukleyerek siralama
@@ -107,7 +107,7 @@ fun TripCard(state: AppState) {
                     }) { editing = "via:${i}" }
                 }
             }
-            PlaceRow(R.drawable.ic_flag, L("Nereye"), state.destination?.label() ?: L("Seç")) { editing = "dest" }
+            PlaceRow(R.drawable.ic_flag, L("Nereye"), state.destination?.label() ?: L("Nereye?")) { editing = "dest" }
             // Kullanicinin sectigi zorunlu sarj duraklari (Istasyon bul ekranindan)
             state.forcedStations.forEach { fs ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 2.dp)) {

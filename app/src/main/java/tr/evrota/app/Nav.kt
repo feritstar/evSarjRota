@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -216,22 +217,28 @@ object Nav {
 
 /** Ustte manevra seridi: simge, mesafe, cumle; altinda "ardından ..." ve kalan yol. */
 @Composable
-fun NavBanner() {
+fun NavBanner(overlay: Boolean = false) {
     if (!Nav.enabled) return
     val b = Nav.banner
     val st = Nav.status
     if (b == null && st == null) return
     val warn = b == null || b.type == -1
+    // Harita ustunde: yuvarlak koseli yari saydam kart; durum metni (ör. "hazırlanıyor") yalnizca kucuk bir etiket
+    val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
+    val mod = if (overlay) Modifier.padding(8.dp).then(if (b == null) Modifier else Modifier.fillMaxWidth())
+        .shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+        .background(bg.copy(alpha = 0.94f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+        .padding(horizontal = 12.dp, vertical = if (b == null) 4.dp else 6.dp)
+    else Modifier.fillMaxWidth().background(bg).padding(horizontal = 12.dp, vertical = 6.dp)
     Row(
-        Modifier.fillMaxWidth()
-            .background(if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        mod,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (b == null) {
-            Text(st ?: "", style = MaterialTheme.typography.labelLarge, color = Tone.warn, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f))
+            Text(st ?: "", style = if (overlay) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                color = Tone.warn, maxLines = if (overlay) 1 else 2, overflow = TextOverflow.Ellipsis,
+                modifier = if (overlay) Modifier.weight(1f, fill = false) else Modifier.weight(1f))
             // Yalnizca yol servisi yanit vermezse: elle, siradaki hedefi baska haritada acma (otomatik acilmaz)
             if (Nav.failed) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current

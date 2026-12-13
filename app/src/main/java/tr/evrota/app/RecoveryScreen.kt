@@ -251,6 +251,8 @@ fun JourneyBar(state: AppState) {
         }
         return
     }
+    // Yolculuk haritasinda bilgi ust cubukta; yalnizca kacan durak uyarisi serit olarak kalir
+    if (m == null && state.screen == Screen.DRIVE) return
     val bg = if (m != null) Tone.dangerBg else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         Modifier.fillMaxWidth().background(bg)

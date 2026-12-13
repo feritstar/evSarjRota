@@ -233,6 +233,8 @@ fun AppRoot(state: AppState) {
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 val freeTop = state.screen == Screen.FREE && Journey.freeActive
+                // Planli yolculuk haritasi: siradaki durak bilgisi ust cubukta (ayri serit yok, harita kuculmez)
+                val driveTop = state.screen == Screen.DRIVE && Journey.active && !Journey.freeActive && Journey.missed == null
                 val topCtx = LocalContext.current
                 TopAppBar(
                     title = {
@@ -252,10 +254,19 @@ fun AppRoot(state: AppState) {
                                 Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) L("GPS bekleniyor") else null
                             ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        } else if (driveTop) Column {
+                            Text(Journey.nextName?.let { L("Sıradaki: {0}", it) } ?: L("Varışa gidiliyor"), style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(listOfNotNull(
+                                Journey.nextDistKm?.let { String.format(TR, L("%.0f km"), maxOf(it, 0.0)) },
+                                Journey.nextExpectedSoc?.let { L("tahmini {0}", pct(it)) },
+                                Journey.message ?: if (Journey.currentKm == null) L("GPS bekleniyor") else null
+                            ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         } else Text(state.screen.title)
                     },
                     actions = {
-                        if (freeTop) androidx.compose.material3.TextButton(onClick = { Journey.end(topCtx, state); state.screen = Screen.HOME }) { Text(L("Bitir")) }
+                        if (freeTop || driveTop) androidx.compose.material3.TextButton(onClick = { Journey.end(topCtx, state); state.screen = Screen.HOME }) { Text(L("Bitir")) }
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
@@ -268,7 +279,8 @@ fun AppRoot(state: AppState) {
             Column(Modifier.padding(pad).fillMaxSize()) {
                 JourneyBar(state)
                 QueueBar(state)
-                if (state.screen == Screen.FREE || state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD || state.screen == Screen.DRIVE) NavBanner()
+                // Harita ekranlarinda (FREE, DRIVE) tarif seridi haritanin ustune biner; digerlerinde satir olarak
+                if (state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD) NavBanner()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)

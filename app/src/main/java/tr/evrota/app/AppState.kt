@@ -152,6 +152,15 @@ class AppState(context: Context) {
             e.putBoolean("mig021", true).apply()
         }
         // 0.31: yol tarifi artik hep uygulama icinde; ayar yalniz sesli komutlar ve varsayilani acik
+        // 0.34: ornek rota (Ankara → Avsallar) hic degistirilmemisse temizlenir; ekranda "Nereden? / Nereye?" gorunur
+        if (!prefs.getBoolean("mig034", false)) {
+            val e = prefs.edit().putBoolean("mig034", true)
+            val d = Place.fromJsonOrNull(prefs.getString("destination", null) ?: DefaultTrip.destination.toJson().toString())
+            if (!prefs.contains("destination") || (d != null && Math.abs(d.lat - DefaultTrip.destination.lat) < 1e-4 && Math.abs(d.lon - DefaultTrip.destination.lon) < 1e-4)) {
+                e.putString("origin", "").putString("destination", "").putString("vias", "[]")
+            }
+            e.apply()
+        }
         if (!prefs.getBoolean("mig031", false)) prefs.edit().putBoolean("voiceGuidance", true).putBoolean("mig031", true).apply()
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
@@ -168,9 +177,10 @@ class AppState(context: Context) {
 
     // ---- kalici: yolculuk ----
     var originGps: Boolean by boolPref("originGps", false)
-    private var originJson: String by stringPref("origin", DefaultTrip.origin.toJson().toString())
-    private var destJson: String by stringPref("destination", DefaultTrip.destination.toJson().toString())
-    private var viasJson: String by stringPref("vias", Place.listToJson(DefaultTrip.vias))
+    // Yeni kurulumda bos: ekranda "Nereden? / Nereye?" yazar (ornek rota yok)
+    private var originJson: String by stringPref("origin", "")
+    private var destJson: String by stringPref("destination", "")
+    private var viasJson: String by stringPref("vias", "[]")
     private var recentJson: String by stringPref("recentPlaces", "[]")
 
     var origin: Place?

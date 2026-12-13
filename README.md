@@ -4,6 +4,13 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.40'ta yenilenenler
+
+- Kompakt yol tarifi şeridine dokununca 5 saniyeliğine tam kart açılır (cümle, "ardından", kalan yol, şeritler).
+- Hıza göre yakınlaştırma (telefon ve araç ekranı): otoyolda harita uzaklaşır, şehirde yaklaşır. Elle yakınlaştırınca bir süre (telefonda 20 sn, araçta 60 sn) dokunulmaz.
+- Haritanın sol altında "Varış 18:40 · %22": planlı yolculukta kalan sürüş + kalan durakların şarj süresi, serbest sürüşte sürüş süresi; varışta tahmini şarj (%10 altı turuncu).
+- Hız sınırı levhası (telefon ve araç ekranı): OpenStreetMap verisi, yol tarifi alınınca ayrıca istenir. Yalnızca bilinen yerde görünür; tahmin gösterilmez. Sınır 5 km/h aşılırsa levhanın içi kırmızılaşır. Ölçülen kapsam: otoyollarda ~%100, bölünmüş yollarda yola göre %0–99, il ve köy yollarında düşük (Ankara→Baydiğin %73, Ankara→Antalya %35).
+
 ## 0.39'da yenilenenler
 
 - Harita üstündeki yol tarifi şeridi tek satıra indi ve yalnızca içeriği kadar geniş (harita görünür kalır). Dönüşe 2 km'den fazla varken yalnızca ok ve mesafe; 2 km içinde manevra cümlesi; 800 m içinde şerit okları ve yakın ikinci manevra ("ardından") oku eklenir.

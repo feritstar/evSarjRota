@@ -1,5 +1,8 @@
 name: Hiz siniri kapsami (elle)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/probe/SpeedProbe.java", ".github/workflows/speedprobe.yml"]
 jobs:
   p:
     runs-on: ubuntu-latest

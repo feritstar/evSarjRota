@@ -4,6 +4,10 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.41'de yenilenenler
+
+- Düzeltme: ilk kurulumda profil oluşturma ekranı yeniden açılıyor (0.34–0.40 arasında doğrudan Yolculuklar ekranı geliyordu). Uygulamayı daha önce kullanmış olanlar (araç seçmiş ya da rota girmiş) profil ekranını yeniden görmez.
+
 ## 0.40'ta yenilenenler
 
 - Kompakt yol tarifi şeridine dokununca 5 saniyeliğine tam kart açılır (cümle, "ardından", kalan yol, şeritler).

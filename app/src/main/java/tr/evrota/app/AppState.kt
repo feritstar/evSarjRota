@@ -156,7 +156,8 @@ class AppState(context: Context) {
         if (!prefs.getBoolean("mig034", false)) {
             val e = prefs.edit().putBoolean("mig034", true)
             val d = Place.fromJsonOrNull(prefs.getString("destination", null) ?: DefaultTrip.destination.toJson().toString())
-            if (!prefs.contains("destination") || (d != null && Math.abs(d.lat - DefaultTrip.destination.lat) < 1e-4 && Math.abs(d.lon - DefaultTrip.destination.lon) < 1e-4)) {
+            // Ilk kurulumda (hedef hic yazilmamis) bir sey yazilmaz: "origin" anahtari profil kurulumu algisini bozuyordu
+            if (prefs.contains("destination") && (d != null && Math.abs(d.lat - DefaultTrip.destination.lat) < 1e-4 && Math.abs(d.lon - DefaultTrip.destination.lon) < 1e-4)) {
                 e.putString("origin", "").putString("destination", "").putString("vias", "[]")
             }
             e.apply()
@@ -180,7 +181,9 @@ class AppState(context: Context) {
     /** Ilk acilis profil kurulumu tamamlandi mi. Eski surumden gelen kullanicida profil/rota izi varsa tamam sayilir. */
     var onboarded: Boolean by boolPref(
         "onboarded",
-        prefs.contains("vehicleId") || prefs.contains("userName") || prefs.contains("origin")
+        // Eski surumden gelen ve uygulamayi kullanmis kullanici: arac secilmis ya da ad/rota girilmis (bos degerler sayilmaz)
+        prefs.contains("vehicleId") || !prefs.getString("userName", "").isNullOrBlank() ||
+            !prefs.getString("origin", "").isNullOrBlank() || !prefs.getString("destination", "").isNullOrBlank()
     )
 
     // ---- kalici: yolculuk ----

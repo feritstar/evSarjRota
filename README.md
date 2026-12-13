@@ -4,6 +4,14 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.29'da yenilenenler
+
+- Android Auto artık navigasyon uygulaması: harita uygulamanın kendisi tarafından çiziliyor (OpenStreetMap; araç gece modundayken koyu), rota ve tarif çizgisi, araç konumu ve istasyon işaretleri (birden fazla istasyonda sayı) haritada.
+- Telefonda adım adım yol tarifi açıkken araç ekranı navigasyon görünümüne geçer: manevra kartı (ok, mesafe, cümle, "ardından …"), kalan km, süre ve varış saati; gösterge paneli destekleyen araçlarda sonraki manevra orada da görünür.
+- Araç ekranında harita düğmeleri: kaydır, yakınlaştır, uzaklaştır, araca dön; "İstasyonlar" ile listeye, "Yol tarifi" ile navigasyona geçiş.
+- İstasyon bul: işletmeci filtresinde çoklu seçim (ör. Trugo + Astor + ZES aynı anda); seçim kalıcı.
+- Not: APK ile kurulan navigasyon uygulamasının Android Auto'da görünmesi için Android Auto geliştirici ayarlarında "Bilinmeyen kaynaklar" açık olmalı.
+
 ## 0.28'de yenilenenler
 
 - Adım adım sesli yol tarifi (deneme, Ayarlar > Sesli uyarılar, varsayılan kapalı): "300 metre sonra, sağa dönün, Atatürk Bulvarı" gibi Türkçe komutlar; otoyolda 2 km / 800 m / son an, şehirde 400 veya 250 m / son an anonsu; uzun düz yolda "… kilometre boyunca düz devam edin"; yakın art arda manevralarda "ardından …".

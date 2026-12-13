@@ -256,6 +256,11 @@ class AppState(context: Context) {
     var excludedOps: Set<String>
         get() = readSet(excludedOpsJson)
         set(v) { excludedOpsJson = org.json.JSONArray(v.toList()).toString() }
+    /** Istasyon bul ekraninda secili isletmeciler (bos = hepsi); coklu secim, kalici. */
+    private var finderOpsJson: String by stringPref("finderOps", "[]")
+    var finderOps: Set<String>
+        get() = readSet(finderOpsJson)
+        set(v) { finderOpsJson = org.json.JSONArray(v.toList()).toString() }
     private var customVehicleJson: String by stringPref("customVehicle", "")
     fun setCustomVehicle(name: String, kwh: Double, wh: Double, dc: Double) {
         val o = org.json.JSONObject().put("name", name).put("kwh", kwh).put("wh", wh).put("dc", dc)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,7 +65,7 @@ fun FinderScreen(state: AppState) {
     var mode by remember { mutableStateOf(0) }       // 0 rota boyunca, 1 yakinimda
     var minKw by remember { mutableStateOf(50) }
     var minSock by remember { mutableStateOf(1) }
-    var op by remember { mutableStateOf<String?>(null) }
+    var ops by remember { mutableStateOf(state.finderOps) }
     var sort by remember { mutableStateOf(0) }       // 0 mesafe, 1 hiz, 2 fiyat
     var here by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var locMsg by remember { mutableStateOf<String?>(null) }
@@ -81,7 +82,7 @@ fun FinderScreen(state: AppState) {
         } else locMsg = "Konum izni verilmedi."
     }
 
-    LaunchedEffect(mode, minKw, minSock, op, sort, here, state.route, state.stations, state.priceVersion) {
+    LaunchedEffect(mode, minKw, minSock, ops, sort, here, state.route, state.stations, state.priceVersion) {
         busy = true
         val route = state.route
         val stations = state.stations
@@ -111,7 +112,7 @@ fun FinderScreen(state: AppState) {
                         st.map { it.id }, if (st.any { it.nearServices }) "services" else if (st.any { it.nearFuel }) "fuel" else "", false)
                 }.filter { it.sockets >= minSock }
             }
-            val filtered = if (op == null) base else base.filter { op in it.ops }
+            val filtered = if (ops.isEmpty()) base else base.filter { f -> f.ops.any { it in ops } }
             when (sort) {
                 1 -> filtered.sortedByDescending { it.kw }
                 2 -> filtered.sortedBy { if (it.price.isNaN()) 99.0 else it.price }
@@ -144,7 +145,7 @@ fun FinderScreen(state: AppState) {
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OperatorMenu(state, op, Modifier.fillMaxWidth()) { op = it }
+                OperatorMenu(state, ops, Modifier.fillMaxWidth()) { ops = it; state.finderOps = it }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Sırala", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     listOf("Mesafe", "Hız", "Fiyat").forEachIndexed { i, l ->
@@ -169,20 +170,45 @@ fun FinderScreen(state: AppState) {
     }
 }
 
+/** Coklu isletmeci secimi: isaretlenenlerden herhangi birine ait istasyonlar listelenir. */
 @Composable
-private fun OperatorMenu(state: AppState, selected: String?, modifier: Modifier = Modifier, onPick: (String?) -> Unit) {
+private fun OperatorMenu(state: AppState, selected: Set<String>, modifier: Modifier = Modifier, onPick: (Set<String>) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val names = remember(state.stations) {
         state.stations.groupingBy { prettyName(it.priceName ?: it.operator) }.eachCount().entries.sortedByDescending { it.value }.take(40).map { it.key }
     }
-    Box(modifier) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text((selected ?: "Tüm işletmeciler") + "  ▾", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Tüm işletmeciler") }, onClick = { onPick(null); open = false })
-            names.forEach { n -> DropdownMenuItem(text = { Text(n) }, onClick = { onPick(n); open = false }) }
-        }
+    val label = when (selected.size) {
+        0 -> "Tüm işletmeciler"
+        1, 2 -> selected.joinToString(", ")
+        else -> "${selected.size} işletmeci"
+    }
+    OutlinedButton(onClick = { open = true }, modifier = modifier) {
+        Text("$label  ▾", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+    if (open) {
+        var sel by remember { mutableStateOf(selected) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("İşletmeciler") },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    item {
+                        Text("Birden fazla seçebilirsin; hiçbiri seçili değilse hepsi gösterilir.", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    items(names.size) { i ->
+                        val n = names[i]
+                        Row(Modifier.fillMaxWidth().clickable { sel = if (n in sel) sel - n else sel + n }.padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = n in sel, onCheckedChange = { c -> sel = if (c) sel + n else sel - n })
+                            Text(n, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { onPick(sel); open = false }) { Text("Uygula") } },
+            dismissButton = { TextButton(onClick = { sel = emptySet() }) { Text("Temizle") } }
+        )
     }
 }
 

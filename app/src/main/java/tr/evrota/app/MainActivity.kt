@@ -75,11 +75,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // osmdroid: OSM karo sunucusu kullanici ajani ister; onbellek uygulama klasorunde (izin gerekmez).
-        val cfg = Configuration.getInstance()
-        cfg.load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
-        cfg.setUserAgentValue(packageName)
-        cfg.setOsmdroidBasePath(File(cacheDir, "osmdroid"))
-        cfg.setOsmdroidTileCache(File(cacheDir, "osmdroid/tiles"))
+        initOsmdroid(this)
 
         val state = AppState(applicationContext)
         appState = state

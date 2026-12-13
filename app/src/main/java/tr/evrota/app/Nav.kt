@@ -31,7 +31,14 @@ import tr.evrota.engine.Route
  */
 object Nav {
     /** Ekrandaki tarif seridi. */
-    data class Banner(val type: Int, val dist: String, val text: String, val then: String?, val remaining: String?)
+    data class Banner(val type: Int, val dist: String, val text: String, val then: String?, val remaining: String?,
+                      val distM: Double = Double.NaN, val remainingKm: Double = Double.NaN, val remainingMin: Double = Double.NaN,
+                      val roundaboutExit: Int = 0, val thenType: Int = 0, val thenText: String? = null)
+
+    /** Arac ekraninda cizilecek tarif cizgisi [enlem, boylam] (yoksa null). */
+    fun polyline(): List<DoubleArray>? = navigator?.guidance()?.pts
+    /** Navigator'in cizgi uzerindeki konumu (km). */
+    fun alongKm(): Double = navigator?.alongKm() ?: Double.NaN
 
     var enabled by mutableStateOf(false)
         private set
@@ -117,9 +124,11 @@ object Nav {
                     val g = nav.guidance()
                     val m = g.maneuvers[st.next]
                     val after = g.maneuvers.drop(st.next + 1).firstOrNull { !it.silent() }
+                    val near = after?.takeIf { (it.km - m.km) < 0.3 }
                     Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
-                        after?.takeIf { (it.km - m.km) < 0.3 }?.let { "Ardından " + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
-                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, "%.0f km · %s", it, mins(st.remainingMin)) })
+                        near?.let { "Ardından " + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
+                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, "%.0f km · %s", it, mins(st.remainingMin)) },
+                        st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) })
                 }
             }
         }

@@ -73,7 +73,16 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
     )
 }
 
-private fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
+/** osmdroid ayarlari (telefon ekrani ve Android Auto ortak): kullanici ajani, onbellek uygulama klasorunde. */
+fun initOsmdroid(ctx: android.content.Context) {
+    val cfg = org.osmdroid.config.Configuration.getInstance()
+    cfg.load(ctx, ctx.getSharedPreferences("osmdroid", android.content.Context.MODE_PRIVATE))
+    cfg.setUserAgentValue(ctx.packageName)
+    cfg.setOsmdroidBasePath(java.io.File(ctx.cacheDir, "osmdroid"))
+    cfg.setOsmdroidTileCache(java.io.File(ctx.cacheDir, "osmdroid/tiles"))
+}
+
+internal fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
     val invert = android.graphics.ColorMatrix(floatArrayOf(
         -1f, 0f, 0f, 0f, 255f,
         0f, -1f, 0f, 0f, 255f,
@@ -91,7 +100,7 @@ private fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
 }
 
 /** Bir harita noktasi: istasyon (numarali) ya da arac. */
-private fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
+internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
     val d = ctx.resources.displayMetrics.density
     val px = (sizeDp * d).toInt()
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)

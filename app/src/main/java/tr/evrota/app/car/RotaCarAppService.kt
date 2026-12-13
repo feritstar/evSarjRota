@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
@@ -20,12 +21,11 @@ import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
-import androidx.car.app.model.CarLocation
 import androidx.car.app.model.ItemList
-import androidx.car.app.model.Metadata
-import androidx.car.app.model.Place
-import androidx.car.app.model.PlaceListMapTemplate
-import androidx.car.app.model.PlaceMarker
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.car.app.navigation.model.PlaceListNavigationTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.validation.HostValidator
@@ -34,6 +34,7 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import tr.evrota.app.AppData
 import tr.evrota.app.Journey
+import tr.evrota.app.Nav
 import tr.evrota.app.StationRepository
 import tr.evrota.app.TR
 import tr.evrota.app.prettyName
@@ -42,7 +43,8 @@ import tr.evrota.engine.Geo
 import tr.evrota.engine.Station
 
 /**
- * Android Auto: arac ekraninda harita (host cizer) + yakin sarj istasyonlari listesi.
+ * Android Auto (navigasyon kategorisi): haritayi kendimiz cizeriz (CarMapRenderer), yaninda yakin sarj istasyonlari listesi.
+ * Telefonda adim adim yol tarifi aciksa navigasyon ekrani (NavScreen) acilir: manevra karti, kalan yol/sure.
  * Kaynak: serbest surus acikken telefondaki canli liste; planli yolculukta kalan duraklar;
  * yolculuk yoksa aracin konumuna en yakin DC istasyonlar. Arac ilerledikce liste ve mesafeler yenilenir.
  * Yol tarifi icin secilen istasyon aracin varsayilan navigasyonuna (Google Haritalar) gonderilir.
@@ -53,7 +55,11 @@ class RotaCarAppService : CarAppService() {
         HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
 
     override fun onCreateSession(): Session = object : Session() {
-        override fun onCreateScreen(intent: Intent): Screen = StationsScreen(carContext)
+        override fun onCreateScreen(intent: Intent): Screen {
+            val renderer = CarMapRenderer(carContext)
+            try { carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer) } catch (e: Exception) { }
+            return StationsScreen(carContext, renderer)
+        }
     }
 }
 
@@ -63,7 +69,9 @@ private data class CarItem(
     val kw: Double, val sockets: Int, val extra: String?, val color: CarColor, val count: Int = 1
 )
 
-class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
+class StationsScreen(carContext: CarContext, private val renderer: CarMapRenderer) : Screen(carContext), DefaultLifecycleObserver {
+    /** Kullanici navigasyon ekranindan listeye donduyse bir sure otomatik acma. */
+    private var navDismissedMs = 0L
     private val main = Handler(Looper.getMainLooper())
     private val lm = carContext.getSystemService(LocationManager::class.java)
     @Volatile private var stations: List<Station> = emptyList()
@@ -78,6 +86,7 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             if (l.provider == LocationManager.NETWORK_PROVIDER && loc?.provider == LocationManager.GPS_PROVIDER &&
                 l.time - (loc?.time ?: 0) < 15_000) return
             loc = l
+            if (!Journey.freeActive || Journey.carLat == null) renderer.car = doubleArrayOf(l.latitude, l.longitude)
         }
         @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
         override fun onProviderEnabled(p: String) {}
@@ -127,6 +136,14 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
 
     /** Verileri toplar; liste ya da mesafeler (0,1 km) degistiyse ekrani yeniler. */
     private fun refresh() {
+        // Telefonda yol tarifi calisiyorsa navigasyon ekranina gec
+        if (Nav.enabled && (Nav.banner != null || Nav.status != null) && screenManager.top === this &&
+            System.currentTimeMillis() - navDismissedMs > 60_000) {
+            screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
+            return
+        }
+        val cl = Journey.carLat; val co = Journey.carLon
+        if (Journey.freeActive && cl != null && co != null) renderer.car = doubleArrayOf(cl, co)
         val n = limit()
         val (t, list) = when {
             Journey.freeActive -> {
@@ -152,6 +169,7 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
         val sig = t + "|" + list.joinToString(";") { it.name + String.format(TR, "%.1f", it.distKm) }
         if (sig != lastSig) {
             lastSig = sig; title = t; items = list
+            renderer.stations = list.map { CarMapRenderer.CarStation(it.lat, it.lon, it.count, argb(it.color)) }
             invalidate()
         }
     }
@@ -188,13 +206,13 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
         }
     }
 
+    private fun argb(c: CarColor): Int = when (c) {
+        CarColor.YELLOW -> 0xFFE08A00.toInt()
+        CarColor.DEFAULT -> 0xFF9E9E9E.toInt()
+        else -> 0xFF2E9E6A.toInt()
+    }
+
     override fun onGetTemplate(): Template {
-        val b = PlaceListMapTemplate.Builder().setTitle(title).setHeaderAction(Action.APP_ICON)
-        if (hasLocation()) b.setCurrentLocationEnabled(true)
-        if (Journey.freeActive) b.setActionStrip(ActionStrip.Builder().addAction(
-            Action.Builder().setTitle("Durum").setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build()
-        ).build())
-        if (items.isEmpty() && stations.isEmpty()) return b.setLoading(true).build()
         val list = ItemList.Builder()
         list.setNoItemsMessage(when {
             !hasLocation() -> "Telefonda Rota2Go'yu açıp konum iznini ver."
@@ -206,15 +224,36 @@ class StationsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecy
             val row = Row.Builder()
                 .setTitle(it.name)
                 .addText(String.format(TR, "%s · %.0f kW · %d soket", dist, it.kw, it.sockets) + if (it.count > 1) " · ${it.count} istasyon" else "")
-                .setMetadata(Metadata.Builder().setPlace(
-                    Place.Builder(CarLocation.create(it.lat, it.lon))
-                        .setMarker(PlaceMarker.Builder().setColor(it.color).also { m -> if (it.count > 1) m.setLabel("${it.count}") }.build())
-                        .build()
-                ).build())
                 .setOnClickListener { navigate(it) }
             it.extra?.let { e -> row.addText(e) }
             list.addItem(row.build())
         }
-        return b.setItemList(list.build()).build()
+        val strip = ActionStrip.Builder()
+        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle("Durum").setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build())
+        if (Nav.enabled) strip.addAction(Action.Builder().setTitle("Yol tarifi").setOnClickListener {
+            navDismissedMs = 0; screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
+        }.build())
+        val loading = items.isEmpty() && stations.isEmpty()
+        val api = carContext.carAppApiLevel
+        if (api >= 7) {
+            val lt = ListTemplate.Builder().setTitle(title).setHeaderAction(Action.APP_ICON)
+            if (loading) lt.setLoading(true) else lt.setSingleList(list.build())
+            val b = MapWithContentTemplate.Builder().setContentTemplate(lt.build())
+                .setMapController(MapController.Builder().setMapActionStrip(mapStrip(carContext, renderer)).build())
+            if (Journey.freeActive || Nav.enabled) b.setActionStrip(strip.build())
+            return b.build()
+        }
+        val b = PlaceListNavigationTemplate.Builder().setTitle(title).setHeaderAction(Action.APP_ICON)
+        if (Journey.freeActive || Nav.enabled) b.setActionStrip(strip.build())
+        if (api >= 4) b.setMapActionStrip(mapStrip(carContext, renderer))
+        return if (loading) b.setLoading(true).build() else b.setItemList(list.build()).build()
     }
 }
+
+/** Harita dugmeleri: kaydirma, yakinlastir, uzaklastir, araca don. */
+internal fun mapStrip(ctx: CarContext, r: CarMapRenderer): ActionStrip = ActionStrip.Builder()
+    .addAction(Action.PAN)
+    .addAction(Action.Builder().setIcon(CarMapRenderer.textIcon(ctx, "+")).setOnClickListener { r.zoomBy(1.0) }.build())
+    .addAction(Action.Builder().setIcon(CarMapRenderer.textIcon(ctx, "−")).setOnClickListener { r.zoomBy(-1.0) }.build())
+    .addAction(Action.Builder().setIcon(CarMapRenderer.textIcon(ctx, "◎")).setOnClickListener { r.recenter() }.build())
+    .build()

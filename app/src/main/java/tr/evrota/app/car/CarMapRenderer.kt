@@ -1,0 +1,171 @@
+package tr.evrota.app.car
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
+import android.view.View
+import androidx.car.app.CarContext
+import androidx.car.app.SurfaceCallback
+import androidx.car.app.SurfaceContainer
+import androidx.car.app.model.CarIcon
+import androidx.core.graphics.drawable.IconCompat
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+import tr.evrota.app.Journey
+import tr.evrota.app.Nav
+import tr.evrota.app.darkTileFilter
+import tr.evrota.app.dotIcon
+import tr.evrota.app.initOsmdroid
+
+/**
+ * Android Auto haritasi: host'un verdigi yuzeye (Surface) osmdroid haritasini kendimiz cizeriz.
+ * Ekranda olmayan bir MapView olculur, yerlestirilir ve her guncellemede yuzeyin tuvaline cizilir.
+ * Harita araci izler (gorunur alanin ortasina yakin); kullanici kaydirirsa 15 sn sonra araca doner.
+ */
+class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
+    private val main = Handler(Looper.getMainLooper())
+    private var surface: Surface? = null
+    private var width = 0
+    private var height = 0
+    private var visible: Rect? = null
+    private var lastRender = 0L
+    private var pending = false
+    private var userMovedMs = 0L
+    private var zoom = 15.0
+    private var lastRouteSig = 0
+    private val icons = HashMap<String, android.graphics.drawable.BitmapDrawable>()
+    private fun icon(color: Int, label: String?, size: Int) = icons.getOrPut("$color/$label/$size") { dotIcon(ctx, color, label, size) }
+
+    /** Haritada gosterilecek istasyonlar (ekran listesiyle ayni). */
+    var stations: List<CarStation> = emptyList()
+        set(v) { field = v; requestRender() }
+    /** Aracin konumu ve yonu. */
+    var car: DoubleArray? = null
+        set(v) { field = v; requestRender() }
+
+    data class CarStation(val lat: Double, val lon: Double, val count: Int, val color: Int)
+
+    private val map: MapView by lazy {
+        initOsmdroid(ctx)
+        MapView(ctx).apply {
+            setTileSource(TileSourceFactory.MAPNIK)
+            isTilesScaledToDpi = true
+            setMultiTouchControls(false)
+            zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+            controller.setZoom(zoom)
+            controller.setCenter(GeoPoint(39.92, 32.85))
+            // Ekranda olmayan haritada karo yuklenince invalidate ise yaramaz: kendimiz yeniden cizeriz
+            tileProvider.tileRequestCompleteHandlers.add(Handler(Looper.getMainLooper()) { requestRender(); true })
+        }
+    }
+
+    override fun onSurfaceAvailable(c: SurfaceContainer) {
+        surface = c.surface
+        width = c.width; height = c.height
+        if (width <= 0 || height <= 0) return
+        map.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        map.layout(0, 0, width, height)
+        requestRender()
+    }
+
+    override fun onSurfaceDestroyed(c: SurfaceContainer) { surface = null }
+    override fun onVisibleAreaChanged(r: Rect) { visible = r; requestRender() }
+    override fun onStableAreaChanged(r: Rect) { if (visible == null) visible = r; requestRender() }
+
+    override fun onScroll(dx: Float, dy: Float) {
+        map.scrollBy(dx.toInt(), dy.toInt())
+        userMovedMs = System.currentTimeMillis()
+        requestRender()
+    }
+
+    override fun onScale(fx: Float, fy: Float, scale: Float) {
+        zoom = (zoom + Math.log(scale.toDouble()) / Math.log(2.0)).coerceIn(5.0, 19.0)
+        map.controller.setZoom(zoom)
+        requestRender()
+    }
+
+    fun zoomBy(d: Double) { zoom = (zoom + d).coerceIn(5.0, 19.0); map.controller.setZoom(zoom); requestRender() }
+    fun recenter() { userMovedMs = 0; requestRender() }
+
+    /** En fazla saniyede 5 cizim. */
+    fun requestRender() {
+        if (pending) return
+        val wait = maxOf(0L, 200 - (System.currentTimeMillis() - lastRender))
+        pending = true
+        main.postDelayed({ pending = false; render() }, wait)
+    }
+
+    private fun render() {
+        val s = surface ?: return
+        if (!s.isValid || width <= 0) return
+        lastRender = System.currentTimeMillis()
+        try {
+            updateOverlays()
+            val c = s.lockCanvas(null)
+            try {
+                c.drawColor(if (ctx.isDarkMode) 0xFF101418.toInt() else 0xFFEDEDED.toInt())
+                map.draw(c)
+            } finally { s.unlockCanvasAndPost(c) }
+        } catch (e: Exception) { }
+    }
+
+    private fun updateOverlays() {
+        val m = map
+        m.overlayManager.tilesOverlay.setColorFilter(if (ctx.isDarkMode) darkTileFilter() else null)
+        // Gorunur alan ortasi: host'un kartlari haritanin bir bolumunu kaplar
+        visible?.let { v -> m.setMapCenterOffset(v.centerX() - width / 2, v.centerY() - height / 2) }
+        val line = Nav.polyline() ?: Journey.ctxRoute?.vertices?.map { doubleArrayOf(it.lat, it.lon) }
+        val sig = System.identityHashCode(line)
+        if (sig != lastRouteSig) {
+            lastRouteSig = sig
+            m.overlays.removeAll { it is Polyline }
+            if (line != null && line.size > 1) {
+                val pl = Polyline(m)
+                pl.setPoints(line.map { GeoPoint(it[0], it[1]) })
+                pl.outlinePaint.color = 0xFF1E88E5.toInt()
+                pl.outlinePaint.strokeWidth = 14f
+                pl.outlinePaint.strokeCap = Paint.Cap.ROUND
+                m.overlays.add(0, pl)
+            }
+        }
+        m.overlays.removeAll { it is Marker }
+        for (st in stations) {
+            val mk = Marker(m)
+            mk.position = GeoPoint(st.lat, st.lon)
+            mk.icon = icon(st.color, if (st.count > 1) "${st.count}" else null, if (st.count > 1) 28 else 18)
+            mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            m.overlays.add(mk)
+        }
+        val c = car
+        if (c != null) {
+            val mk = Marker(m)
+            mk.position = GeoPoint(c[0], c[1])
+            mk.icon = icon(0xFF1E88E5.toInt(), null, 24)
+            mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            m.overlays.add(mk)
+            if (System.currentTimeMillis() - userMovedMs > 15_000) m.controller.setCenter(GeoPoint(c[0], c[1]))
+        }
+    }
+
+    companion object {
+        /** Metinden simge (manevra oku, +, − ...): beyaz, saydam zemin. */
+        fun textIcon(ctx: CarContext, text: String, tint: Int = 0xFFFFFFFF.toInt()): CarIcon {
+            val px = 128
+            val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = tint; p.textSize = px * 0.8f; p.textAlign = Paint.Align.CENTER; p.typeface = Typeface.DEFAULT_BOLD
+            c.drawText(text, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2, p)
+            return CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
+        }
+    }
+}

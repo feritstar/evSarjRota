@@ -1,6 +1,8 @@
 package tr.evrota.app
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +50,10 @@ object Nav {
         private set
     var banner by mutableStateOf<Banner?>(null)
     var status by mutableStateOf<String?>(null)
+    /** Bulunulan yerdeki hiz siniri (km/h; bilinmiyorsa 0). OSM verisi; bilinmeyen yerde gosterilmez. */
+    var speedLimit by mutableStateOf(0)
+        private set
+    @Volatile private var limits: tr.evrota.engine.SpeedLimits = tr.evrota.engine.SpeedLimits.EMPTY
     /** Son yol tarifi istegi basarisiz (seritte "Başka haritada aç" gosterilir). */
     var failed by mutableStateOf(false)
 
@@ -85,6 +91,7 @@ object Nav {
     fun stop() {
         detour = null
         enabled = false; navigator = null; banner = null; status = null; targetsSig = ""
+        limits = tr.evrota.engine.SpeedLimits.EMPTY; speedLimit = 0
     }
 
     /** Ayardan sesli komutlar acilip kapatilinca (yolculuk surerken de gecerli). */
@@ -156,6 +163,7 @@ object Nav {
         }
         if (nav != null) {
             val st = nav.update(lat, lon, accuracyM, speedKmh)
+            speedLimit = if (st.offRoute) 0 else limits.at(st.alongKm)
             if (!st.offRoute) rerouteSaid = false
             if (!(needFetch && s != targetsSig)) say += st.speak  // hedef degistiyse eski tarif konusmaz
             banner = when {
@@ -189,9 +197,16 @@ object Nav {
             try {
                 val g = Guidance.parse(RouteRepository.httpPost(RouteRepository.VALHALLA, body))
                 main.post {
-                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null; failed = false }
+                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null; failed = false; limits = tr.evrota.engine.SpeedLimits.EMPTY; speedLimit = 0 }
                     fetching = false
                 }
+                // Hiz siniri: ayri istek; basarisizsa gosterge gizli kalir (tarif etkilenmez)
+                try {
+                    val sl = tr.evrota.engine.SpeedLimits.parse(
+                        RouteRepository.httpPost(RouteRepository.VALHALLA.replace("/route", "/trace_attributes"), tr.evrota.engine.SpeedLimits.request(g.pts)),
+                        g.totalKm)
+                    main.post { if (enabled && navigator?.guidance() === g) limits = sl }
+                } catch (e: Exception) { }
             } catch (e: Exception) {
                 main.post {
                     failMs = System.currentTimeMillis(); fetching = false
@@ -236,10 +251,13 @@ fun NavBanner(overlay: Boolean = false) {
     val st = Nav.status
     if (b == null && st == null) return
     val warn = b == null || b.type == -1
-    if (overlay && b != null) { CompactNavBanner(b, warn); return }
+    // Haritada kompakt; dokununca 5 sn tam kart (cumle, "ardından", kalan yol, seritler)
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(expanded) { if (expanded) { kotlinx.coroutines.delay(5_000); expanded = false } }
+    if (overlay && b != null && !expanded) { CompactNavBanner(b, warn) { expanded = true }; return }
     // Harita ustunde: yuvarlak koseli yari saydam kart; durum metni (ör. "hazırlanıyor") yalnizca kucuk bir etiket
     val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
-    val mod = if (overlay) Modifier.padding(8.dp).then(if (b == null) Modifier else Modifier.fillMaxWidth())
+    val mod = if (overlay) Modifier.padding(8.dp).clickable { expanded = false }.then(if (b == null) Modifier else Modifier.fillMaxWidth())
         .shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
         .background(bg.copy(alpha = 0.94f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
         .padding(horizontal = 12.dp, vertical = if (b == null) 4.dp else 6.dp)
@@ -295,7 +313,7 @@ fun NavBanner(overlay: Boolean = false) {
  * 800 m icinde seritler ve (yakin ikinci manevra varsa) "ardından" oku.
  */
 @Composable
-private fun CompactNavBanner(b: Nav.Banner, warn: Boolean) {
+private fun CompactNavBanner(b: Nav.Banner, warn: Boolean, onTap: () -> Unit) {
     val far = !warn && !b.distM.isNaN() && b.distM > 2000
     val near = !warn && !b.distM.isNaN() && b.distM <= 800
     val fg = if (warn) Tone.warn else MaterialTheme.colorScheme.onPrimaryContainer
@@ -304,6 +322,7 @@ private fun CompactNavBanner(b: Nav.Banner, warn: Boolean) {
     Row(
         Modifier.padding(6.dp).widthIn(max = 560.dp)
             .shadow(3.dp, shape).background(bg.copy(alpha = 0.92f), shape)
+            .clip(shape).clickable(onClick = onTap)
             .padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)

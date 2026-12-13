@@ -227,10 +227,13 @@ fun carIcon(ctx: android.content.Context, style: Int, color: Int, bearing: Doubl
  * Canli surus haritasi: rota (yol tarifi varsa onun cizgisi), aracin konumu ve yonu, istasyon/durak isaretleri.
  * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner. Yol tarifinde daha yakin gosterir.
  */
+/** Hiza gore yakinlastirma: ~0 km/h 17, 50 km/h ~16, 120 km/h ~14,6 (yoksa null). */
+fun speedZoom(kmh: Double): Double? = if (kmh.isNaN() || kmh < 0) null else (17.2 - kmh * 0.022).coerceIn(14.5, 17.0)
+
 @Composable
 fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<MapPin>, modifier: Modifier = Modifier,
                  bearing: Double = Double.NaN, iconStyle: Int = 0, iconColor: Int = CAR_COLORS[0].first, navLine: List<DoubleArray>? = null,
-                 navMode: Boolean = false, headingUp: Boolean = true) {
+                 navMode: Boolean = false, headingUp: Boolean = true, speedKmh: Double = Double.NaN) {
     val dark = LocalDark.current
     // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
     val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
@@ -284,6 +287,10 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 map.setMapCenterOffset(0, if (navMode && map.height > 0) (map.height * 0.25).toInt() else 0)
                 val target = if (navMode && headingUp && !bearing.isNaN()) (-bearing).toFloat() else if (navMode && headingUp) map.mapOrientation else 0f
                 if (kotlin.math.abs(target - map.mapOrientation) > 0.5f) map.mapOrientation = target
+                // Hiza gore olcek: otoyolda uzak, sehirde yakin (yalniz yol tarifinde; 0,4 adim esigi titremeyi onler)
+                if (navMode) speedZoom(speedKmh)?.let { z ->
+                    if (kotlin.math.abs(map.zoomLevelDouble - z) >= 0.4) map.controller.zoomTo(z, 900L)
+                }
             }
             holder[0] = pins.take(8)
             drawPinClusters(map, holder[0])

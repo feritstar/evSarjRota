@@ -89,11 +89,14 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
 
     override fun onScale(fx: Float, fy: Float, scale: Float) {
         zoom = (zoom + Math.log(scale.toDouble()) / Math.log(2.0)).coerceIn(5.0, 19.0)
+        manualZoomMs = System.currentTimeMillis()
         map.controller.setZoom(zoom)
         requestRender()
     }
 
-    fun zoomBy(d: Double) { zoom = (zoom + d).coerceIn(5.0, 19.0); map.controller.setZoom(zoom); requestRender() }
+    fun zoomBy(d: Double) { zoom = (zoom + d).coerceIn(5.0, 19.0); map.controller.setZoom(zoom); manualZoomMs = System.currentTimeMillis(); requestRender() }
+    /** Elle yakinlastirma: bir sure hiza gore olcek devreye girmez. */
+    private var manualZoomMs = 0L
     fun recenter() { userMovedMs = 0; requestRender() }
 
     /** En fazla saniyede 5 cizim. */
@@ -114,8 +117,27 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             try {
                 c.drawColor(if (ctx.isDarkMode) 0xFF101418.toInt() else 0xFFEDEDED.toInt())
                 map.draw(c)
+                drawSpeedLimit(c)
             } finally { s.unlockCanvasAndPost(c) }
         } catch (e: Exception) { }
+    }
+
+    /** Hiz siniri levhasi: gorunur alanin sol altinda; asiliyorsa ici kirmizi. Bilinmiyorsa cizilmez. */
+    private fun drawSpeedLimit(c: Canvas) {
+        val lim = if (Nav.enabled) Nav.speedLimit else 0
+        if (lim <= 0) return
+        val v = visible ?: Rect(0, 0, width, height)
+        val r = (minOf(v.width(), v.height()) * 0.075f).coerceIn(26f, 60f)
+        val cx = v.left + r + r * 0.5f; val cy = v.bottom - r - r * 0.5f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val over = !Journey.carSpeedKmh.isNaN() && Journey.carSpeedKmh > lim + 5
+        p.color = if (over) 0xFFFFCDD2.toInt() else 0xFFFFFFFF.toInt(); p.style = Paint.Style.FILL
+        c.drawCircle(cx, cy, r, p)
+        p.color = 0xFFD32F2F.toInt(); p.style = Paint.Style.STROKE; p.strokeWidth = r * 0.18f
+        c.drawCircle(cx, cy, r - p.strokeWidth / 2, p)
+        p.style = Paint.Style.FILL; p.color = 0xFF111111.toInt(); p.textAlign = Paint.Align.CENTER
+        p.typeface = Typeface.DEFAULT_BOLD; p.textSize = r * (if (lim >= 100) 0.78f else 0.95f)
+        c.drawText(lim.toString(), cx, cy - (p.descent() + p.ascent()) / 2, p)
     }
 
     private fun updateOverlays() {
@@ -131,6 +153,9 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             val cb = car?.let { if (it.size > 2) it[2] else Double.NaN } ?: Double.NaN
             val target = if (headingUp && !cb.isNaN()) (-cb).toFloat() else if (headingUp) m.mapOrientation else 0f
             if (Math.abs(target - m.mapOrientation) > 0.5f) m.mapOrientation = target
+            if (nav && System.currentTimeMillis() - manualZoomMs > 60_000) tr.evrota.app.speedZoom(Journey.carSpeedKmh)?.let { z ->
+                if (Math.abs(zoom - z) >= 0.4) { zoom = z; m.controller.setZoom(zoom) }
+            }
         }
         val line = Nav.polyline() ?: Journey.ctxRoute?.vertices?.map { doubleArrayOf(it.lat, it.lon) }
         val sig = System.identityHashCode(line)

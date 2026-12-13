@@ -11,4 +11,4 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - run: |
-          mkdir -p /tmp/c && javac -encoding UTF-8 -d /tmp/c tools/probe/SpeedProbe.java && java -Dfile.encoding=UTF-8 -cp /tmp/c SpeedProbe
+          mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/SpeedProbe.java && cp -r engine/src/main/resources/* /tmp/c/ && java -Dfile.encoding=UTF-8 -cp /tmp/c SpeedProbe

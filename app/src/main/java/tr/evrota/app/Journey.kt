@@ -72,6 +72,8 @@ object Journey {
     var carLon by mutableStateOf<Double?>(null)
     /** Gidis yonu (derece, kuzey 0); bilinmiyorsa NaN. Haritadaki arac simgesi bununla doner. */
     var carBearing by mutableStateOf(Double.NaN)
+    /** GPS hizi (km/h; yoksa NaN): hiza gore yakinlastirma ve hiz siniri uyarisi. */
+    var carSpeedKmh by mutableStateOf(Double.NaN)
     /** Son konum guncellemesi (epoch ms); ekranda "x sn once". */
     var lastFixMs by mutableStateOf(0L)
     /** Istasyonda durdu: yeni sarj sorulacak. */
@@ -317,7 +319,7 @@ object Journey {
 
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
-        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null; carBearing = Double.NaN
+        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null; carBearing = Double.NaN; carSpeedKmh = Double.NaN
         Nav.stop()
         // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir
     }
@@ -467,6 +469,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         if (loc.provider == LocationManager.GPS_PROVIDER) {
             Journey.carLat = loc.latitude; Journey.carLon = loc.longitude; Journey.lastFixMs = System.currentTimeMillis()
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) Journey.carBearing = loc.bearing.toDouble()
+            Journey.carSpeedKmh = speed
         }
         if (Nav.enabled && loc.provider != LocationManager.GPS_PROVIDER) Nav.onCoarseFix(loc.latitude, loc.longitude)
         if (Nav.enabled && loc.provider == LocationManager.GPS_PROVIDER) {

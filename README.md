@@ -4,6 +4,13 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.31'de yenilenenler
+
+- Google Haritalar artık otomatik açılmıyor: "Yola çık", serbest sürüş, durak/istasyon "Git" düğmeleri, kaçan durağa dönüş ve daha iyi istasyon önerisi uygulama içi yol tarifini kullanıyor.
+- Yolculuk yokken bir istasyonda "Git": şarj sorulur, o istasyona serbest sürüş ve yol tarifi başlar. Yolculuk sürerken: yol tarifi o istasyona çevrilir.
+- Ayarlardaki seçenek artık yalnızca sesli komutları açıp kapatır ("Sesli yol tarifi komutları", varsayılan açık); harita ve manevra şeridi her yolculukta var.
+- Yol servisi yanıt vermezse manevra şeridinde elle "Başka haritada aç" düğmesi çıkar (tek istisna, otomatik değil).
+
 ## 0.30'da yenilenenler
 
 - Araç ekranından yolculuk başlatma: "Başlat" → son yolculuk veya geçmişten seç (planlı / serbest), şu anki şarjı seç; plan hazırlanır ve yol tarifi o yolculuk için açılır. Listede bir istasyona dokunmak, yolculuk yoksa o istasyona serbest sürüş başlatır; yolculuk sürerken yol tarifini o istasyona çevirir.

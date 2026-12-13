@@ -92,15 +92,16 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(state: AppState) {
+fun AppRoot(state: AppState, skipSplash: Boolean = false) {
     val context = LocalContext.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    var loading by remember { mutableStateOf(true) }
+    // skipSplash: ekran goruntusu testleri (acilis yuklemesi atlanir)
+    var loading by remember { mutableStateOf(!skipSplash) }
 
     // Acilista onbellekteki istasyonlari ve son yolculugun gercek yol rotasini yukle
-    LaunchedEffect(Unit) {
+    if (loading) LaunchedEffect(Unit) {
         val started = System.currentTimeMillis()
         loadPoi(state, context, allowNetwork = false)
         val st = withContext(Dispatchers.IO) { StationRepository.loadCached(context) }

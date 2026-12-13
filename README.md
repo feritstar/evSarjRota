@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.45'te yenilenenler
+
+- Tablet ve geniş ekran: harita dışındaki ekranlar (plan, sonuç, ana sayfa, ayarlar…) ortada en çok 720 dp genişlikte; satırlar ekran boyu uzamaz. Harita ekranları tam genişlik.
+- Telefon yatayda (alçak ekran) tüm ekranlarda ince üst çubuk: içeriğe yer kalır.
+- Geliştirme: her test dalında ana ekranların görüntüsü dar telefon (360 dp), normal telefon (412 dp), yatay telefon, dikey ve yatay tablet boyutlarında otomatik çıkarılır ("screens" dalı). Düzen sorunları telefona gelmeden görülür.
+
 ## 0.44'te yenilenenler
 
 - Telefondaki haritalar ekran yoğunluğuna göre ölçeklenir: yoğun ekranlı küçük telefonlarda (ör. Galaxy S25) sokak adları ve simgeler küçülüp sıkışmaz; her telefonda yaklaşık aynı boyda görünür.

@@ -1,5 +1,6 @@
 package tr.evrota.app.car
 
+import tr.evrota.app.L
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.CarContext

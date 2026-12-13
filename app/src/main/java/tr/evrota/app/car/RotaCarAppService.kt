@@ -1,5 +1,6 @@
 package tr.evrota.app.car
 
+import tr.evrota.app.L
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent

@@ -138,8 +138,10 @@ object Nav {
      * Ag (baz istasyonu/Wi-Fi) konumu: henuz tarif yoksa hemen istenir. Bina icinde/otoparkta GPS gec gelir;
      * yaklasik baslangic yeterli, GPS gelince sapma varsa zaten yeniden hesaplanir.
      */
-    fun onCoarseFix(lat: Double, lon: Double) {
-        if (!enabled || navigator != null || fetching) return
+    fun onCoarseFix(lat: Double, lon: Double, accuracyM: Double = Double.NaN) {
+        if (!enabled || fetching) return
+        // Tarif varken GPS yoksa (bina ici, tunel): ag konumu da tarife uygulanir; yanlis anons olmasin diye sessiz
+        if (navigator != null) { onFix(lat, lon, if (accuracyM.isNaN()) 100.0 else accuracyM, Double.NaN, Double.NaN); return }
         val now = System.currentTimeMillis()
         if (now - lastFetchMs < 5_000 || now - failMs < 30_000) return
         val t = targets()
@@ -162,27 +164,34 @@ object Nav {
             fetch(lat, lon, bearing, t, s)
         }
         if (nav != null) {
-            val st = nav.update(lat, lon, accuracyM, speedKmh)
-            speedLimit = if (st.offRoute) 0 else limits.at(st.alongKm)
+            val st = apply(nav, lat, lon, accuracyM, speedKmh)
             if (!st.offRoute) rerouteSaid = false
             if (!(needFetch && s != targetsSig)) say += st.speak  // hedef degistiyse eski tarif konusmaz
-            banner = when {
-                st.offRoute -> Banner(-1, "", L("Rotanın dışındasın"), L("Yeniden hesaplanıyor…"), null)
-                st.next < 0 -> null
-                else -> {
-                    val g = nav.guidance()
-                    val m = g.maneuvers[st.next]
-                    val after = g.maneuvers.drop(st.next + 1).firstOrNull { !it.silent() }
-                    val near = after?.takeIf { (it.km - m.km) < 0.3 }
-                    Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
-                        near?.let { L("Ardından ") + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
-                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, L("%.0f km · %s"), it, mins(st.remainingMin)) },
-                        st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) },
-                        if (Guidance.lanesUseful(m.lanes) && st.distToNextM < 2000) m.lanes else emptyList())
-                }
-            }
         }
         return if (voiceOn) say else emptyList()
+    }
+
+
+    /** Konumu tarife uygular; serit ve hiz siniri guncellenir. */
+    private fun apply(nav: Navigator, lat: Double, lon: Double, accuracyM: Double, speedKmh: Double): Navigator.State {
+        val st = nav.update(lat, lon, accuracyM, speedKmh)
+        speedLimit = if (st.offRoute) 0 else limits.at(st.alongKm)
+        banner = when {
+            st.offRoute -> Banner(-1, "", L("Rotanın dışındasın"), L("Yeniden hesaplanıyor…"), null)
+            st.next < 0 -> null
+            else -> {
+                val g = nav.guidance()
+                val m = g.maneuvers[st.next]
+                val after = g.maneuvers.drop(st.next + 1).firstOrNull { !it.silent() }
+                val near = after?.takeIf { (it.km - m.km) < 0.3 }
+                Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
+                    near?.let { L("Ardından ") + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
+                    st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, L("%.0f km · %s"), it, mins(st.remainingMin)) },
+                    st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) },
+                    if (Guidance.lanesUseful(m.lanes) && st.distToNextM < 2000) m.lanes else emptyList())
+            }
+        }
+        return st
     }
 
     private fun mins(m: Double): String = if (m.isNaN()) "" else if (m < 60) L("{0} dk", m.toInt()) else L("{0} sa {1} dk", (m / 60).toInt(), (m % 60).toInt())
@@ -197,7 +206,12 @@ object Nav {
             try {
                 val g = Guidance.parse(RouteRepository.httpPost(RouteRepository.VALHALLA, body))
                 main.post {
-                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null; failed = false; limits = tr.evrota.engine.SpeedLimits.EMPTY; speedLimit = 0 }
+                    if (enabled) {
+                        val n = Navigator(g)
+                        navigator = n; targetsSig = s; status = null; failed = false; limits = tr.evrota.engine.SpeedLimits.EMPTY; speedLimit = 0
+                        // Seridi hemen goster (GPS gelmese de: bina ici, otopark); konum yeni konumla guncellenir
+                        apply(n, lat, lon, Double.NaN, Double.NaN)
+                    }
                     fetching = false
                 }
                 // Hiz siniri: ayri istek; basarisizsa gosterge gizli kalir (tarif etkilenmez)

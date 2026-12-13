@@ -471,7 +471,10 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) Journey.carBearing = loc.bearing.toDouble()
             Journey.carSpeedKmh = speed
         }
-        if (Nav.enabled && loc.provider != LocationManager.GPS_PROVIDER) Nav.onCoarseFix(loc.latitude, loc.longitude)
+        // GPS yokken (15 sn) ag konumu: harita arac konumunu gosterir, yol tarifi seridi guncellenir (sessiz)
+        if (loc.provider != LocationManager.GPS_PROVIDER) { Journey.carLat = loc.latitude; Journey.carLon = loc.longitude; Journey.lastFixMs = System.currentTimeMillis() }
+        if (Nav.enabled && loc.provider != LocationManager.GPS_PROVIDER) Nav.onCoarseFix(loc.latitude, loc.longitude,
+            if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN)
         if (Nav.enabled && loc.provider == LocationManager.GPS_PROVIDER) {
             Nav.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN, speed,
                 if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) loc.bearing.toDouble() else Double.NaN).forEach { speak(it) }

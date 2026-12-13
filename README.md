@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.42'de yenilenenler
+
+- Düzeltme: GPS yokken (bina içi, otopark, tünel) yol tarifi ağ konumuyla alınıyor ama şerit hiç görünmüyordu; listeden istasyona yönlendirmede "hesaplanıyor…" yazısı takılı kalıyordu. Artık tarif gelir gelmez şerit görünür; GPS 15 sn yokken ağ konumu harita ve tarife (sessiz, anons yapmadan) uygulanır, istasyona yönlendirme de hesaplanır.
+- Planlı yolculuk haritası GPS yokken ağ konumuna gider (Kızılay'da beklemez).
+- Serbest sürüşte şarj etmeden varılamıyorsa varış etiketi "%0" yerine "şarj gerekir" yazar.
+
 ## 0.41'de yenilenenler
 
 - Düzeltme: ilk kurulumda profil oluşturma ekranı yeniden açılıyor (0.34–0.40 arasında doğrudan Yolculuklar ekranı geliyordu). Uygulamayı daha önce kullanmış olanlar (araç seçmiş ya da rota girmiş) profil ekranını yeniden görmez.

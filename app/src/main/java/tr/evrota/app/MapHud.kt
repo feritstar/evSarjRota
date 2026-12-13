@@ -43,7 +43,8 @@ fun MapHud(modifier: Modifier, etaMin: Double?, destSoc: Double?) {
             val t = System.currentTimeMillis() + (etaMin * 60_000).toLong()
             parts += L("Varış {0}", java.text.SimpleDateFormat("HH:mm", TR).format(java.util.Date(t)))
         }
-        if (destSoc != null && !destSoc.isNaN()) parts += pct(destSoc.coerceAtLeast(0.0))
+        // Serbest surus: sarj etmeden varilamiyorsa yuzde yerine "şarj gerekir"
+        if (destSoc != null && !destSoc.isNaN()) parts += if (destSoc < 0) L("şarj gerekir") else pct(destSoc)
         if (parts.isNotEmpty()) {
             val low = destSoc != null && destSoc < 10
             val shape = RoundedCornerShape(10.dp)

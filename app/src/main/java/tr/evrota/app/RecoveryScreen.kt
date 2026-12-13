@@ -254,7 +254,7 @@ fun JourneyBar(state: AppState) {
     val bg = if (m != null) Tone.dangerBg else MaterialTheme.colorScheme.surfaceContainerHigh
     Row(
         Modifier.fillMaxWidth().background(bg)
-            .let { if (m != null) it.clickable { state.screen = Screen.RECOVERY } else it }
+            .clickable { state.screen = if (m != null) Screen.RECOVERY else Screen.DRIVE }
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

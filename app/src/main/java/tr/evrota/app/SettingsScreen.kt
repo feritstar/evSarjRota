@@ -1,5 +1,9 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +52,7 @@ fun SettingsScreen(state: AppState) {
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
+        CarIconPicker(state)
         SectionTitle("Sesli uyarılar")
         SwitchSetting("Adım adım sesli yol tarifi (deneme)", state.voiceGuidance, { state.voiceGuidance = it; Nav.setEnabled(it, state) },
             help = "Yolculukta ve serbest sürüşte \"300 metre sonra sağa dönün\" gibi Türkçe sesli tarif ve ekranın üstünde manevra şeridi. Rotadan çıkınca yeniden hesaplar; şarj durakları da hedefe eklenir. Açıkken GPS saniyede bir okunur (pil). Google Haritalar ile birlikte kullanırsan iki ses duyarsın.")
@@ -308,5 +313,33 @@ private fun OperatorPrefs(state: AppState) {
             confirmButton = { TextButton(onClick = { state.preferredOps = p; state.excludedOps = e; state.result = null; open = false }) { Text("Kaydet") } },
             dismissButton = { TextButton(onClick = { p = emptySet(); e = emptySet() }) { Text("Temizle") } }
         )
+    }
+}
+
+
+/** Haritada arac simgesi: ok (mavi / sari), yaris arabasi, otomobil (renk secilir). Onizleme gidis yonune egik. */
+@Composable
+private fun CarIconPicker(state: AppState) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Text("Haritada araç simgesi", style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CAR_ICON_NAMES.forEachIndexed { i, name ->
+            val color = CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first
+            val bmp = remember(i, color) { carIcon(ctx, i, color, 30.0, 40).asImageBitmap() }
+            Column(
+                Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .background(if (state.carIconStyle == i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable { state.carIconStyle = i }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                androidx.compose.foundation.Image(bmp, contentDescription = name, modifier = Modifier.size(40.dp))
+                Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
+    if (state.carIconStyle == 3) Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CAR_COLORS.forEachIndexed { i, (_, label) ->
+            FilterChip(selected = state.carIconColor == i, onClick = { state.carIconColor = i }, label = { Text(label) })
+        }
     }
 }

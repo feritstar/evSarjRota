@@ -71,8 +71,12 @@ fun ResultScreen(state: AppState) {
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { res ->
         val loc = res[android.Manifest.permission.ACCESS_FINE_LOCATION] == true || res[android.Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (loc) Journey.start(context, state)
-        openGoogleMaps(context, state)
+        if (loc) {
+            Journey.start(context, state)
+            // Uygulama ici harita her zaman acilir; kendi yol tarifi kapaliysa yol tarifi Google Haritalar'da
+            state.screen = Screen.DRIVE
+        }
+        if (!loc || !state.voiceGuidance) openGoogleMaps(context, state)
     }
 
     // Durak saatleri: tam yolculuk planinda kalkis saatinden hesaplanir

@@ -149,7 +149,13 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         if (c != null) {
             val mk = Marker(m)
             mk.position = GeoPoint(c[0], c[1])
-            mk.icon = icon(0xFF1E88E5.toInt(), null, 24)
+            // Secilen arac simgesi, gidis yonune dondurulmus (yon 5 derecelik adimlarla onbellekte)
+            val st = tr.evrota.app.AppState.get(ctx)
+            val b = if (c.size > 2 && !c[2].isNaN()) Math.round(c[2] / 5.0) * 5.0 else Double.NaN
+            val col = tr.evrota.app.CAR_COLORS[st.carIconColor.coerceIn(0, tr.evrota.app.CAR_COLORS.size - 1)].first
+            mk.icon = icons.getOrPut("car/${st.carIconStyle}/$col/$b") {
+                android.graphics.drawable.BitmapDrawable(ctx.resources, tr.evrota.app.carIcon(ctx, st.carIconStyle, col, b, 40))
+            }
             mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             m.overlays.add(mk)
             if (System.currentTimeMillis() - userMovedMs > 15_000) m.controller.setCenter(GeoPoint(c[0], c[1]))

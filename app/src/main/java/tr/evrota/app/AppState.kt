@@ -68,6 +68,7 @@ enum class Screen(val title: String, val icon: ImageVector) {
     ABOUT("Hakkında", Icons.Filled.Info),
     FREE("Serbest sürüş", Icons.Filled.LocationOn),
     FREE_SOC("Şarj durumu", Icons.Filled.Info),
+    DRIVE("Yolculuk haritası", Icons.Filled.LocationOn),
     RECOVERY("Durak kaçtı", Icons.Filled.Warning),
     FINDER("İstasyon bul", Icons.Filled.Search),
     LOG("Sürüş geçmişi", Icons.Filled.DateRange)
@@ -102,6 +103,12 @@ class CheckIn(
 const val MAX_VIAS = 3
 
 class AppState(context: Context) {
+    companion object {
+        @Volatile private var inst: AppState? = null
+        /** Tek ortak durum: telefon ekrani ve Android Auto ayni planlari, rotalari ve ayarlari gorur. */
+        fun get(context: Context): AppState = inst ?: synchronized(this) { inst ?: AppState(context.applicationContext).also { inst = it } }
+    }
+
     private val prefs: SharedPreferences = context.getSharedPreferences("evrota", Context.MODE_PRIVATE)
 
     init {
@@ -331,6 +338,9 @@ class AppState(context: Context) {
     var offerAlerts: Boolean by boolPref("offerAlerts", true)
     /** Adim adim sesli yol tarifi (deneme). Kapaliyken yol tarifi icin Google Haritalar vb. kullanilir. */
     var voiceGuidance: Boolean by boolPref("voiceGuidance", false)
+    /** Haritada arac simgesi: 0 mavi ok, 1 sari ok, 2 yaris arabasi, 3 otomobil (renk: carIconColor, CAR_COLORS sirasi). */
+    var carIconStyle: Int by intPref("carIconStyle", 0)
+    var carIconColor: Int by intPref("carIconColor", 0)
 
     // ---- fiyatlar ----
     var prices: tr.evrota.engine.Prices? = null

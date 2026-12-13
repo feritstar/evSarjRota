@@ -58,8 +58,10 @@ fun PlanScreen(state: AppState) {
         if (loc) {
             Journey.startFree(context, state)
             state.screen = Screen.FREE
-            val end = state.route.latLonAt(state.route.totalKm())
-            openPoint(context, end[0], end[1], state.destination?.name ?: "Varış")
+            if (!state.voiceGuidance) {
+                val end = state.route.latLonAt(state.route.totalKm())
+                openPoint(context, end[0], end[1], state.destination?.name ?: "Varış")
+            }
         } else state.planError = "Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır."
     }
 

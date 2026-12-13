@@ -46,6 +46,10 @@ object Nav {
     var status by mutableStateOf<String?>(null)
 
     private var route: Route? = null
+    /** Kullanicinin listeden sectigi istasyon: once oraya gidilir, varinca (150 m) kalkar. */
+    private var detour: DoubleArray? = null
+    /** Arac ekranindan baslatilan yolculuk: ayar kapali olsa da yol tarifi acilir (yalnizca o yolculuk). */
+    var forceOnce = false
     private var useTolls: Double? = null
     private var navigator: Navigator? = null
     /** Mevcut tarifin hedefleri (imza): degisince yeniden hesaplanir. */
@@ -58,7 +62,9 @@ object Nav {
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
     fun start(state: AppState) {
-        enabled = state.voiceGuidance
+        enabled = state.voiceGuidance || forceOnce
+        forceOnce = false
+        detour = null
         route = state.route
         useTolls = if (state.route.id.contains("-free")) 0.0 else null
         navigator = null; targetsSig = ""; banner = null; status = if (enabled) "Yol tarifi hazırlanıyor…" else null
@@ -66,6 +72,7 @@ object Nav {
     }
 
     fun stop() {
+        detour = null
         enabled = false; navigator = null; banner = null; status = null; targetsSig = ""
     }
 
@@ -93,8 +100,17 @@ object Nav {
         }
         val last = r.vertices.last()
         val out = items.sortedBy { it.first }.map { it.second }.toMutableList()
+        detour?.let { out.add(0, it) }
         out += doubleArrayOf(last.lat, last.lon)
         return out
+    }
+
+    /** Listeden secilen istasyona yol tarifi (yolculuk surerken); hedef imzasi degistigi icin hemen yeniden hesaplanir. */
+    fun detourTo(lat: Double, lon: Double) {
+        if (!enabled) return
+        detour = doubleArrayOf(lat, lon)
+        lastFetchMs = 0
+        status = "Yol tarifi istasyona hesaplanıyor…"
     }
 
     private fun sig(t: List<DoubleArray>) = t.joinToString(";") { String.format(Locale.US, "%.4f,%.4f", it[0], it[1]) }
@@ -104,6 +120,7 @@ object Nav {
         if (!enabled) return emptyList()
         val say = ArrayList<String>()
         val now = System.currentTimeMillis()
+        detour?.let { if (tr.evrota.engine.Geo.distKm(lat, lon, it[0], it[1]) < 0.15) detour = null }
         val t = targets()
         val s = sig(t)
         val nav = navigator

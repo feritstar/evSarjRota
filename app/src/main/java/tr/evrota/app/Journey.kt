@@ -70,6 +70,8 @@ object Journey {
     /** Aracin son konumu (serbest surus haritasi icin). */
     var carLat by mutableStateOf<Double?>(null)
     var carLon by mutableStateOf<Double?>(null)
+    /** Gidis yonu (derece, kuzey 0); bilinmiyorsa NaN. Haritadaki arac simgesi bununla doner. */
+    var carBearing by mutableStateOf(Double.NaN)
     /** Son konum guncellemesi (epoch ms); ekranda "x sn once". */
     var lastFixMs by mutableStateOf(0L)
     /** Istasyonda durdu: yeni sarj sorulacak. */
@@ -315,7 +317,7 @@ object Journey {
 
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
-        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null
+        free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null; carBearing = Double.NaN
         Nav.stop()
         // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir
     }
@@ -457,6 +459,10 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         if (loc.provider == LocationManager.GPS_PROVIDER) lastGpsMs = System.currentTimeMillis()
         else if (System.currentTimeMillis() - lastGpsMs < 15_000 || (loc.hasAccuracy() && loc.accuracy > 500)) return
         val speed = if (loc.hasSpeed()) loc.speed * 3.6 else Double.NaN
+        if (loc.provider == LocationManager.GPS_PROVIDER) {
+            Journey.carLat = loc.latitude; Journey.carLon = loc.longitude; Journey.lastFixMs = System.currentTimeMillis()
+            if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) Journey.carBearing = loc.bearing.toDouble()
+        }
         if (Nav.enabled && loc.provider == LocationManager.GPS_PROVIDER) {
             Nav.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN, speed,
                 if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) loc.bearing.toDouble() else Double.NaN).forEach { speak(it) }

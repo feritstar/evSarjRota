@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         // osmdroid: OSM karo sunucusu kullanici ajani ister; onbellek uygulama klasorunde (izin gerekmez).
         initOsmdroid(this)
 
-        val state = AppState(applicationContext)
+        val state = AppState.get(applicationContext)
         appState = state
         handleIntent(intent)
         setContent {
@@ -145,6 +145,7 @@ fun AppRoot(state: AppState) {
             state.screen == Screen.ONROAD -> state.screen = Screen.RESULT
             state.screen == Screen.RECOVERY -> state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
             state.screen == Screen.FREE_SOC -> state.screen = Screen.FREE
+            state.screen == Screen.DRIVE -> state.screen = Screen.HOME
             state.screen == Screen.FREE -> state.screen = Screen.HOME
             state.screen == Screen.FINDER || state.screen == Screen.LOG -> state.screen = Screen.HOME
             state.screen == Screen.RESULT -> state.screen = Screen.PLAN
@@ -210,6 +211,7 @@ fun AppRoot(state: AppState) {
                     if ((s == Screen.RESULT || s == Screen.ONROAD) && state.result == null) return@forEach
                     if (s == Screen.RECOVERY) return@forEach
                     if ((s == Screen.FREE || s == Screen.FREE_SOC) && !Journey.freeActive) return@forEach
+                    if (s == Screen.DRIVE && !(Journey.active && !Journey.freeActive)) return@forEach
                     NavigationDrawerItem(
                         label = { Text(s.title) },
                         icon = { Icon(s.icon, contentDescription = null) },
@@ -265,7 +267,7 @@ fun AppRoot(state: AppState) {
             Column(Modifier.padding(pad).fillMaxSize()) {
                 JourneyBar(state)
                 QueueBar(state)
-                if (state.screen == Screen.FREE || state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD) NavBanner()
+                if (state.screen == Screen.FREE || state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD || state.screen == Screen.DRIVE) NavBanner()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (state.screen) {
                     Screen.HOME -> HomeScreen(state)
@@ -279,6 +281,7 @@ fun AppRoot(state: AppState) {
                     Screen.RECOVERY -> RecoveryScreen(state)
                     Screen.FREE -> FreeDriveScreen(state)
                     Screen.FREE_SOC -> FreeSocScreen(state)
+                    Screen.DRIVE -> DriveScreen(state)
                     Screen.FINDER -> FinderScreen(state)
                     Screen.LOG -> DriveLogScreen(state)
                 }

@@ -116,35 +116,44 @@ internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, si
     return android.graphics.drawable.BitmapDrawable(ctx.resources, bmp)
 }
 
+/** Canli haritadaki istasyon / durak isareti. */
+data class MapPin(val lat: Double, val lon: Double, val count: Int, val color: Int, val title: String, val distKm: Double, val kw: Double)
+
+fun aheadPins(ahead: List<tr.evrota.engine.FreeDrive.Ahead>): List<MapPin> = ahead.map { a ->
+    MapPin(a.site.lat, a.site.lon, a.site.stations.size,
+        if (!a.reachable) 0xFF9E9E9E.toInt() else if (a.lastSafe) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt(),
+        prettyName(a.site.name), a.distKm, a.site.maxKw())
+}
+
 /**
- * Istasyon isaretleri: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir,
+ * Isaretler: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir,
  * dairede toplam istasyon sayisi yazar (tek istasyonlu tek nokta = duz nokta).
  */
-private fun drawStationClusters(map: MapView, ahead: List<tr.evrota.engine.FreeDrive.Ahead>) {
+private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
     map.overlays.removeAll { it is Marker && it.id == "st" }
     val proj = map.projection
     val minPx = 36 * map.context.resources.displayMetrics.density
-    val clusters = ArrayList<Pair<android.graphics.Point, MutableList<tr.evrota.engine.FreeDrive.Ahead>>>()
-    for (a in ahead) {   // mesafe sirasinda: kumenin merkezi en yakin istasyon
-        val pt = proj.toPixels(GeoPoint(a.site.lat, a.site.lon), null)
+    val clusters = ArrayList<Pair<android.graphics.Point, MutableList<MapPin>>>()
+    for (a in pins) {   // mesafe sirasinda: kumenin merkezi en yakin isaret
+        val pt = proj.toPixels(GeoPoint(a.lat, a.lon), null)
         val c = clusters.firstOrNull { Math.hypot((it.first.x - pt.x).toDouble(), (it.first.y - pt.y).toDouble()) < minPx }
         if (c != null) c.second.add(a) else clusters.add(pt to mutableListOf(a))
     }
     for ((_, list) in clusters) {
         val a = list[0]
-        val n = list.sumOf { it.site.stations.size }
+        val n = list.sumOf { it.count }
         val m = Marker(map)
         m.id = "st"
-        m.position = GeoPoint(a.site.lat, a.site.lon)
+        m.position = GeoPoint(a.lat, a.lon)
         if (list.size == 1) {
-            m.title = prettyName(a.site.name) + if (n > 1) " ($n istasyon)" else ""
-            m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.site.maxKw())
+            m.title = a.title + if (n > 1) " ($n istasyon)" else ""
+            m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.kw)
         } else {
             m.title = "${list.size} nokta · $n istasyon"
-            m.snippet = list.take(4).joinToString("<br>") { String.format(TR, "%.0f km · %s", it.distKm, prettyName(it.site.name)) } +
+            m.snippet = list.take(4).joinToString("<br>") { String.format(TR, "%.0f km · %s", it.distKm, it.title) } +
                 (if (list.size > 4) "<br>…" else "")
         }
-        val color = if (!a.reachable) 0xFF9E9E9E.toInt() else if (list.any { it.lastSafe }) 0xFFE08A00.toInt() else 0xFF2E9E6A.toInt()
+        val color = list.firstOrNull { it.color == 0xFFE08A00.toInt() }?.color ?: a.color
         m.icon = dotIcon(map.context, color, if (n > 1) "$n" else null, if (n > 1) (if (n > 99) 32 else 28) else 18)
         m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
         // Arac isareti hep ustte kalsin
@@ -154,15 +163,77 @@ private fun drawStationClusters(map: MapView, ahead: List<tr.evrota.engine.FreeD
     map.invalidate()
 }
 
+/** Arac simgesi secenekleri (Ayarlar > Gorunum). */
+val CAR_ICON_NAMES = listOf("Mavi ok", "Sarı ok", "Yarış arabası", "Otomobil")
+val CAR_COLORS = listOf(0xFFF5F5F5.toInt() to "Beyaz", 0xFF212121.toInt() to "Siyah", 0xFFD32F2F.toInt() to "Kırmızı",
+    0xFF9E9E9E.toInt() to "Gri", 0xFF1E88E5.toInt() to "Mavi")
+
 /**
- * Canli surus haritasi: rota, aracin konumu ve yakin istasyonlar (ust uste binenler birlesir).
- * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner.
+ * Aracin haritadaki simgesi, gidis yonune (derece, kuzey 0, saat yonu) dondurulmus.
+ * Yon bilinmiyorsa (NaN) oklar yerine nokta cizilir.
+ */
+fun carIcon(ctx: android.content.Context, style: Int, color: Int, bearing: Double, sizeDp: Int = 34): android.graphics.Bitmap {
+    val d = ctx.resources.displayMetrics.density
+    val px = (sizeDp * d).toInt()
+    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    val w = px.toFloat()
+    if (bearing.isNaN() && style <= 1) {
+        p.color = 0xFFFFFFFF.toInt(); c.drawCircle(w / 2, w / 2, w * 0.3f, p)
+        p.color = if (style == 1) 0xFFFFC107.toInt() else 0xFF1E88E5.toInt(); c.drawCircle(w / 2, w / 2, w * 0.3f - 2.5f * d, p)
+        return bmp
+    }
+    c.rotate(if (bearing.isNaN()) 0f else bearing.toFloat(), w / 2, w / 2)
+    val path = android.graphics.Path()
+    fun outline(fill: Int, stroke: Int = 0xFFFFFFFF.toInt(), sw: Float = 2.5f * d) {
+        p.style = android.graphics.Paint.Style.FILL; p.color = fill; c.drawPath(path, p)
+        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = sw; p.strokeJoin = android.graphics.Paint.Join.ROUND; p.color = stroke; c.drawPath(path, p)
+        p.style = android.graphics.Paint.Style.FILL
+    }
+    when (style) {
+        0, 1 -> { // navigasyon oku
+            path.moveTo(w * 0.5f, w * 0.1f); path.lineTo(w * 0.82f, w * 0.88f); path.lineTo(w * 0.5f, w * 0.7f); path.lineTo(w * 0.18f, w * 0.88f); path.close()
+            outline(if (style == 1) 0xFFFFC107.toInt() else 0xFF1E88E5.toInt(), if (style == 1) 0xFF5D4037.toInt() else 0xFFFFFFFF.toInt())
+        }
+        2 -> { // ustten gorunus yaris arabasi: on kanat, govde, arka kanat, 4 teker
+            p.color = 0xFF212121.toInt()
+            listOf(0.22f to 0.24f, 0.78f to 0.24f, 0.2f to 0.72f, 0.8f to 0.72f).forEach { (x, y) ->
+                c.drawRoundRect(w * (x - 0.07f), w * (y - 0.09f), w * (x + 0.07f), w * (y + 0.09f), 2 * d, 2 * d, p)
+            }
+            path.moveTo(w * 0.5f, w * 0.04f); path.lineTo(w * 0.58f, w * 0.3f); path.lineTo(w * 0.62f, w * 0.62f); path.lineTo(w * 0.58f, w * 0.86f)
+            path.lineTo(w * 0.42f, w * 0.86f); path.lineTo(w * 0.38f, w * 0.62f); path.lineTo(w * 0.42f, w * 0.3f); path.close()
+            outline(0xFFD32F2F.toInt(), 0xFFFFFFFF.toInt(), 1.5f * d)
+            p.color = 0xFFD32F2F.toInt()
+            c.drawRect(w * 0.26f, w * 0.08f, w * 0.74f, w * 0.13f, p)   // on kanat
+            c.drawRect(w * 0.3f, w * 0.86f, w * 0.7f, w * 0.94f, p)     // arka kanat
+            p.color = 0xFF212121.toInt(); c.drawCircle(w * 0.5f, w * 0.5f, w * 0.05f, p) // kokpit
+        }
+        else -> { // ustten gorunus otomobil
+            val dark = (color and 0xFFFFFF) < 0x404040
+            path.addRoundRect(w * 0.28f, w * 0.08f, w * 0.72f, w * 0.92f, w * 0.12f, w * 0.12f, android.graphics.Path.Direction.CW)
+            outline(color, if (dark) 0xFFFFFFFF.toInt() else 0xFF424242.toInt(), 1.5f * d)
+            p.color = 0xCC263238.toInt()
+            c.drawRoundRect(w * 0.33f, w * 0.27f, w * 0.67f, w * 0.4f, 2 * d, 2 * d, p)   // on cam
+            c.drawRoundRect(w * 0.34f, w * 0.72f, w * 0.66f, w * 0.8f, 2 * d, 2 * d, p)   // arka cam
+            p.color = 0xFFFFF59D.toInt()
+            c.drawCircle(w * 0.35f, w * 0.12f, w * 0.03f, p); c.drawCircle(w * 0.65f, w * 0.12f, w * 0.03f, p) // farlar
+        }
+    }
+    return bmp
+}
+
+/**
+ * Canli surus haritasi: rota (yol tarifi varsa onun cizgisi), aracin konumu ve yonu, istasyon/durak isaretleri.
+ * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner. Yol tarifinde daha yakin gosterir.
  */
 @Composable
-fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr.evrota.engine.FreeDrive.Ahead>, modifier: Modifier = Modifier) {
+fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<MapPin>, modifier: Modifier = Modifier,
+                 bearing: Double = Double.NaN, iconStyle: Int = 0, iconColor: Int = CAR_COLORS[0].first, navLine: List<DoubleArray>? = null) {
     val dark = LocalDark.current
     // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
-    val holder = androidx.compose.runtime.remember { arrayOf<List<tr.evrota.engine.FreeDrive.Ahead>>(emptyList()) }
+    val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
+    val navOn = navLine != null
     AndroidView(
         modifier = modifier.clipToBounds(),
         onRelease = { it.onDetach() },
@@ -173,10 +244,10 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 addMapListener(object : org.osmdroid.events.MapListener {
                     override fun onScroll(event: org.osmdroid.events.ScrollEvent?) = false
-                    override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { drawStationClusters(this@apply, holder[0]); return false }
+                    override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { drawPinClusters(this@apply, holder[0]); return false }
                 })
-                addOnFirstLayoutListener { _, _, _, _, _ -> drawStationClusters(this, holder[0]) }
-                controller.setZoom(11.0)
+                addOnFirstLayoutListener { _, _, _, _, _ -> drawPinClusters(this, holder[0]) }
+                controller.setZoom(if (navOn) 16.0 else 11.0)
                 controller.setCenter(GeoPoint(carLat ?: 39.9, carLon ?: 32.85))
                 if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
                 if (route != null) {
@@ -191,15 +262,29 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, ahead: List<tr
             }
         },
         update = { map ->
-            holder[0] = ahead.take(8)
-            drawStationClusters(map, holder[0])
+            // Yol tarifi cizgisi (sarj duragina sapmalar dahil gercek yol): degistiyse yenilenir
+            val old = map.overlays.firstOrNull { it is Polyline && it.id == "nav" } as Polyline?
+            if (navLine == null) { if (old != null) map.overlays.remove(old) }
+            else if (old?.relatedObject !== navLine) {
+                old?.let { map.overlays.remove(it) }
+                val l = Polyline(map)
+                l.setPoints(navLine.map { GeoPoint(it[0], it[1]) })
+                l.outlinePaint.color = 0xFF29B6F6.toInt()
+                l.outlinePaint.strokeWidth = 13f
+                l.id = "nav"; l.relatedObject = navLine
+                val ri = map.overlays.indexOfFirst { it is Polyline && it.id == "route" }
+                map.overlays.add(if (ri >= 0) ri + 1 else 0, l)
+                if (old == null) map.controller.setZoom(16.0)
+            }
+            holder[0] = pins.take(8)
+            drawPinClusters(map, holder[0])
             map.overlays.removeAll { it is Marker && it.id == "car" }
             if (carLat != null && carLon != null) {
                 val car = Marker(map)
                 car.id = "car"
                 car.position = GeoPoint(carLat, carLon)
                 car.title = "Aracın konumu"
-                car.icon = dotIcon(map.context, 0xFF1E88E5.toInt(), null, 22)
+                car.icon = android.graphics.drawable.BitmapDrawable(map.context.resources, carIcon(map.context, iconStyle, iconColor, bearing))
                 car.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 map.overlays.add(car)
                 val touched = (map.tag as? Long) ?: 0L

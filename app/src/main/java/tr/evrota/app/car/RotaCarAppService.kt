@@ -76,6 +76,7 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     private val lm = carContext.getSystemService(LocationManager::class.java)
     @Volatile private var stations: List<Station> = emptyList()
     private var loc: Location? = null
+    private var bearing = Double.NaN
     private var lastSig = ""
     private var title = "Yakın şarj istasyonları"
     private var items: List<CarItem> = emptyList()
@@ -86,7 +87,8 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             if (l.provider == LocationManager.NETWORK_PROVIDER && loc?.provider == LocationManager.GPS_PROVIDER &&
                 l.time - (loc?.time ?: 0) < 15_000) return
             loc = l
-            if (!Journey.freeActive || Journey.carLat == null) renderer.car = doubleArrayOf(l.latitude, l.longitude)
+            if (l.hasBearing() && l.hasSpeed() && l.speed > 2) bearing = l.bearing.toDouble()
+            if (!Journey.active || Journey.carLat == null) renderer.car = doubleArrayOf(l.latitude, l.longitude, bearing)
         }
         @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, e: Bundle?) {}
         override fun onProviderEnabled(p: String) {}
@@ -143,7 +145,7 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             return
         }
         val cl = Journey.carLat; val co = Journey.carLon
-        if (Journey.freeActive && cl != null && co != null) renderer.car = doubleArrayOf(cl, co)
+        if (Journey.active && cl != null && co != null) renderer.car = doubleArrayOf(cl, co, Journey.carBearing)
         val n = limit()
         val (t, list) = when {
             Journey.freeActive -> {
@@ -199,6 +201,10 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     }
 
     private fun navigate(it: CarItem) {
+        // Yolculuk surerken yol tarifi aciksa: istasyona uygulama icinde git
+        if (Journey.active && Nav.enabled) { Nav.detourTo(it.lat, it.lon); return }
+        // Yolculuk yoksa: bu istasyona serbest surus + yol tarifi (once sarj sorulur)
+        if (!Journey.active) { screenManager.push(SocScreen(carContext, CarStarter.Goal.Station(it.lat, it.lon, it.name))); return }
         try {
             carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE).setData(Uri.parse("geo:0,0?q=${it.lat},${it.lon}")))
         } catch (e: Exception) {
@@ -229,10 +235,14 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             list.addItem(row.build())
         }
         val strip = ActionStrip.Builder()
-        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle("Durum").setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build())
+        var actions = 0
+        if (!Journey.active) strip.addAction(Action.Builder().setTitle("Başlat").setOnClickListener {
+            screenManager.push(StartScreen(carContext))
+        }.build()).also { actions++ }
+        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle("Durum").setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build()).also { actions++ }
         if (Nav.enabled) strip.addAction(Action.Builder().setTitle("Yol tarifi").setOnClickListener {
             navDismissedMs = 0; screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
-        }.build())
+        }.build()).also { actions++ }
         val loading = items.isEmpty() && stations.isEmpty()
         val api = carContext.carAppApiLevel
         if (api >= 7) {
@@ -240,11 +250,11 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             if (loading) lt.setLoading(true) else lt.setSingleList(list.build())
             val b = MapWithContentTemplate.Builder().setContentTemplate(lt.build())
                 .setMapController(MapController.Builder().setMapActionStrip(mapStrip(carContext, renderer)).build())
-            if (Journey.freeActive || Nav.enabled) b.setActionStrip(strip.build())
+            if (actions > 0) b.setActionStrip(strip.build())
             return b.build()
         }
         val b = PlaceListNavigationTemplate.Builder().setTitle(title).setHeaderAction(Action.APP_ICON)
-        if (Journey.freeActive || Nav.enabled) b.setActionStrip(strip.build())
+        if (actions > 0) b.setActionStrip(strip.build())
         if (api >= 4) b.setMapActionStrip(mapStrip(carContext, renderer))
         return if (loading) b.setLoading(true).build() else b.setItemList(list.build()).build()
     }

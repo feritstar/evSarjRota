@@ -229,6 +229,9 @@ fun AppRoot(state: AppState) {
             }
         }
     ) {
+        // Sistem yazi boyutu cok buyukse duzen bozulmasin: surus ekranlarinda en cok 1,15, digerlerinde 1,3 kat
+        val driving = state.screen == Screen.DRIVE || state.screen == Screen.FREE || state.screen == Screen.FREE_SOC
+        CapFontScale(if (driving) 1.15f else 1.3f) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
@@ -306,6 +309,7 @@ fun AppRoot(state: AppState) {
                 }
                 }
             }
+        }
         }
     }
 }

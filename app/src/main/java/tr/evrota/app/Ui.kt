@@ -374,3 +374,13 @@ fun BoltLoader(size: Dp = 22.dp) {
             modifier = Modifier.size(size * (0.85f + 0.15f * phase)))
     }
 }
+
+
+/** Sistem yazi olcegini ust sinirla sinirlar (erisilebilirlik ayari korunur, yalnizca asiri buyume kesilir). */
+@Composable
+fun CapFontScale(max: Float, content: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    if (d.fontScale <= max) content()
+    else androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, max), content = content)
+}

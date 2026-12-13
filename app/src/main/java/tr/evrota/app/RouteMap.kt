@@ -34,6 +34,8 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
         factory = { ctx ->
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
+                // Karolar ekran yogunluguna gore: her telefonda harita yazilari ayni boyda (~112 dp karo)
+                tilesScaleFactor = mapTileScale(ctx)
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 controller.setZoom(7.0)
@@ -237,6 +239,9 @@ fun carIcon(ctx: android.content.Context, style: Int, color: Int, bearing: Doubl
  * Canli surus haritasi: rota (yol tarifi varsa onun cizgisi), aracin konumu ve yonu, istasyon/durak isaretleri.
  * Harita araci izler; kullanici kaydirirsa 20 sn sonra tekrar araca doner. Yol tarifinde daha yakin gosterir.
  */
+/** Karo olcegi: 256 px karo ekranda ~112 dp olur. Yogun ekranli kucuk telefonlarda (S25) yazilar kuculup sikismaz. */
+fun mapTileScale(ctx: android.content.Context): Float = (ctx.resources.displayMetrics.density * 112f / 256f).coerceIn(1f, 2f)
+
 /** Hiza gore yakinlastirma: ~0 km/h 17, 50 km/h ~16, 120 km/h ~14,6 (yoksa null). */
 fun speedZoom(kmh: Double): Double? = if (kmh.isNaN() || kmh < 0) null else (17.2 - kmh * 0.022).coerceIn(14.5, 17.0)
 
@@ -261,6 +266,8 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
         factory = { ctx ->
             MapView(ctx).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
+                // Karolar ekran yogunluguna gore: her telefonda harita yazilari ayni boyda (~112 dp karo)
+                tilesScaleFactor = mapTileScale(ctx)
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 addMapListener(object : org.osmdroid.events.MapListener {

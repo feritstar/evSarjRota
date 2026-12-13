@@ -307,7 +307,7 @@ object Journey {
         nextName = first.name
         message = "Önce ${first.name}: ${pct(o.departSocPct)}'e şarj"
         offer = null
-        openPoint(context, o.site.lat, o.site.lon, first.name)
+        // Yol tarifi yeni duragi hedef listesinden kendisi alir (uygulama ici)
     }
 
     fun stop(context: Context) {

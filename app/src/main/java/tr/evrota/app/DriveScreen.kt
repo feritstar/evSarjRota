@@ -70,7 +70,7 @@ fun DriveScreen(state: AppState) {
                 if (rest.isEmpty()) item { Text("Durak kalmadı; varışa gidiliyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(rest, key = { it.site.id }) { s ->
                     StopRow(s, dist(s)) {
-                        if (Nav.enabled) Nav.detourTo(s.site.lat, s.site.lon) else openPoint(context, s.site.lat, s.site.lon, prettyName(s.site.name))
+                        Nav.detourTo(s.site.lat, s.site.lon)
                     }
                 }
                 item { Spacer(Modifier.size(8.dp)) }

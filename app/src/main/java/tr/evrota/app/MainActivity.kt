@@ -171,6 +171,7 @@ fun AppRoot(state: AppState) {
     LaunchedEffect(Unit) { if (state.prices == null) loadPrices(state, ctxForPrices, allowNetwork = false) }
     // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
     ChargeDialog(state)
+    GoToHost(state)
     SocketReportDialog(state)
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi

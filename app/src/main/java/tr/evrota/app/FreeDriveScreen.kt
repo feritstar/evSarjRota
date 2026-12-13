@@ -144,7 +144,7 @@ fun FreeDriveScreen(state: AppState) {
     val rows: LazyListScope.() -> Unit = {
         if (ahead.isEmpty()) item { Text("Önünde istasyon görünmüyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(ahead, key = { it.site.id }) { a -> AheadRow(a) {
-            if (Nav.enabled) Nav.detourTo(a.site.lat, a.site.lon) else openPoint(context, a.site.lat, a.site.lon, prettyName(a.site.name))
+            Nav.detourTo(a.site.lat, a.site.lon)
         } }
     }
 

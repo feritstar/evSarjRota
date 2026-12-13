@@ -241,7 +241,7 @@ private fun FinderRow(state: AppState, it: FinderItem) {
             }
         }
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { openPoint(context, it.lat, it.lon, it.name) }) { Text("Git") }
+            TextButton(onClick = { GoTo.request(state, it.lat, it.lon, it.name) }) { Text("Git") }
             if (it.onRoute) TextButton(onClick = {
                 state.forcedStations = if (forced) state.forcedStations.filterNot { f -> f.first in it.stationIds }
                     else state.forcedStations + (it.stationIds.first() to it.name)

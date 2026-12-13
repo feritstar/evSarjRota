@@ -61,13 +61,18 @@ object Nav {
     private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /** Sesli komutlar (Ayarlar); kapaliyken tarif ekranda surer, yalniz ses yok. */
+    var voiceOn = true
+
     fun start(state: AppState) {
-        enabled = state.voiceGuidance || forceOnce
+        // Yol tarifi her yolculukta uygulama icinde (Google Haritalar acilmaz)
+        enabled = true
+        voiceOn = state.voiceGuidance
         forceOnce = false
         detour = null
         route = state.route
         useTolls = if (state.route.id.contains("-free")) 0.0 else null
-        navigator = null; targetsSig = ""; banner = null; status = if (enabled) "Yol tarifi hazırlanıyor…" else null
+        navigator = null; targetsSig = ""; banner = null; status = "Yol tarifi hazırlanıyor…"
         lastFetchMs = 0; failMs = 0; rerouteSaid = false
     }
 
@@ -76,10 +81,11 @@ object Nav {
         enabled = false; navigator = null; banner = null; status = null; targetsSig = ""
     }
 
-    /** Ayardan acilip kapatilinca (yolculuk surerken). */
-    fun setEnabled(on: Boolean, state: AppState) {
-        if (on && (Journey.active || Journey.freeActive)) start(state).also { enabled = true } else if (!on) stop()
-    }
+    /** Ayardan sesli komutlar acilip kapatilinca (yolculuk surerken de gecerli). */
+    fun setVoice(on: Boolean) { voiceOn = on }
+
+    /** Siradaki hedef (yol tarifi alinamazsa haritada gostermek icin). */
+    fun firstTarget(): DoubleArray? = targets().firstOrNull()
 
     /** Kalan hedefler: siradaki duraklar ve onumuzdeki ara noktalar km sirasiyla, en sonda varis. */
     private fun targets(): List<DoubleArray> {
@@ -149,7 +155,7 @@ object Nav {
                 }
             }
         }
-        return say
+        return if (voiceOn) say else emptyList()
     }
 
     private fun mins(m: Double): String = if (m.isNaN()) "" else if (m < 60) "${m.toInt()} dk" else "${(m / 60).toInt()} sa ${(m % 60).toInt()} dk"
@@ -210,7 +216,15 @@ fun NavBanner() {
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (b == null) {
-            Text(st ?: "", style = MaterialTheme.typography.labelLarge, color = Tone.warn, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(st ?: "", style = MaterialTheme.typography.labelLarge, color = Tone.warn, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f))
+            // Yalnizca yol servisi yanit vermezse: elle, siradaki hedefi baska haritada acma (otomatik acilmaz)
+            if (st?.startsWith("Yol tarifi alınamadı") == true) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.material3.TextButton(onClick = {
+                    Nav.firstTarget()?.let { openPoint(ctx, it[0], it[1], "Hedef") }
+                }) { Text("Başka haritada aç") }
+            }
             return@Row
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(64.dp)) {

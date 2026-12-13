@@ -94,8 +94,7 @@ fun RecoveryScreen(state: AppState) {
         state.resultTab = 0
         if (Journey.active) Journey.configure(state)
         if (o.cruiseKmh < 110) Journey.say(context, "Hızını saatte ${num(o.cruiseKmh)} kilometreye düşür. Klima ve ısıtmayı kıs.")
-        state.screen = Screen.RESULT
-        openGoogleMaps(context, state)
+        state.screen = Screen.DRIVE
     }
 
     Column(
@@ -143,8 +142,9 @@ fun RecoveryScreen(state: AppState) {
             }
         } else options!!.forEach { o -> OptionCard(o, m, hereKm, { apply(o) }) {
             // Geri donus: alarmi sustur, kacan duragi yeniden izle, navigasyonu ac
-            m?.let { Journey.rearm(it.index); openPoint(context, it.lat, it.lon, it.name) }
-            state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT
+            // Kacan durak yeniden izlenir; yol tarifi hedef listesinden ona doner
+            m?.let { Journey.rearm(it.index) }
+            state.screen = if (Journey.freeActive) Screen.FREE else Screen.DRIVE
         } }
 
         TextButton(onClick = { Journey.missed = null; state.screen = if (Journey.freeActive) Screen.FREE else Screen.RESULT }, modifier = Modifier.align(Alignment.CenterHorizontally)) {

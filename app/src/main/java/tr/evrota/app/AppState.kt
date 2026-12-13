@@ -151,6 +151,8 @@ class AppState(context: Context) {
             if (r == 10f && d == 15f && b == 7f && ms == 0f && bk) e.putBoolean("chargeToMax", false)
             e.putBoolean("mig021", true).apply()
         }
+        // 0.31: yol tarifi artik hep uygulama icinde; ayar yalniz sesli komutlar ve varsayilani acik
+        if (!prefs.getBoolean("mig031", false)) prefs.edit().putBoolean("voiceGuidance", true).putBoolean("mig031", true).apply()
         AppData.custom = AppData.customFromJson(prefs.getString("customVehicle", ""))
     }
 
@@ -337,7 +339,7 @@ class AppState(context: Context) {
     /** Planli yolculukta "daha iyi istasyon" onerileri. */
     var offerAlerts: Boolean by boolPref("offerAlerts", true)
     /** Adim adim sesli yol tarifi (deneme). Kapaliyken yol tarifi icin Google Haritalar vb. kullanilir. */
-    var voiceGuidance: Boolean by boolPref("voiceGuidance", false)
+    var voiceGuidance: Boolean by boolPref("voiceGuidance", true)
     /** Haritada arac simgesi: 0 mavi ok, 1 sari ok, 2 yaris arabasi, 3 otomobil (renk: carIconColor, CAR_COLORS sirasi). */
     var carIconStyle: Int by intPref("carIconStyle", 0)
     var carIconColor: Int by intPref("carIconColor", 0)

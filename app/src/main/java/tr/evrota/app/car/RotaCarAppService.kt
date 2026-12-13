@@ -7,14 +7,12 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
-import androidx.car.app.CarToast
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.constraints.ConstraintManager
@@ -201,15 +199,9 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     }
 
     private fun navigate(it: CarItem) {
-        // Yolculuk surerken yol tarifi aciksa: istasyona uygulama icinde git
-        if (Journey.active && Nav.enabled) { Nav.detourTo(it.lat, it.lon); return }
-        // Yolculuk yoksa: bu istasyona serbest surus + yol tarifi (once sarj sorulur)
-        if (!Journey.active) { screenManager.push(SocScreen(carContext, CarStarter.Goal.Station(it.lat, it.lon, it.name))); return }
-        try {
-            carContext.startCarApp(Intent(CarContext.ACTION_NAVIGATE).setData(Uri.parse("geo:0,0?q=${it.lat},${it.lon}")))
-        } catch (e: Exception) {
-            CarToast.makeText(carContext, "Navigasyon açılamadı", CarToast.LENGTH_SHORT).show()
-        }
+        // Yolculuk surerken: yol tarifi o istasyona; yolculuk yoksa sarj sorulup o istasyona serbest surus baslar
+        if (Journey.active) Nav.detourTo(it.lat, it.lon)
+        else screenManager.push(SocScreen(carContext, CarStarter.Goal.Station(it.lat, it.lon, it.name)))
     }
 
     private fun argb(c: CarColor): Int = when (c) {

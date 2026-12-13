@@ -76,7 +76,7 @@ fun ResultScreen(state: AppState) {
             // Uygulama ici harita her zaman acilir; kendi yol tarifi kapaliysa yol tarifi Google Haritalar'da
             state.screen = Screen.DRIVE
         }
-        if (!loc || !state.voiceGuidance) openGoogleMaps(context, state)
+        else state.planError = "Yolculuk modu için konum izni gerekli."
     }
 
     // Durak saatleri: tam yolculuk planinda kalkis saatinden hesaplanir
@@ -91,7 +91,7 @@ fun ResultScreen(state: AppState) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (r.feasible) {
                     GradientButton(if (Journey.active) "Navigasyon" else "Yola çık", {
-                        if (Journey.active) { Journey.configure(state); openGoogleMaps(context, state) } else startTrip.launch(tripPermissions())
+                        if (Journey.active) { Journey.configure(state); state.screen = Screen.DRIVE } else startTrip.launch(tripPermissions())
                     }, Modifier.weight(1f), icon = R.drawable.ic_navigate, height = 48.dp)
                 }
                 OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.weight(1f).height(48.dp)) {
@@ -381,7 +381,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Ico(R.drawable.ic_expand, modifier = Modifier.padding(start = 2.dp))
                 }
-                IconButton(onClick = { openPoint(context, s.site.lat, s.site.lon, prettyName(s.site.name)) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { GoTo.request(state, s.site.lat, s.site.lon, prettyName(s.site.name)) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
                 IconButton(onClick = { shareStop(context, s) }) { Ico(R.drawable.ic_share, size = 22.dp, desc = "Paylaş", tint = MaterialTheme.colorScheme.primary) }
             }
             if (open) {
@@ -426,7 +426,7 @@ private fun StationRow(st: Station, context: Context, state: AppState, onBroken:
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { edit = true }.padding(vertical = 2.dp)
             )
         }
-        IconButton(onClick = { openPoint(context, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = "Git") }
+        IconButton(onClick = { GoTo.request(state, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = "Git") }
         IconButton(onClick = onBroken) { Ico(R.drawable.ic_report, desc = "Çalışmıyor", tint = Tone.danger) }
     }
     if (edit) PriceDialog(state, st.priceName ?: st.operator, st.priceTlKwh) { edit = false }

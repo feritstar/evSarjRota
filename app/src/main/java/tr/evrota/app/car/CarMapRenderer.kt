@@ -122,7 +122,16 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
         val m = map
         m.overlayManager.tilesOverlay.setColorFilter(if (ctx.isDarkMode) darkTileFilter() else null)
         // Gorunur alan ortasi: host'un kartlari haritanin bir bolumunu kaplar
-        visible?.let { v -> m.setMapCenterOffset(v.centerX() - width / 2, v.centerY() - height / 2) }
+        // Gorunur alan ortasi (host kartlari haritanin bir bolumunu kaplar); navigasyonda arac bu alanin alt kismina
+        val nav = Nav.enabled && Nav.polyline() != null
+        val headingUp = nav && tr.evrota.app.AppState.get(ctx).mapHeadingUp
+        val v = visible ?: Rect(0, 0, width, height)
+        if (System.currentTimeMillis() - userMovedMs > 15_000) {
+            m.setMapCenterOffset(v.centerX() - width / 2, v.centerY() - height / 2 + if (nav) (v.height() * 0.25).toInt() else 0)
+            val cb = car?.let { if (it.size > 2) it[2] else Double.NaN } ?: Double.NaN
+            val target = if (headingUp && !cb.isNaN()) (-cb).toFloat() else if (headingUp) m.mapOrientation else 0f
+            if (Math.abs(target - m.mapOrientation) > 0.5f) m.mapOrientation = target
+        }
         val line = Nav.polyline() ?: Journey.ctxRoute?.vertices?.map { doubleArrayOf(it.lat, it.lon) }
         val sig = System.identityHashCode(line)
         if (sig != lastRouteSig) {
@@ -151,7 +160,8 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             mk.position = GeoPoint(c[0], c[1])
             // Secilen arac simgesi, gidis yonune dondurulmus (yon 5 derecelik adimlarla onbellekte)
             val st = tr.evrota.app.AppState.get(ctx)
-            val b = if (c.size > 2 && !c[2].isNaN()) Math.round(c[2] / 5.0) * 5.0 else Double.NaN
+            // Ekran duzleminde yon: harita donukse fark kadar
+            val b = if (c.size > 2 && !c[2].isNaN()) Math.round((c[2] + m.mapOrientation) / 5.0) * 5.0 else Double.NaN
             val col = tr.evrota.app.CAR_COLORS[st.carIconColor.coerceIn(0, tr.evrota.app.CAR_COLORS.size - 1)].first
             mk.icon = icons.getOrPut("car/${st.carIconStyle}/${col}/${b}") {
                 android.graphics.drawable.BitmapDrawable(ctx.resources, tr.evrota.app.carIcon(ctx, st.carIconStyle, col, b, 40))

@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.animation.core.animateFloat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

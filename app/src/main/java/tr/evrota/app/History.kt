@@ -18,7 +18,7 @@ data class TripRecord(
     val km: Double,
     val pinned: Boolean,
 ) {
-    val title: String get() = (if (gpsStart) "Konumum" else points.first().name) + " → " + points.last().name
+    val title: String get() = (if (gpsStart) L("Konumum") else points.first().name) + " → " + points.last().name
     val viaText: String? get() = points.subList(1, points.size - 1).takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name }
 
     fun toJson(): JSONObject = JSONObject()

@@ -18,7 +18,7 @@ object PlaceIndex {
 
     @Volatile private var entries: List<Entry>? = null
 
-    private val KIND_LABEL = arrayOf("İl merkezi", "İlçe", "Semt / mahalle", "Köy")
+    private val KIND_LABEL = arrayOf(L("İl merkezi"), L("İlçe"), L("Semt / mahalle"), L("Köy"))
 
     fun fold(s: String): String = s.lowercase(TR)
         .replace('ş', 's').replace('ı', 'i').replace('ç', 'c').replace('ğ', 'g').replace('ö', 'o').replace('ü', 'u')
@@ -75,7 +75,7 @@ object PlaceIndex {
             val score = when {
                 e.key == q -> 0
                 e.key.startsWith(q) -> 10
-                e.key.contains(" $q") -> 20
+                e.key.contains(" ${q}") -> 20
                 else -> continue
             } + e.kind * 3
             scored += score to e

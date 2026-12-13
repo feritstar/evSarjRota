@@ -38,7 +38,7 @@ object StationRepository {
     fun fetch(ctx: Context): Loaded {
         val text = httpGet(BASE + "stations_dc.json")
         val loaded = parse(text, System.currentTimeMillis())
-        if (loaded.count < 1000) throw IllegalStateException("Şüpheli veri: yalnızca ${loaded.count} istasyon")
+        if (loaded.count < 1000) throw IllegalStateException(L("Şüpheli veri: yalnızca {0} istasyon", loaded.count))
         val tmp = File(ctx.filesDir, "epdk_stations_dc.tmp")
         tmp.writeText(text)
         tmp.renameTo(file(ctx))
@@ -105,8 +105,8 @@ object StationRepository {
         c.setRequestProperty("User-Agent", USER_AGENT)
         try {
             val code = c.responseCode
-            if (code == 404) throw IllegalStateException("EPDK verisi henüz yayınlanmamış (404)")
-            if (code != 200) throw IllegalStateException("HTTP $code")
+            if (code == 404) throw IllegalStateException(L("EPDK verisi henüz yayınlanmamış (404)"))
+            if (code != 200) throw IllegalStateException("HTTP ${code}")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()

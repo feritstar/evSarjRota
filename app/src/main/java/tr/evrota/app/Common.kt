@@ -27,12 +27,16 @@ import tr.evrota.engine.Terrain
 import tr.evrota.engine.Replanner
 import tr.evrota.engine.Site
 
-val TR: Locale = Locale.forLanguageTag("tr")
+/** Sayi ve tarih bicimi secili dile gore (Turkcede ondalik virgul, Ingilizcede nokta). */
+val TR: Locale get() = tr.evrota.engine.I18n.locale()
 
-fun pct(x: Double) = String.format(TR, "%%%.0f", x)
+/** Kullaniciya gorunen metin: secili dile cevrilir, {0}, {1} ... yerine argumanlar konur (bkz. engine I18n, en.tsv). */
+fun L(s: String, vararg a: Any?): String = tr.evrota.engine.I18n.t(s, *a)
+
+fun pct(x: Double) = if (tr.evrota.engine.I18n.en()) String.format(TR, "%.0f%%", x) else String.format(TR, "%%%.0f", x)
 fun num(x: Double) = String.format(TR, "%.0f", x)
 /** "%80'e", "%90'a": sarj ust siniri (70-100) icin Turkce yonelme eki. */
-fun pctTo(x: Double): String { val n = Math.round(x).toInt(); return "%$n" + (if (n == 90 || n == 30 || n == 40 || n == 60) "'a" else if (n == 100) "'e" else "'e") }
+fun pctTo(x: Double): String { val n = Math.round(x).toInt(); return "%${n}" + (if (n == 90 || n == 30 || n == 40 || n == 60) "'a" else if (n == 100) "'e" else "'e") }
 fun dateText(ms: Long): String = SimpleDateFormat("d MMM yyyy HH:mm", TR).format(Date(ms))
 
 /** Kullaniciya gosterilecek planlama hatasi. */
@@ -44,18 +48,18 @@ fun hasLocationPermission(context: Context): Boolean =
 
 /** Yolculuk noktalarini cozer: baslangic (gerekirse GPS), ara noktalar, varis. */
 suspend fun resolveTrip(state: AppState, context: Context): List<Place> {
-    val dest = state.destination ?: throw PlanException("Varış noktasını seç.")
+    val dest = state.destination ?: throw PlanException(L("Varış noktasını seç."))
     val origin = if (state.originGps) {
-        if (!hasLocationPermission(context)) throw PlanException("Başlangıç 'Mevcut konum' için konum izni gerekli.")
+        if (!hasLocationPermission(context)) throw PlanException(L("Başlangıç 'Mevcut konum' için konum izni gerekli."))
         val loc = currentLocation(context)
-            ?: throw PlanException("Konum alınamadı. Konum servisini aç ya da başlangıç noktasını aramayla seç.")
-        Place("Mevcut konum", "", loc.latitude, loc.longitude)
+            ?: throw PlanException(L("Konum alınamadı. Konum servisini aç ya da başlangıç noktasını aramayla seç."))
+        Place(L("Mevcut konum"), "", loc.latitude, loc.longitude)
     } else {
-        state.origin ?: throw PlanException("Başlangıç noktasını seç.")
+        state.origin ?: throw PlanException(L("Başlangıç noktasını seç."))
     }
     // Varis noktasi ara noktalarda da varsa (ornek: Ankara → Bursa, Bursa uzerinden) muhtemelen yanlislikla girilmistir
     state.vias.firstOrNull { tr.evrota.engine.Geo.distKm(it.lat, it.lon, dest.lat, dest.lon) < 2 }?.let {
-        throw PlanException("Varış noktası (${dest.name}) ara noktalarda da var. Ara noktayı kaldır ya da başka bir yer seç.")
+        throw PlanException(L("Varış noktası ({0}) ara noktalarda da var. Ara noktayı kaldır ya da başka bir yer seç.", dest.name))
     }
     return listOf(origin) + state.vias + listOf(dest)
 }
@@ -88,9 +92,9 @@ suspend fun ensureRoute(state: AppState, context: Context, points: List<Place>, 
             state.routeAvgSpeedKmh = null
             state.routeFetchedAt = null
             state.routeKey = key
-            state.routeMessage = "Gerçek yol alınamadı ($why). Yaklaşık örnek rota kullanılıyor; ücretli yol ve dağlık kesim bilgisi yok."
+            state.routeMessage = L("Gerçek yol alınamadı ({0}). Yaklaşık örnek rota kullanılıyor; ücretli yol ve dağlık kesim bilgisi yok.", why)
         } else {
-            throw PlanException("Yol alınamadı: $why. İnternet bağlantını kontrol edip tekrar dene.")
+            throw PlanException(L("Yol alınamadı: {0}. İnternet bağlantını kontrol edip tekrar dene.", why))
         }
     }
 }
@@ -132,13 +136,13 @@ suspend fun runPlan(state: AppState, context: Context) {
     state.busy = true
     state.planError = null
     try {
-        state.busyText = "Yolculuk hazırlanıyor…"
+        state.busyText = L("Yolculuk hazırlanıyor…")
         val points = resolveTrip(state, context)
-        state.busyText = "Yol, ücretli kesimler ve rakım alınıyor…"
+        state.busyText = L("Yol, ücretli kesimler ve rakım alınıyor…")
         ensureRoute(state, context, points)
         state.lastTripPoints = points
         if (!state.stationTried || stationsStale(context)) {
-            state.busyText = "İstasyon verisi güncelleniyor…"
+            state.busyText = L("İstasyon verisi güncelleniyor…")
             refreshStations(state, context)
         } else if (state.poi == null) {
             loadPoi(state, context, allowNetwork = true)
@@ -146,19 +150,19 @@ suspend fun runPlan(state: AppState, context: Context) {
         loadPrices(state, context, allowNetwork = true)
         val departMs = state.departureMs ?: System.currentTimeMillis()
         val firstRoute = state.route
-        if (state.weatherMode == 0) state.busyText = "Yolculuk günü hava tahmini alınıyor…"
+        if (state.weatherMode == 0) state.busyText = L("Yolculuk günü hava tahmini alınıyor…")
         val fc = if (state.weatherMode != 0) null
             else withContext(Dispatchers.IO) { Weather.forRoute(firstRoute, departMs, state.routeAvgSpeedKmh ?: 90.0) }
         state.forecastTempC = fc?.meanC
         state.weatherText = fc?.let {
-            "Yol boyu, geçiş saatlerinde ortalama ${temp(it.meanC)} (${temp(it.minC)} … ${temp(it.maxC)}). Tüketim buna göre hesaplandı."
+            L("Yol boyu, geçiş saatlerinde ortalama {0} ({1} … {2}). Tüketim buna göre hesaplandı.", temp(it.meanC), temp(it.minC), temp(it.maxC))
         } ?: when (state.weatherMode) {
-            1 -> "Mevsim ortalaması kullanıldı: ${state.season.label.lowercase(TR)}."
-            2 -> "Elle girilen sıcaklık kullanıldı: ${temp(state.manualTemp.toDouble())}."
-            else -> "Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); ${state.season.label.lowercase(TR)} ortalaması kullanıldı."
+            1 -> L("Mevsim ortalaması kullanıldı: {0}.", state.season.label.lowercase(TR))
+            2 -> L("Elle girilen sıcaklık kullanıldı: {0}.", temp(state.manualTemp.toDouble()))
+            else -> L("Hava tahmini yok (kalkış 15 günden uzak ya da servis yanıt vermedi); {0} ortalaması kullanıldı.", state.season.label.lowercase(TR))
         }
 
-        state.busyText = "Duraklar hesaplanıyor…"
+        state.busyText = L("Duraklar hesaplanıyor…")
         // Yeni plan: yolda yapilan dislama ve kalibrasyon sifirlanir
         state.excludedIds.clear()
         state.checkIns.clear()
@@ -202,11 +206,11 @@ suspend fun runPlan(state: AppState, context: Context) {
                 }
             }
             if (slow != null) pick = slow.first to listOfNotNull(pick.second,
-                "Normal hızla plan çıkmadı: otoyolda en fazla ${num(slow.second)} km/h ile gidersen mümkün. Klima ve ısıtmayı kıs.").joinToString(" ")
+                L("Normal hızla plan çıkmadı: otoyolda en fazla {0} km/h ile gidersen mümkün. Klima ve ısıtmayı kıs.", num(slow.second))).joinToString(" ")
         }
         val forcedMissing = state.forcedStations.filter { fs -> pick.first.result.stops.none { it.site.containsStation(setOf(fs.first)) } }
         if (forcedMissing.isNotEmpty() && pick.first.result.feasible) pick = pick.first to listOfNotNull(pick.second,
-            "Seçtiğin şarj durağı plana alınamadı: ${forcedMissing.joinToString { it.second }} (rotadan uzak ya da güvenli plana uymuyor).").joinToString(" ")
+            L("Seçtiğin şarj durağı plana alınamadı: {0} (rotadan uzak ya da güvenli plana uymuyor).", forcedMissing.joinToString { it.second })).joinToString(" ")
         val chosen = pick.first
         chosen.loaded?.let { applyRoute(state, it, state.routeSource, state.routeKey ?: "") }
         val suggestion = if (chosen.night.hasDark())
@@ -248,7 +252,7 @@ private fun choose(list: List<Evaluated>): Pair<Evaluated, String?> {
     val gain = fastest.night.darkKm - safer.night.darkKm
     if (safer === fastest || gain < 10 || gain < fastest.night.darkKm * 0.25) return fastest to null
     return safer to String.format(TR,
-        "Daha az karanlık dağ yolu için alternatif rota seçildi: %.0f km yerine %.0f km, +%s.",
+        L("Daha az karanlık dağ yolu için alternatif rota seçildi: %.0f km yerine %.0f km, +%s."),
         fastest.night.darkKm, safer.night.darkKm, dur(safer.result.totalMin - fastest.result.totalMin))
 }
 
@@ -256,18 +260,18 @@ private fun alternativeText(state: AppState, c: RouteRepository.Candidates?, cho
     c ?: return null
     val p = c.primary
     if (p.tollKm < 0) return null
-    if (!c.hasToll) return "Bu rotada ücretli otoyol ya da köprü görünmüyor."
+    if (!c.hasToll) return L("Bu rotada ücretli otoyol ya da köprü görünmüyor.")
     val free = c.free.firstOrNull()
     return if (chosen.loaded?.tollFree == true) {
-        String.format(TR, "Ücretsiz rota kullanılıyor: %.0f km, sürüş ~%s. Ücretli yollarla: %.0f km, ~%s.",
+        String.format(TR, L("Ücretsiz rota kullanılıyor: %.0f km, sürüş ~%s. Ücretli yollarla: %.0f km, ~%s."),
             chosen.route.totalKm(), dur(chosen.loaded.durationMin), p.route.totalKm(), dur(p.durationMin))
     } else {
-        String.format(TR, "Bu rota ~%.0f km ücretli otoyol/köprü kullanıyor.", chosen.loaded?.tollKm ?: p.tollKm) +
+        String.format(TR, L("Bu rota ~%.0f km ücretli otoyol/köprü kullanıyor."), chosen.loaded?.tollKm ?: p.tollKm) +
             (free?.let {
                 val diff = it.durationMin - p.durationMin
-                String.format(TR, " Ücretsiz alternatif: %.0f km, sürüş ~%s (%s%s).",
+                String.format(TR, L(" Ücretsiz alternatif: %.0f km, sürüş ~%s (%s%s)."),
                     it.route.totalKm(), dur(it.durationMin), if (diff >= 0) "+" else "−", dur(diff))
-            } ?: (c.freeNote?.let { " $it" } ?: ""))
+            } ?: (c.freeNote?.let { " ${it}" } ?: ""))
     }
 }
 
@@ -302,8 +306,8 @@ suspend fun refreshStations(state: AppState, context: Context) {
         applyStations(state, loaded)
         state.stationMessage = null
     } catch (e: Exception) {
-        state.stationMessage = "İstasyon verisi güncellenemedi (${e.message ?: e.javaClass.simpleName}). " +
-            if (state.stationSource == StationSource.EPDK) "Önceki EPDK verisi kullanılıyor." else "Gömülü koridor verisi kullanılıyor."
+        state.stationMessage = L("İstasyon verisi güncellenemedi ({0}). ", e.message ?: e.javaClass.simpleName) +
+            if (state.stationSource == StationSource.EPDK) L("Önceki EPDK verisi kullanılıyor.") else L("Gömülü koridor verisi kullanılıyor.")
     }
 }
 
@@ -318,7 +322,7 @@ fun applyStations(state: AppState, loaded: StationRepository.Loaded) {
 /** Son yolculugun gercek yolunu agdan yeniden alir (Veri ekrani). */
 suspend fun refreshRoute(state: AppState, context: Context) {
     val pts = state.lastTripPoints ?: run {
-        state.routeMessage = "Önce bir rota planla."
+        state.routeMessage = L("Önce bir rota planla.")
         return
     }
     try {
@@ -334,7 +338,7 @@ suspend fun refreshRoute(state: AppState, context: Context) {
  */
 suspend fun runReplan(state: AppState, fullKm: Double, socNow: Double) {
     state.busy = true
-    state.busyText = "Kalan yol hesaplanıyor…"
+    state.busyText = L("Kalan yol hesaplanıyor…")
     try {
         val active = state.result
         val planKm = fullKm - state.planOffsetKm
@@ -388,7 +392,7 @@ fun openGoogleMaps(context: Context, state: AppState) {
 }
 
 fun openPoint(context: Context, lat: Double, lon: Double, label: String) {
-    val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + Uri.encode(label) + ")")
+    val uri = Uri.parse("geo:${lat},${lon}?q=${lat},${lon}(" + Uri.encode(label) + ")")
     launchIntent(context, Intent(Intent.ACTION_VIEW, uri))
 }
 
@@ -399,7 +403,7 @@ fun launchIntent(context: Context, intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "Bu bağlantıyı açacak uygulama bulunamadı.", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, L("Bu bağlantıyı açacak uygulama bulunamadı."), Toast.LENGTH_LONG).show()
     }
 }
 

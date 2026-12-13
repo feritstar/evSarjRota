@@ -157,10 +157,10 @@ fun AppRoot(state: AppState) {
     if (!state.disclaimerSeen && state.onboarded) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = {},
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { state.disclaimerSeen = true }) { Text("Anladım") } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { state.disclaimerSeen = true }) { Text(L("Anladım")) } },
             icon = { Ico(R.drawable.ic_report, size = 28.dp) },
-            title = { Text("Planlar tahmindir") },
-            text = { Text("İstasyonların çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından kontrol et.") }
+            title = { Text(L("Planlar tahmindir")) },
+            text = { Text(L("İstasyonların çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından kontrol et.")) }
         )
     }
 
@@ -183,8 +183,8 @@ fun AppRoot(state: AppState) {
         if (left == Screen.SETTINGS && state.screen != Screen.SETTINGS && state.settingsDirty) {
             state.settingsDirty = false
             snackbar.showSnackbar(
-                if (state.screen == Screen.PLAN) "Plan ayarları güncellendi. Yeni ayarlarla planlamak için ‘Rotayı planla’ya bas."
-                else "Plan ayarları güncellendi. Yeni ayarlar bir sonraki planda kullanılacak.",
+                if (state.screen == Screen.PLAN) L("Plan ayarları güncellendi. Yeni ayarlarla planlamak için ‘Rotayı planla’ya bas.")
+                else L("Plan ayarları güncellendi. Yeni ayarlar bir sonraki planda kullanılacak."),
                 duration = SnackbarDuration.Short
             )
         }
@@ -199,9 +199,9 @@ fun AppRoot(state: AppState) {
               // Yatay ekranda menu sigmaz: kaydirilabilir
               Column(Modifier.verticalScroll(rememberScrollState())) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("Rota2Go", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(L("Rota2Go"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        if (state.userName.isBlank()) "Profil adı girilmedi" else state.userName,
+                        if (state.userName.isBlank()) L("Profil adı girilmedi") else state.userName,
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(vehicleShort(state.vehicle), style = MaterialTheme.typography.bodySmall)
@@ -241,25 +241,25 @@ fun AppRoot(state: AppState) {
                             // Yuzdeye dokununca sarj girme penceresi acilir
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.clickable { FreeUi.socRequest = true }) {
-                                Text("Serbest sürüş · tahmini ${pct(Journey.freeSoc ?: 0.0)}", style = MaterialTheme.typography.titleMedium,
+                                Text(L("Serbest sürüş · tahmini {0}", pct(Journey.freeSoc ?: 0.0)), style = MaterialTheme.typography.titleMedium,
                                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false))
-                                Icon(Icons.Filled.Edit, contentDescription = "Şarjı düzelt",
+                                Icon(Icons.Filled.Edit, contentDescription = L("Şarjı düzelt"),
                                     modifier = Modifier.padding(start = 6.dp).size(18.dp))
                             }
                             Text(listOfNotNull(
-                                if (Journey.freeDestOk) "varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) },
-                                Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) "GPS bekleniyor" else null
+                                if (Journey.freeDestOk) L("varışa yetiyor") else Journey.freeRangeKm?.let { String.format(TR, L("≈ %.0f km menzil"), it) },
+                                Journey.message ?: if (Journey.currentKm == null && Journey.carLat == null) L("GPS bekleniyor") else null
                             ).joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         } else Text(state.screen.title)
                     },
                     actions = {
-                        if (freeTop) androidx.compose.material3.TextButton(onClick = { Journey.end(topCtx, state); state.screen = Screen.HOME }) { Text("Bitir") }
+                        if (freeTop) androidx.compose.material3.TextButton(onClick = { Journey.end(topCtx, state); state.screen = Screen.HOME }) { Text(L("Bitir")) }
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Filled.Menu, contentDescription = "Menü")
+                            Icon(Icons.Filled.Menu, contentDescription = L("Menü"))
                         }
                     }
                 )

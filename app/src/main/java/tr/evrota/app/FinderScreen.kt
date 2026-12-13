@@ -75,11 +75,11 @@ fun FinderScreen(state: AppState) {
 
     val locPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res.values.any { it }) scope.launch {
-            locMsg = "Konum alınıyor…"
+            locMsg = L("Konum alınıyor…")
             val l = currentLocation(context)
             here = l?.let { it.latitude to it.longitude }
-            locMsg = if (l == null) "Konum alınamadı. GPS açık mı?" else null
-        } else locMsg = "Konum izni verilmedi."
+            locMsg = if (l == null) L("Konum alınamadı. GPS açık mı?") else null
+        } else locMsg = L("Konum izni verilmedi.")
     }
 
     LaunchedEffect(mode, minKw, minSock, ops, sort, here, state.route, state.stations, state.priceVersion) {
@@ -126,20 +126,20 @@ fun FinderScreen(state: AppState) {
         item { Spacer(Modifier.size(4.dp)) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text("Rota boyunca") })
+                FilterChip(selected = mode == 0, onClick = { mode = 0 }, label = { Text(L("Rota boyunca")) })
                 FilterChip(selected = mode == 1, onClick = {
                     mode = 1
                     if (here == null) locPerm.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                }, label = { Text("Yakınımda") })
+                }, label = { Text(L("Yakınımda")) })
             }
         }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(50, 100, 150, 250).forEach { k ->
-                    FilterChip(selected = minKw == k, onClick = { minKw = k }, label = { Text(if (k == 50) "Tüm DC" else "$k+ kW") })
+                    FilterChip(selected = minKw == k, onClick = { minKw = k }, label = { Text(if (k == 50) L("Tüm DC") else L("{0}+ kW", k)) })
                 }
                 listOf(1, 2, 4).forEach { n ->
-                    FilterChip(selected = minSock == n, onClick = { minSock = n }, label = { Text(if (n == 1) "Her soket" else "$n+ soket") })
+                    FilterChip(selected = minSock == n, onClick = { minSock = n }, label = { Text(if (n == 1) L("Her soket") else L("{0}+ soket", n)) })
                 }
             }
         }
@@ -147,8 +147,8 @@ fun FinderScreen(state: AppState) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 OperatorMenu(state, ops, Modifier.fillMaxWidth()) { ops = it; state.finderOps = it }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Sırala", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    listOf("Mesafe", "Hız", "Fiyat").forEachIndexed { i, l ->
+                    Text(L("Sırala"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    listOf(L("Mesafe"), L("Hız"), L("Fiyat")).forEachIndexed { i, l ->
                         FilterChip(selected = sort == i, onClick = { sort = i }, label = { Text(l, maxLines = 1, softWrap = false) })
                     }
                 }
@@ -156,15 +156,15 @@ fun FinderScreen(state: AppState) {
         }
         locMsg?.let { m -> item { Text(m, color = Tone.warn, style = MaterialTheme.typography.labelMedium) } }
         if (mode == 0) item {
-            Text((state.lastTripPoints?.let { RouteRepository.tripName(it) + " · " } ?: "") + "${items.size} istasyon",
+            Text((state.lastTripPoints?.let { RouteRepository.tripName(it) + " · " } ?: "") + L("{0} istasyon", items.size),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!busy && items.isEmpty()) item {
-            Text(if (mode == 1 && here == null) "Konum bekleniyor." else "Bu filtrelerle istasyon yok.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (mode == 1 && here == null) L("Konum bekleniyor.") else L("Bu filtrelerle istasyon yok."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(items, key = { it.stationIds.first() }) { it2 -> FinderRow(state, it2) }
         if (state.forcedStations.isNotEmpty()) item {
-            GradientButton("Seçtiğim duraklarla planla", { state.screen = Screen.PLAN }, Modifier.fillMaxWidth().padding(vertical = 8.dp), icon = R.drawable.ic_route)
+            GradientButton(L("Seçtiğim duraklarla planla"), { state.screen = Screen.PLAN }, Modifier.fillMaxWidth().padding(vertical = 8.dp), icon = R.drawable.ic_route)
         }
         item { Spacer(Modifier.size(12.dp)) }
     }
@@ -178,22 +178,22 @@ private fun OperatorMenu(state: AppState, selected: Set<String>, modifier: Modif
         state.stations.groupingBy { prettyName(it.priceName ?: it.operator) }.eachCount().entries.sortedByDescending { it.value }.take(40).map { it.key }
     }
     val label = when (selected.size) {
-        0 -> "Tüm işletmeciler"
+        0 -> L("Tüm işletmeciler")
         1, 2 -> selected.joinToString(", ")
-        else -> "${selected.size} işletmeci"
+        else -> L("{0} işletmeci", selected.size)
     }
     OutlinedButton(onClick = { open = true }, modifier = modifier) {
-        Text("$label  ▾", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text("${label}  ▾", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
     if (open) {
         var sel by remember { mutableStateOf(selected) }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text("İşletmeciler") },
+            title = { Text(L("İşletmeciler")) },
             text = {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     item {
-                        Text("Birden fazla seçebilirsin; hiçbiri seçili değilse hepsi gösterilir.", style = MaterialTheme.typography.labelMedium,
+                        Text(L("Birden fazla seçebilirsin; hiçbiri seçili değilse hepsi gösterilir."), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     items(names.size) { i ->
@@ -206,8 +206,8 @@ private fun OperatorMenu(state: AppState, selected: Set<String>, modifier: Modif
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { onPick(sel); open = false }) { Text("Uygula") } },
-            dismissButton = { TextButton(onClick = { sel = emptySet() }) { Text("Temizle") } }
+            confirmButton = { TextButton(onClick = { onPick(sel); open = false }) { Text(L("Uygula")) } },
+            dismissButton = { TextButton(onClick = { sel = emptySet() }) { Text(L("Temizle")) } }
         )
     }
 }
@@ -224,7 +224,7 @@ private fun FinderRow(state: AppState, it: FinderItem) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp)) {
                 Text(num(it.dist), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(if (it.onRoute) "rota km" else "km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (it.onRoute) L("rota km") else "km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -234,19 +234,19 @@ private fun FinderRow(state: AppState, it: FinderItem) {
                 Text(it.ops.joinToString(", "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    IconText(R.drawable.ic_bolt, "${num(it.kw)} kW")
-                    IconText(R.drawable.ic_ev_station, "${it.sockets} soket")
-                    if (!it.price.isNaN()) IconText(R.drawable.ic_toll, String.format(TR, "%.2f TL", it.price))
+                    IconText(R.drawable.ic_bolt, L("{0} kW", num(it.kw)))
+                    IconText(R.drawable.ic_ev_station, L("{0} soket", it.sockets))
+                    if (!it.price.isNaN()) IconText(R.drawable.ic_toll, String.format(TR, L("%.2f TL"), it.price))
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = { GoTo.request(state, it.lat, it.lon, it.name) }) { Text("Git") }
+            TextButton(onClick = { GoTo.request(state, it.lat, it.lon, it.name) }) { Text(L("Git")) }
             if (it.onRoute) TextButton(onClick = {
                 state.forcedStations = if (forced) state.forcedStations.filterNot { f -> f.first in it.stationIds }
                     else state.forcedStations + (it.stationIds.first() to it.name)
                 state.result = null
-            }) { Text(if (forced) "Durağı kaldır" else "Şarj durağı yap", fontWeight = FontWeight.SemiBold) }
+            }) { Text(if (forced) L("Durağı kaldır") else L("Şarj durağı yap"), fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -261,23 +261,23 @@ fun DriveLogScreen(state: AppState) {
         item {
             SoftCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Ölçülen tüketim", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(L("Ölçülen tüketim"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (sug == null) Text(
-                        "Yolculuk modunda duraklarda ve varışta şarjı girdikçe gerçek tüketimin ölçülür. " +
-                            "Bu araçla en az 100 km ölçüm olunca öneri burada çıkar.",
+                        L("Yolculuk modunda duraklarda ve varışta şarjı girdikçe gerçek tüketimin ölçülür. ") +
+                            L("Bu araçla en az 100 km ölçüm olunca öneri burada çıkar."),
                         style = MaterialTheme.typography.bodyMedium
                     ) else {
-                        Text(String.format(TR, "Son ölçümlere göre önerilen tüketim düzeltmesi: %+.0f%% (şu an %+.0f%%).",
+                        Text(String.format(TR, L("Son ölçümlere göre önerilen tüketim düzeltmesi: %+.0f%% (şu an %+.0f%%)."),
                             sug, state.consumptionAdjust.toDouble()), style = MaterialTheme.typography.bodyMedium)
                         if (kotlin.math.abs(sug - state.consumptionAdjust) >= 2)
-                            GradientButton("Öneriyi uygula", { state.consumptionAdjust = sug.toFloat(); state.result = null },
+                            GradientButton(L("Öneriyi uygula"), { state.consumptionAdjust = sug.toFloat(); state.result = null },
                                 Modifier.fillMaxWidth(), height = 46.dp)
-                        else Text("Ayarın ölçümle uyumlu.", color = Tone.success, style = MaterialTheme.typography.labelLarge)
+                        else Text(L("Ayarın ölçümle uyumlu."), color = Tone.success, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
-        if (logs.isEmpty()) item { Text("Henüz ölçüm yok.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (logs.isEmpty()) item { Text(L("Henüz ölçüm yok."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(logs, key = { it.time }) { l ->
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
@@ -285,7 +285,7 @@ fun DriveLogScreen(state: AppState) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(l.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(String.format(TR, "%s · %.0f km ölçüldü · %s", dateText(l.time), l.km, AppData.vehicle(l.vehicleId).let { vehicleShort(it) }),
+                    Text(String.format(TR, L("%s · %.0f km ölçüldü · %s"), dateText(l.time), l.km, AppData.vehicle(l.vehicleId).let { vehicleShort(it) }),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val pctDiff = (l.ratio - 1) * 100
@@ -294,10 +294,10 @@ fun DriveLogScreen(state: AppState) {
             }
         }
         if (logs.isNotEmpty()) item {
-            TextButton(onClick = { state.clearDriveLogs() }, modifier = Modifier.fillMaxWidth()) { Text("Geçmişi sil", color = Tone.danger) }
+            TextButton(onClick = { state.clearDriveLogs() }, modifier = Modifier.fillMaxWidth()) { Text(L("Geçmişi sil"), color = Tone.danger) }
         }
         item {
-            Text("Yüzde: ölçülen tüketimin o anki plan tahminine göre farkı. Artı = araç plandan fazla harcadı.",
+            Text(L("Yüzde: ölçülen tüketimin o anki plan tahminine göre farkı. Artı = araç plandan fazla harcadı."),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

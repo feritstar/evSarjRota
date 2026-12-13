@@ -32,9 +32,9 @@ object Weather {
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val start = day.format(Date(eta.first()))
         val end = day.format(Date(eta.last()))
-        val url = URL_BASE + "latitude=" + lat.joinToString(",") { String.format(Locale.US, "%.3f", it) } +
+        val url = URL_BASE + L("latitude=") + lat.joinToString(",") { String.format(Locale.US, "%.3f", it) } +
             "&longitude=" + lon.joinToString(",") { String.format(Locale.US, "%.3f", it) } +
-            "&hourly=temperature_2m&timezone=GMT&start_date=$start&end_date=$end"
+            "&hourly=temperature_2m&timezone=GMT&start_date=${start}&end_date=${end}"
         return try {
             val root = MiniJson.parse(httpGet(url))
             val locs: List<Any?> = if (root is List<*>) root else listOf(root)

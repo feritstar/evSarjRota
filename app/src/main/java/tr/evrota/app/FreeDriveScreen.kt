@@ -50,18 +50,18 @@ fun FreeSocCard(compact: Boolean, onEnter: () -> Unit) {
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Tahmini şarj", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(if (Journey.freeDestOk) "Varışa yetiyor" else Journey.freeRangeKm?.let { String.format(TR, "≈ %.0f km menzil", it) } ?: "",
+                Text(L("Tahmini şarj"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(if (Journey.freeDestOk) L("Varışa yetiyor") else Journey.freeRangeKm?.let { String.format(TR, L("≈ %.0f km menzil"), it) } ?: "",
                     style = MaterialTheme.typography.labelLarge, color = if (Journey.freeDestOk) Tone.success else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             BatteryGauge(soc)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GradientButton("Şarjı gir", onEnter, Modifier.weight(1f), icon = R.drawable.ic_battery_charging, height = 46.dp)
+                GradientButton(L("Şarjı gir"), onEnter, Modifier.weight(1f), icon = R.drawable.ic_battery_charging, height = 46.dp)
                 OutlinedButton(onClick = { Journey.say(context, Journey.freeStatus()) }, modifier = Modifier.weight(1f)) {
-                    Ico(R.drawable.ic_info, tint = MaterialTheme.colorScheme.primary); Text("  Söyle")
+                    Ico(R.drawable.ic_info, tint = MaterialTheme.colorScheme.primary); Text(L("  Söyle"))
                 }
             }
-            if (!compact) Text("Telefon aracın gerçek şarjını bilmez; şarj ettikten sonra ya da araç ekranı farklı gösterdiğinde gir.",
+            if (!compact) Text(L("Telefon aracın gerçek şarjını bilmez; şarj ettikten sonra ya da araç ekranı farklı gösterdiğinde gir."),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -77,15 +77,15 @@ fun FreeSocDialog(open: Boolean, onClose: () -> Unit) {
     var v by remember { mutableFloatStateOf((Journey.freeSoc ?: 50.0).toFloat().coerceIn(3f, 100f)) }
     AlertDialog(
         onDismissRequest = { onClose(); Journey.askSoc = null },
-        title = { Text(Journey.askSoc?.let { "$it: şarjın şimdi kaç?" } ?: "Şarjın şimdi kaç?") },
+        title = { Text(Journey.askSoc?.let { L("{0}: şarjın şimdi kaç?", it) } ?: L("Şarjın şimdi kaç?")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BatteryGauge(v.toDouble())
                 EnergySlider(v, { v = Math.round(it).toFloat() }, 3f..100f)
             }
         },
-        confirmButton = { TextButton(onClick = { Journey.confirmSoc(v.toDouble()); onClose() }) { Text("Kaydet") } },
-        dismissButton = { TextButton(onClick = { onClose(); Journey.askSoc = null }) { Text("Vazgeç") } }
+        confirmButton = { TextButton(onClick = { Journey.confirmSoc(v.toDouble()); onClose() }) { Text(L("Kaydet")) } },
+        dismissButton = { TextButton(onClick = { onClose(); Journey.askSoc = null }) { Text(L("Vazgeç")) } }
     )
 }
 
@@ -96,7 +96,7 @@ fun FreeSocScreen(state: AppState) {
     if (!Journey.freeActive) { FreeDriveScreen(state); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FreeSocCard(compact = false) { dialog = true }
-        OutlinedButton(onClick = { state.screen = Screen.FREE }, modifier = Modifier.fillMaxWidth()) { Text("Haritaya dön") }
+        OutlinedButton(onClick = { state.screen = Screen.FREE }, modifier = Modifier.fillMaxWidth()) { Text(L("Haritaya dön")) }
     }
     FreeSocDialog(dialog) { dialog = false }
 }
@@ -107,9 +107,9 @@ fun FreeDriveScreen(state: AppState) {
     var socDialog by remember { mutableStateOf(false) }
     if (!Journey.freeActive) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Serbest sürüş kapalı", style = MaterialTheme.typography.titleLarge)
-            Text("Plan ekranında ‘Serbest’i seçip yola çıkabilirsin.")
-            OutlinedButton(onClick = { state.freeMode = true; state.screen = Screen.PLAN }) { Text("Plan ekranına git") }
+            Text(L("Serbest sürüş kapalı"), style = MaterialTheme.typography.titleLarge)
+            Text(L("Plan ekranında ‘Serbest’i seçip yola çıkabilirsin."))
+            OutlinedButton(onClick = { state.freeMode = true; state.screen = Screen.PLAN }) { Text(L("Plan ekranına git")) }
         }
         return
     }
@@ -125,24 +125,24 @@ fun FreeDriveScreen(state: AppState) {
     val header: @Composable () -> Unit = {
         // Dar panel icin alt alta: baslik, konum yasi, rota disi uyarisi
         Column {
-            Text(if (Journey.offRoute) "Yakındaki istasyonlar" else "Önündeki istasyonlar",
+            Text(if (Journey.offRoute) L("Yakındaki istasyonlar") else L("Önündeki istasyonlar"),
                 style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold, maxLines = 1)
             val age = if (Journey.lastFixMs > 0) (now - Journey.lastFixMs) / 1000 else -1
             Text(
                 when {
-                    age < 0 -> "GPS bekleniyor"
-                    age > 60 -> "konum ${age / 60} dk önce"
-                    else -> "konum ${age} sn önce"
-                } + (Journey.currentKm?.takeIf { !Journey.offRoute }?.let { String.format(TR, " · km %.0f", it) } ?: ""),
+                    age < 0 -> L("GPS bekleniyor")
+                    age > 60 -> L("konum {0} dk önce", age / 60)
+                    else -> L("konum {0} sn önce", age)
+                } + (Journey.currentKm?.takeIf { !Journey.offRoute }?.let { String.format(TR, L(" · km %.0f"), it) } ?: ""),
                 style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (age > 60) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (Journey.offRoute) Text("Rotanın dışındasın · mesafeler yaklaşık",
+            if (Journey.offRoute) Text(L("Rotanın dışındasın · mesafeler yaklaşık"),
                 style = MaterialTheme.typography.labelSmall, color = Tone.warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
     val rows: LazyListScope.() -> Unit = {
-        if (ahead.isEmpty()) item { Text("Önünde istasyon görünmüyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (ahead.isEmpty()) item { Text(L("Önünde istasyon görünmüyor."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(ahead, key = { it.site.id }) { a -> AheadRow(a) {
             Nav.detourTo(a.site.lat, a.site.lon)
         } }
@@ -201,15 +201,15 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
             Text(prettyName(s.name), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(
-                "${num(s.maxKw())} kW",
-                if (s.stations.size > 1) "${s.stations.size} ist." else null
+                L("{0} kW", num(s.maxKw())),
+                if (s.stations.size > 1) L("{0} ist.", s.stations.size) else null
             ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Fiyat varis satirinda: dar panelde kesilmesin
             Row {
-                Text(if (a.lastSafe) "Son · varış ${pct(a.arriveSocPct)}" else if (a.reachable) "varış ${pct(a.arriveSocPct)}" else "şarj yetmez",
+                Text(if (a.lastSafe) L("Son · varış {0}", pct(a.arriveSocPct)) else if (a.reachable) L("varış {0}", pct(a.arriveSocPct)) else L("şarj yetmez"),
                     style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     color = when { !a.reachable -> Tone.danger; a.lastSafe -> Tone.warn; else -> energyColor(a.arriveSocPct) })
-                if (!price.isNaN()) Text(String.format(TR, " · %.2f TL", price), style = MaterialTheme.typography.labelSmall,
+                if (!price.isNaN()) Text(String.format(TR, L(" · %.2f TL"), price), style = MaterialTheme.typography.labelSmall,
                     color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

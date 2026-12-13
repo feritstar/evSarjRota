@@ -61,13 +61,13 @@ fun TripCard(state: AppState) {
             state.result = null
             permMsg = null
         } else {
-            permMsg = "Konum izni verilmedi. Başlangıç noktasını aramayla seçebilirsin."
+            permMsg = L("Konum izni verilmedi. Başlangıç noktasını aramayla seçebilirsin.")
         }
     }
 
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PlaceRow(R.drawable.ic_trip_origin, "Nereden", if (state.originGps) "Konumum" else state.origin?.label() ?: "Seç") {
+            PlaceRow(R.drawable.ic_trip_origin, L("Nereden"), if (state.originGps) L("Konumum") else state.origin?.label() ?: L("Seç")) {
                 editing = "origin"
             }
             // Ara noktalar: tutamaktan surukleyerek siralama
@@ -101,25 +101,25 @@ fun TripCard(state: AppState) {
                         .zIndex(if (i == dragIndex) 1f else 0f)
                         .graphicsLayer { translationY = if (i == dragIndex) dragOffset else 0f }
                 ) {
-                    PlaceRow(R.drawable.ic_place, "Ara nokta", v.label(), dragHandle = handle, onRemove = {
+                    PlaceRow(R.drawable.ic_place, L("Ara nokta"), v.label(), dragHandle = handle, onRemove = {
                         state.vias = state.vias.toMutableList().also { it.removeAt(i) }
                         state.result = null
-                    }) { editing = "via:$i" }
+                    }) { editing = "via:${i}" }
                 }
             }
-            PlaceRow(R.drawable.ic_flag, "Nereye", state.destination?.label() ?: "Seç") { editing = "dest" }
+            PlaceRow(R.drawable.ic_flag, L("Nereye"), state.destination?.label() ?: L("Seç")) { editing = "dest" }
             // Kullanicinin sectigi zorunlu sarj duraklari (Istasyon bul ekranindan)
             state.forcedStations.forEach { fs ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 2.dp)) {
                     Ico(R.drawable.ic_ev_station, size = 18.dp, tint = Brand.green)
-                    Text("  Şarj durağı: ${fs.second}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(L("  Şarj durağı: {0}", fs.second), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f), maxLines = 1)
                     IconButton(onClick = { state.forcedStations = state.forcedStations - fs; state.result = null }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Kaldır")
+                        Icon(Icons.Filled.Close, contentDescription = L("Kaldır"))
                     }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (state.vias.size < MAX_VIAS) TextButton(onClick = { editing = "via:new" }) { Text("+ Ara nokta") }
+                if (state.vias.size < MAX_VIAS) TextButton(onClick = { editing = "via:new" }) { Text(L("+ Ara nokta")) }
                 if (!state.originGps) TextButton(
                     onClick = {
                         val o = state.origin
@@ -131,7 +131,7 @@ fun TripCard(state: AppState) {
                             state.result = null
                         }
                     }
-                ) { Text("⇅ Yönü çevir") }
+                ) { Text(L("⇅ Yönü çevir")) }
             }
             permMsg?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Tone.danger) }
         }
@@ -139,9 +139,9 @@ fun TripCard(state: AppState) {
 
     editing?.let { e ->
         val title = when {
-            e == "origin" -> "Nereden?"
-            e == "dest" -> "Nereye?"
-            else -> "Ara nokta"
+            e == "origin" -> L("Nereden?")
+            e == "dest" -> L("Nereye?")
+            else -> L("Ara nokta")
         }
         PlaceSearchDialog(
             title = title,
@@ -182,14 +182,14 @@ private fun PlaceRow(icon: Int, label: String, value: String, dragHandle: Modifi
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)
     ) {
-        if (dragHandle != null) Ico(R.drawable.ic_drag, size = 22.dp, modifier = dragHandle, desc = "Sürükle")
+        if (dragHandle != null) Ico(R.drawable.ic_drag, size = 22.dp, modifier = dragHandle, desc = L("Sürükle"))
         else Ico(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
         if (onRemove != null) {
-            IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, contentDescription = "Kaldır") }
+            IconButton(onClick = onRemove) { Icon(Icons.Filled.Close, contentDescription = L("Kaldır")) }
         }
     }
 }
@@ -240,9 +240,9 @@ fun PlaceSearchDialog(
             try {
                 val r = withContext(Dispatchers.IO) { Geocoder.searchAddress(query) }
                 results = r
-                if (r.isEmpty() && local.isEmpty()) error = "Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin."
+                if (r.isEmpty() && local.isEmpty()) error = L("Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin.")
             } catch (e: Exception) {
-                error = "Adres araması yapılamadı (${e.message ?: e.javaClass.simpleName})."
+                error = L("Adres araması yapılamadı ({0}).", e.message ?: e.javaClass.simpleName)
             } finally { loading = false }
         }
     }
@@ -259,30 +259,30 @@ fun PlaceSearchDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Yer, ilçe ya da adres ara") },
+                    label = { Text(L("Yer, ilçe ya da adres ara")) },
                     singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchAddress() }),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (query.trim().length >= 3) TextButton(onClick = { searchAddress() }) { Text("Adres / yer adı olarak ara") }
+                if (query.trim().length >= 3) TextButton(onClick = { searchAddress() }) { Text(L("Adres / yer adı olarak ara")) }
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     if (allowGps && query.isBlank()) {
-                        item { PlaceItem("Mevcut konum", "GPS ile, planlarken alınır", onGps) }
+                        item { PlaceItem(L("Mevcut konum"), L("GPS ile, planlarken alınır"), onGps) }
                     }
                     if (query.isBlank() && recent.isNotEmpty()) {
-                        item { Text("Son kullanılanlar", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp)) }
+                        item { Text(L("Son kullanılanlar"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp)) }
                         items(recent) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
                     }
                     items(merged) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
                     if (query.trim().length >= 2 && merged.isEmpty() && !loading && error == null)
-                        item { Text("Listede yoksa ‘Adres / yer adı olarak ara’ya dokun.", style = MaterialTheme.typography.bodySmall,
+                        item { Text(L("Listede yoksa ‘Adres / yer adı olarak ara’ya dokun."), style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 8.dp)) }
                 }
-                Text("Arama: yerel OSM dizini, Photon, Nominatim · © OpenStreetMap katkıcıları", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Vazgeç") }
+                Text(L("Arama: yerel OSM dizini, Photon, Nominatim · © OpenStreetMap katkıcıları"), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(L("Vazgeç")) }
             }
         }
     }

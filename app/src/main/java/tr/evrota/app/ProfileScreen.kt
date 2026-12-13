@@ -67,28 +67,28 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (onboarding) {
-            Text("Rota2Go'ya hoş geldin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(L("Rota2Go'ya hoş geldin"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Planlar aracının batarya ve tüketim değerleriyle hesaplanır. Önce aracını seç; sonra rotanı belirleyelim. " +
-                    "Bu bilgileri istediğin zaman menüdeki Profil ve araç sayfasından değiştirebilirsin.",
+                L("Planlar aracının batarya ve tüketim değerleriyle hesaplanır. Önce aracını seç; sonra rotanı belirleyelim. ") +
+                    L("Bu bilgileri istediğin zaman menüdeki Profil ve araç sayfasından değiştirebilirsin."),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-        Text("Profil", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L("Profil"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = state.userName,
             onValueChange = { state.userName = it.take(40) },
-            label = { Text("Adın (isteğe bağlı)") },
+            label = { Text(L("Adın (isteğe bağlı)")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
 
         HorizontalDivider()
-        Text("Araç seçimi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(L("Araç seçimi"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         var q by remember { mutableStateOf("") }
         OutlinedTextField(
             value = q, onValueChange = { q = it.take(30) }, singleLine = true,
-            label = { Text("Araç ara (ör. elroq, ioniq 5, t10x)") },
+            label = { Text(L("Araç ara (ör. elroq, ioniq 5, t10x)")) },
             leadingIcon = { Ico(R.drawable.ic_search) },
             modifier = Modifier.fillMaxWidth()
         )
@@ -96,7 +96,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             val f = PlaceIndex.fold(q)
             val hits = all.filter { PlaceIndex.fold("${it.brand} ${it.model} ${it.variant}").contains(f) }
                 .sortedWith(compareBy({ it.brand }, { it.model }, { it.usableKwh })).take(12)
-            if (hits.isEmpty()) Text("Bulunamadı. Aşağıdan kendi aracını girebilirsin.", style = MaterialTheme.typography.labelMedium)
+            if (hits.isEmpty()) Text(L("Bulunamadı. Aşağıdan kendi aracını girebilirsin."), style = MaterialTheme.typography.labelMedium)
             hits.forEach { v ->
                 Row(
                     Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
@@ -115,7 +115,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             }
         }
 
-        Picker("1. Model yılı", year.toString(), years.map { it.toString() }) { y ->
+        Picker(L("1. Model yılı"), year.toString(), years.map { it.toString() }) { y ->
             year = y.toInt()
             val list = all.filter { it.soldIn(year) }
             if (list.none { it.brand == brand }) brand = list.map { it.brand }.distinct().sortedWith(collator).first()
@@ -124,45 +124,45 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             list.firstOrNull { it.id == state.vehicleId && it.brand == brand && it.model == model }?.let { pick(it.id) }
                 ?: pick(list.filter { it.brand == brand && it.model == model }.minBy { it.grossKwh }.id)
         }
-        Picker("2. Marka", brand, brands) { b ->
+        Picker(L("2. Marka"), brand, brands) { b ->
             brand = b
             model = inYear.filter { it.brand == b }.map { it.model }.distinct().sortedWith(collator).first()
             pick(inYear.filter { it.brand == b && it.model == model }.minBy { it.grossKwh }.id)
         }
-        Picker("3. Model", model, models) { m ->
+        Picker(L("3. Model"), model, models) { m ->
             model = m
             pick(inYear.filter { it.brand == brand && it.model == m }.minBy { it.grossKwh }.id)
         }
         val sel = variants.firstOrNull { it.id == state.vehicleId }
         if (!current.soldTr && state.vehicleId != AppData.CUSTOM_ID) {
             Text(
-                "Kayıtlı aracın (${current.name}) Türkiye'de resmi satılmamış bir versiyon; listeden kaldırıldı. Lütfen aracını yeniden seç.",
+                L("Kayıtlı aracın ({0}) Türkiye'de resmi satılmamış bir versiyon; listeden kaldırıldı. Lütfen aracını yeniden seç.", current.name),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error
             )
         }
-        Picker("4. Batarya", sel?.let { variantLabel(it) } ?: "Seç", variants.map { variantLabel(it) }) { label ->
+        Picker(L("4. Batarya"), sel?.let { variantLabel(it) } ?: L("Seç"), variants.map { variantLabel(it) }) { label ->
             variants.firstOrNull { variantLabel(it) == label }?.let { pick(it.id) }
         }
         Text(
-            "Yalnızca Türkiye'de resmi satılan versiyonlar listelenir. Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır.",
+            L("Yalnızca Türkiye'de resmi satılan versiyonlar listelenir. Ruhsattaki model yılını seç; yıllar Türkiye satış dönemine göre yaklaşıktır."),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         VehicleCard(state, context)
 
-        GradientButton(if (onboarding) "Kaydet ve rota belirle" else "Bu araçla planla", onDone, Modifier.fillMaxWidth())
+        GradientButton(if (onboarding) L("Kaydet ve rota belirle") else L("Bu araçla planla"), onDone, Modifier.fillMaxWidth())
         CustomVehicleButton(state)
     }
 }
 
 private fun fieldTr(f: String) = when (f) {
-    "usableKwh" -> "kullanılabilir batarya"
-    "dcMaxKw" -> "azami DC gücü"
-    "dcAvgKw10to80" -> "ortalama DC gücü"
-    "massKg" -> "kütle"
-    "whKmMild" -> "ılık hava otoyol tüketimi"
-    "whKmCold" -> "soğuk hava otoyol tüketimi"
-    "wltpKm" -> "WLTP menzil"
+    "usableKwh" -> L("kullanılabilir batarya")
+    "dcMaxKw" -> L("azami DC gücü")
+    "dcAvgKw10to80" -> L("ortalama DC gücü")
+    "massKg" -> L("kütle")
+    "whKmMild" -> L("ılık hava otoyol tüketimi")
+    "whKmCold" -> L("soğuk hava otoyol tüketimi")
+    "wltpKm" -> L("WLTP menzil")
     else -> f
 }
 
@@ -205,15 +205,15 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile(R.drawable.ic_battery, "${kwh(v.usableKwh)} kWh", "kullanılabilir", Modifier.weight(1f))
-                StatTile(R.drawable.ic_road, if (v.wltpKm > 0) "${num(v.wltpKm)} km" else "—", "WLTP", Modifier.weight(1f))
-                StatTile(R.drawable.ic_bolt, "${num(v.dcMaxKw)} kW", "en hızlı DC", Modifier.weight(1f))
+                StatTile(R.drawable.ic_battery, L("{0} kWh", kwh(v.usableKwh)), L("kullanılabilir"), Modifier.weight(1f))
+                StatTile(R.drawable.ic_road, if (v.wltpKm > 0) L("{0} km", num(v.wltpKm)) else "—", "WLTP", Modifier.weight(1f))
+                StatTile(R.drawable.ic_bolt, L("{0} kW", num(v.dcMaxKw)), L("en hızlı DC"), Modifier.weight(1f))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Otoyolda menzil", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                InfoButton("Otoyolda menzil",
-                    "110 km/h sabit hızda, %100'den %0'a, güven payı hariç. Planlar bu tüketimle yapılır; WLTP yalnızca karşılaştırma içindir." +
-                        (if (v.estimatedFields.isNotEmpty()) "\n\nTahmini değerler: " + v.estimatedFields.joinToString(", ") { fieldTr(it) } else ""))
+                Text(L("Otoyolda menzil"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                InfoButton(L("Otoyolda menzil"),
+                    L("110 km/h sabit hızda, %100'den %0'a, güven payı hariç. Planlar bu tüketimle yapılır; WLTP yalnızca karşılaştırma içindir.") +
+                        (if (v.estimatedFields.isNotEmpty()) L("\n\nTahmini değerler: ") + v.estimatedFields.joinToString(", ") { fieldTr(it) } else ""))
             }
             val ranges = EnergyModel.Season.values().map { s -> s to v.usableKwh * 1000 / EnergyModel.whPerKm(v, s.defaultTempC, state.climate(), 110.0, 95.0) }
             val maxR = maxOf(ranges.maxOf { it.second }, v.wltpKm)
@@ -225,13 +225,13 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
                     Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
                         Box(Modifier.fillMaxHeight().fillMaxWidth((km / maxR).toFloat().coerceIn(0.05f, 1f)).clip(RoundedCornerShape(5.dp)).background(Brand.gradient))
                     }
-                    Text("${num(km)} km", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    Text(L("{0} km", num(km)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.width(64.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
             if (v.source.startsWith("http")) TextButton(onClick = { openUrl(context, v.source) }) {
                 Ico(R.drawable.ic_open, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
-                Text("  " + if ("ev-database" in v.source) "Kaynak: EV Database" else "Kaynak: üretici")
+                Text("  " + if ("ev-database" in v.source) L("Kaynak: EV Database") else L("Kaynak: üretici"))
             }
         }
     }
@@ -243,7 +243,7 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
 private fun CustomVehicleButton(state: AppState) {
     var open by remember { mutableStateOf(false) }
     androidx.compose.material3.OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (state.vehicleId == AppData.CUSTOM_ID) "Kendi aracımı düzenle" else "Aracım listede yok, kendim gireyim")
+        Text(if (state.vehicleId == AppData.CUSTOM_ID) L("Kendi aracımı düzenle") else L("Aracım listede yok, kendim gireyim"))
     }
     if (!open) return
     val d = state.customVehicleData()
@@ -256,20 +256,20 @@ private fun CustomVehicleButton(state: AppState) {
     val num = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("Kendi aracın") },
+        title = { Text(L("Kendi aracın")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(30) }, label = { Text("Ad (ör. Elroq 50)") }, singleLine = true)
-                OutlinedTextField(kwhT, { kwhT = it }, label = { Text("Net batarya (kWh)") }, singleLine = true, keyboardOptions = num)
-                OutlinedTextField(whT, { whT = it }, label = { Text("Otoyol tüketimi, ılık hava (Wh/km)") }, singleLine = true, keyboardOptions = num)
-                OutlinedTextField(dcT, { dcT = it }, label = { Text("En yüksek DC şarj (kW)") }, singleLine = true, keyboardOptions = num)
-                Text("Otoyol tüketimini bilmiyorsan: WLTP tüketiminin ~1,35 katı (ör. 15 kWh/100 km → ~200 Wh/km). Soğuk hava ve şarj eğrisi tahmin edilir.",
+                OutlinedTextField(name, { name = it.take(30) }, label = { Text(L("Ad (ör. Elroq 50)")) }, singleLine = true)
+                OutlinedTextField(kwhT, { kwhT = it }, label = { Text(L("Net batarya (kWh)")) }, singleLine = true, keyboardOptions = num)
+                OutlinedTextField(whT, { whT = it }, label = { Text(L("Otoyol tüketimi, ılık hava (Wh/km)")) }, singleLine = true, keyboardOptions = num)
+                OutlinedTextField(dcT, { dcT = it }, label = { Text(L("En yüksek DC şarj (kW)")) }, singleLine = true, keyboardOptions = num)
+                Text(L("Otoyol tüketimini bilmiyorsan: WLTP tüketiminin ~1,35 katı (ör. 15 kWh/100 km → ~200 Wh/km). Soğuk hava ve şarj eğrisi tahmin edilir."),
                     style = MaterialTheme.typography.labelSmall)
             }
         },
         confirmButton = { TextButton(enabled = ok, onClick = {
             state.setCustomVehicle(name.trim(), n(kwhT)!!, n(whT)!!, n(dcT)!!); state.result = null; open = false
-        }) { Text("Kaydet ve seç") } },
-        dismissButton = { TextButton(onClick = { open = false }) { Text("Vazgeç") } }
+        }) { Text(L("Kaydet ve seç")) } },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(L("Vazgeç")) } }
     )
 }

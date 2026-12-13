@@ -34,7 +34,7 @@ import tr.evrota.engine.Site
  * icin sunucu gerekir; kayitlar "synced=false" ile tutulur, sunucu baglaninca gonderilebilir.
  */
 class CrowdStore(private val prefs: SharedPreferences) {
-    enum class Kind(val label: String) { FREE("Boş soket vardı"), QUEUE("Sıra vardı"), BROKEN("Arızalı / çalışmıyor") }
+    enum class Kind(val label: String) { FREE(L("Boş soket vardı")), QUEUE(L("Sıra vardı")), BROKEN(L("Arızalı / çalışmıyor")) }
 
     data class Report(
         val ts: Long, val siteName: String, val stationIds: List<String>, val lat: Double, val lon: Double,
@@ -115,7 +115,7 @@ class CrowdStore(private val prefs: SharedPreferences) {
 
 private fun ago(ts: Long): String {
     val m = (System.currentTimeMillis() - ts) / 60000
-    return if (m < 60) "$m dk önce" else "${m / 60} sa önce"
+    return if (m < 60) L("{0} dk önce", m) else L("{0} sa önce", m / 60)
 }
 
 /** Durak kartinda: kullanicinin bu istasyon icin son bildirimi ve olculen beklemesi. */
@@ -126,8 +126,8 @@ fun CrowdHint(state: AppState, site: Site) {
     val m = state.crowd.measuredWait(site)
     if (r == null && m == null) return
     val parts = listOfNotNull(
-        r?.let { "Bildirimin (${ago(it.ts)}): ${it.kind.label}" + (if (it.kind == CrowdStore.Kind.QUEUE && it.queueCars > 0) ", ${it.queueCars} araç" else "") },
-        m?.let { "ölçülen bekleme ort. ${num(it.first)} dk (${it.second} kez)" }
+        r?.let { L("Bildirimin ({0}): {1}", ago(it.ts), it.kind.label) + (if (it.kind == CrowdStore.Kind.QUEUE && it.queueCars > 0) L(", {0} araç", it.queueCars) else "") },
+        m?.let { L("ölçülen bekleme ort. {0} dk ({1} kez)", num(it.first), it.second) }
     )
     Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
         color = if (r?.kind == CrowdStore.Kind.BROKEN) Tone.danger else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -148,28 +148,28 @@ fun SocketReportDialog(state: AppState) {
     }
     AlertDialog(
         onDismissRequest = { },
-        title = { Text("${prettyName(a.site.name)}: soket durumu?") },
+        title = { Text(L("{0}: soket durumu?", prettyName(a.site.name))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Bildirimin bu istasyon için sonraki planlarında bekleme tahminini düzeltir.",
+                Text(L("Bildirimin bu istasyon için sonraki planlarında bekleme tahminini düzeltir."),
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(onClick = { report(CrowdStore.Kind.FREE, if (a.arrivedAt > 0) maxOf(0.0, (System.currentTimeMillis() - a.arrivedAt) / 60000.0) else 0.0) },
-                    modifier = Modifier.fillMaxWidth()) { Text("Boş soket var, şarja başladım") }
-                OutlinedButton(onClick = { queue = !queue }, modifier = Modifier.fillMaxWidth()) { Text("Sıra var") }
+                    modifier = Modifier.fillMaxWidth()) { Text(L("Boş soket var, şarja başladım")) }
+                OutlinedButton(onClick = { queue = !queue }, modifier = Modifier.fillMaxWidth()) { Text(L("Sıra var")) }
                 if (queue) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Önümde")
+                    Text(L("Önümde"))
                     listOf(1, 2, 3).forEach { n ->
-                        FilterChip(selected = cars == n, onClick = { cars = n }, label = { Text(if (n == 3) "3+ araç" else "$n araç") })
+                        FilterChip(selected = cars == n, onClick = { cars = n }, label = { Text(if (n == 3) L("3+ araç") else L("{0} araç", n)) })
                     }
                 }
-                if (queue) TextButton(onClick = { report(CrowdStore.Kind.QUEUE, null) }) { Text("Sırayı bildir", fontWeight = FontWeight.Bold) }
+                if (queue) TextButton(onClick = { report(CrowdStore.Kind.QUEUE, null) }) { Text(L("Sırayı bildir"), fontWeight = FontWeight.Bold) }
                 OutlinedButton(onClick = { report(CrowdStore.Kind.BROKEN, null) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Arızalı / çalışmıyor", color = Tone.danger)
+                    Text(L("Arızalı / çalışmıyor"), color = Tone.danger)
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = { Journey.askSocket = null }) { Text("Atla") } }
+        dismissButton = { TextButton(onClick = { Journey.askSocket = null }) { Text(L("Atla")) } }
     )
 }
 
@@ -182,18 +182,18 @@ fun QueueBar(state: AppState) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Sıradasın: ${prettyName(q.siteName)}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Text("Şarja başlayınca dokun; bekleme süren ölçülür.", style = MaterialTheme.typography.labelSmall)
+            Text(L("Sıradasın: {0}", prettyName(q.siteName)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(L("Şarja başlayınca dokun; bekleme süren ölçülür."), style = MaterialTheme.typography.labelSmall)
         }
-        TextButton(onClick = { Journey.queueStarted(state) }) { Text("Şarja başladım", fontWeight = FontWeight.Bold) }
+        TextButton(onClick = { Journey.queueStarted(state) }) { Text(L("Şarja başladım"), fontWeight = FontWeight.Bold) }
     }
 }
 
 /** Ayarlar/sonuc ekrani icin konfor ozeti. */
 fun climateSummary(c: EnergyModel.Climate): String {
-    val cabin = when (c.cabin) { 0 -> "klima/kalorifer kapalı"; 1 -> "klima/kalorifer eko"; else -> "klima/kalorifer normal" }
-    val seats = when (c.seatHeaters) { 0 -> null; 1 -> "sürücü koltuğu ısıtma"; else -> "iki koltuk ısıtma" }
-    val hp = when (c.heatPump) { 1 -> "ısı pompası var"; 2 -> "ısı pompası yok"; else -> "ısı pompası bilinmiyor" }
-    return listOfNotNull(cabin, seats, if (c.steeringHeater) "direksiyon ısıtma" else null, hp).joinToString(", ") +
-        ". İlk 30-40 dk yüksek kademe, sonra oda sıcaklığı/orta kademe. Koltuk/direksiyon ısıtma yalnızca 15 °C altında sayılır."
+    val cabin = when (c.cabin) { 0 -> L("klima/kalorifer kapalı"); 1 -> L("klima/kalorifer eko"); else -> L("klima/kalorifer normal") }
+    val seats = when (c.seatHeaters) { 0 -> null; 1 -> L("sürücü koltuğu ısıtma"); else -> L("iki koltuk ısıtma") }
+    val hp = when (c.heatPump) { 1 -> L("ısı pompası var"); 2 -> L("ısı pompası yok"); else -> L("ısı pompası bilinmiyor") }
+    return listOfNotNull(cabin, seats, if (c.steeringHeater) L("direksiyon ısıtma") else null, hp).joinToString(", ") +
+        L(". İlk 30-40 dk yüksek kademe, sonra oda sıcaklığı/orta kademe. Koltuk/direksiyon ısıtma yalnızca 15 °C altında sayılır.")
 }

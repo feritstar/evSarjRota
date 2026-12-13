@@ -60,7 +60,7 @@ private enum class Sheet { TOLL, NIGHT, WEATHER, COST }
 fun ResultScreen(state: AppState) {
     val r = state.result
     if (r == null) {
-        Text("Henüz plan yok.", modifier = Modifier.padding(16.dp))
+        Text(L("Henüz plan yok."), modifier = Modifier.padding(16.dp))
         return
     }
     val context = LocalContext.current
@@ -76,7 +76,7 @@ fun ResultScreen(state: AppState) {
             // Uygulama ici harita her zaman acilir; kendi yol tarifi kapaliysa yol tarifi Google Haritalar'da
             state.screen = Screen.DRIVE
         }
-        else state.planError = "Yolculuk modu için konum izni gerekli."
+        else state.planError = L("Yolculuk modu için konum izni gerekli.")
     }
 
     // Durak saatleri: tam yolculuk planinda kalkis saatinden hesaplanir
@@ -90,19 +90,19 @@ fun ResultScreen(state: AppState) {
             Chips(state, r, info) { sheet = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (r.feasible) {
-                    GradientButton(if (Journey.active) "Navigasyon" else "Yola çık", {
+                    GradientButton(if (Journey.active) L("Navigasyon") else L("Yola çık"), {
                         if (Journey.active) { Journey.configure(state); state.screen = Screen.DRIVE } else startTrip.launch(tripPermissions())
                     }, Modifier.weight(1f), icon = R.drawable.ic_navigate, height = 48.dp)
                 }
                 OutlinedButton(onClick = { state.screen = Screen.ONROAD }, modifier = Modifier.weight(1f).height(48.dp)) {
                     Ico(R.drawable.ic_my_location, tint = MaterialTheme.colorScheme.primary)
-                    Text("  Yoldayım")
+                    Text(L("  Yoldayım"))
                 }
             }
         }
         TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
-            Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text("Duraklar") })
-            Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text("Harita") })
+            Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text(L("Duraklar")) })
+            Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text(L("Harita")) })
         }
         if (tab == 1) {
             Box(Modifier.fillMaxSize()) {
@@ -110,7 +110,7 @@ fun ResultScreen(state: AppState) {
                 ExtendedFloatingActionButton(
                     onClick = { state.resultTab = 0 },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-                ) { Text("Duraklar") }
+                ) { Text(L("Duraklar")) }
             }
         } else {
             LazyColumn(
@@ -130,42 +130,42 @@ fun ResultScreen(state: AppState) {
     }
 
     when (sheet) {
-        Sheet.TOLL -> DetailSheet("Ücretli yol", R.drawable.ic_toll, { sheet = null }) {
-            Text(state.tripInfo?.alternativeText ?: "Ücretli yol bilgisi yok.", style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { sheet = null; state.screen = Screen.PLAN }) { Text("Ücretli yol tercihini değiştir") }
+        Sheet.TOLL -> DetailSheet(L("Ücretli yol"), R.drawable.ic_toll, { sheet = null }) {
+            Text(state.tripInfo?.alternativeText ?: L("Ücretli yol bilgisi yok."), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { sheet = null; state.screen = Screen.PLAN }) { Text(L("Ücretli yol tercihini değiştir")) }
         }
-        Sheet.NIGHT -> DetailSheet("Dağ yolu ve karanlık", R.drawable.ic_mountain, { sheet = null }) { NightDetails(state) { sheet = null } }
-        Sheet.WEATHER -> DetailSheet("Hava ve tüketim", R.drawable.ic_thermo, { sheet = null }) {
+        Sheet.NIGHT -> DetailSheet(L("Dağ yolu ve karanlık"), R.drawable.ic_mountain, { sheet = null }) { NightDetails(state) { sheet = null } }
+        Sheet.WEATHER -> DetailSheet(L("Hava ve tüketim"), R.drawable.ic_thermo, { sheet = null }) {
             state.weatherText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            KeyValue("Hesaplanan tüketim", String.format(TR, "%.0f Wh/km", r.whPerKmUsed))
+            KeyValue(L("Hesaplanan tüketim"), String.format(TR, L("%.0f Wh/km"), r.whPerKmUsed))
             val hv = r.paramsUsed.hvacWhPerKm()
             val wu = r.paramsUsed.warmupExtraKwh()
             val rs = r.paramsUsed.restartExtraKwh() * r.stops.size
-            KeyValue("Bunun klima/ısıtma payı", String.format(TR, "%.0f Wh/km · yol boyu ≈ %.1f kWh", hv, hv * r.totalKm / 1000 + wu + rs))
-            if (wu + rs >= 0.05) KeyValue("İlk 30-40 dk yüksek kademe + mola sonrası", String.format(TR, "+%.1f kWh (dahil)", wu + rs))
+            KeyValue(L("Bunun klima/ısıtma payı"), String.format(TR, L("%.0f Wh/km · yol boyu ≈ %.1f kWh"), hv, hv * r.totalKm / 1000 + wu + rs))
+            if (wu + rs >= 0.05) KeyValue(L("İlk 30-40 dk yüksek kademe + mola sonrası"), String.format(TR, L("+%.1f kWh (dahil)"), wu + rs))
             Text(climateSummary(r.paramsUsed.climate), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            KeyValue("Güven payı", pct(r.paramsUsed.consumptionBufferPct))
-            KeyValue("Batarya sağlığı", pct(state.batteryHealth.toDouble()))
-            KeyValue("Rota verisi", state.resultRouteSource.label)
+            KeyValue(L("Güven payı"), pct(r.paramsUsed.consumptionBufferPct))
+            KeyValue(L("Batarya sağlığı"), pct(state.batteryHealth.toDouble()))
+            KeyValue(L("Rota verisi"), state.resultRouteSource.label)
         }
-        Sheet.COST -> DetailSheet("Şarj ücreti", R.drawable.ic_toll, { sheet = null }) {
+        Sheet.COST -> DetailSheet(L("Şarj ücreti"), R.drawable.ic_toll, { sheet = null }) {
             val v = state.planVehicle
             r.stops.forEachIndexed { i, st ->
                 val pr = st.priceTlKwh()
                 KeyValue("${i + 1}. ${prettyName(st.site.name)}",
-                    String.format(TR, "%.0f kWh × %s ≈ %,.0f TL", st.energyKwh(v),
+                    String.format(TR, L("%.0f kWh × %s ≈ %,.0f TL"), st.energyKwh(v),
                         if (pr.isNaN()) "~" + String.format(TR, "%.2f", r.paramsUsed.defaultPriceTlKwh) else String.format(TR, "%.2f", pr),
                         st.costTl(v, r.paramsUsed.defaultPriceTlKwh)))
             }
-            KeyValue("Toplam", String.format(TR, "≈ %,.0f TL", r.totalCostTl(v)))
+            KeyValue(L("Toplam"), String.format(TR, L("≈ %,.0f TL"), r.totalCostTl(v)))
             Text(
-                "Liste fiyatları ${state.pricesUpdated ?: "?"} tarihli; sarjfiyat.com.tr ve evrouteai.com'dan derlendi. " +
-                    "İstasyonda kampanya, konum/saat indirimi ya da zam olabilir. Şarj kaybı (~%8) dahil. " +
-                    (if (r.anyUnknownPrice()) "Fiyatı bilinmeyen durakta ortalama fiyat kullanıldı. " else "") +
-                    "Durak kartında işletmeci fiyatına dokunarak düzeltebilirsin.",
+                L("Liste fiyatları {0} tarihli; sarjfiyat.com.tr ve evrouteai.com'dan derlendi. ", state.pricesUpdated ?: "?") +
+                    L("İstasyonda kampanya, konum/saat indirimi ya da zam olabilir. Şarj kaybı (~%8) dahil. ") +
+                    (if (r.anyUnknownPrice()) L("Fiyatı bilinmeyen durakta ortalama fiyat kullanıldı. ") else "") +
+                    L("Durak kartında işletmeci fiyatına dokunarak düzeltebilirsin."),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            KeyValue("Öncelik", when (r.paramsUsed.costWeightMinPerTl) { 0.0 -> "En hızlı"; 0.25 -> "En ucuz"; else -> "Dengeli" })
+            KeyValue(L("Öncelik"), when (r.paramsUsed.costWeightMinPerTl) { 0.0 -> L("En hızlı"); 0.25 -> L("En ucuz"); else -> L("Dengeli") })
         }
         null -> {}
     }
@@ -181,31 +181,31 @@ private fun Summary(state: AppState, r: PlanResult) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!r.feasible) {
-            Text("Güvenli plan bulunamadı", style = MaterialTheme.typography.headlineSmall, color = Tone.danger, fontWeight = FontWeight.SemiBold)
-            Text("Nedeni aşağıda.", style = MaterialTheme.typography.bodyMedium)
+            Text(L("Güvenli plan bulunamadı"), style = MaterialTheme.typography.headlineSmall, color = Tone.danger, fontWeight = FontWeight.SemiBold)
+            Text(L("Nedeni aşağıda."), style = MaterialTheme.typography.bodyMedium)
             return
         }
         Text(dur(r.totalMin), fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconText(R.drawable.ic_road, String.format(TR, "%.0f km", r.totalKm))
-            IconText(R.drawable.ic_bolt, "${r.stops.size} durak")
-            IconText(R.drawable.ic_flag, "varış ${pct(r.arriveDestSocPct)}", color = socColor(r.arriveDestSocPct))
+            IconText(R.drawable.ic_road, String.format(TR, L("%.0f km"), r.totalKm))
+            IconText(R.drawable.ic_bolt, L("{0} durak", r.stops.size))
+            IconText(R.drawable.ic_flag, L("varış {0}", pct(r.arriveDestSocPct)), color = socColor(r.arriveDestSocPct))
         }
         if (r.feasible) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val pv = state.planVehicle
-            IconText(R.drawable.ic_car, "sürüş ${dur(r.driveMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconText(R.drawable.ic_car, L("sürüş {0}", dur(r.driveMin)), color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (r.stops.isNotEmpty()) {
-                IconText(R.drawable.ic_timer, "şarj ${dur(r.totalMin - r.driveMin - r.waitMin)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                IconText(R.drawable.ic_battery_charging, String.format(TR, "%.0f kWh", r.stops.sumOf { it.energyKwh(pv) }),
+                IconText(R.drawable.ic_timer, L("şarj {0}", dur(r.totalMin - r.driveMin - r.waitMin)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconText(R.drawable.ic_battery_charging, String.format(TR, L("%.0f kWh"), r.stops.sumOf { it.energyKwh(pv) }),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (r.feasible && r.waitMin >= 1) Text(
-            "Olası soket bekleme ~${num(r.waitMin)} dk dahil (yoğunluk tahmini)",
+            L("Olası soket bekleme ~{0} dk dahil (yoğunluk tahmini)", num(r.waitMin)),
             style = MaterialTheme.typography.labelLarge, color = Tone.warn
         )
         if (state.planOffsetKm > 0) Text(
-            String.format(TR, "Kalan yol: km %.0f'den, %s ile", state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
+            String.format(TR, L("Kalan yol: km %.0f'den, %s ile"), state.planOffsetKm, pct(r.paramsUsed.startSocPct)),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
         )
     }
@@ -218,22 +218,22 @@ private fun Chips(state: AppState, r: PlanResult, info: TripInfo?, open: (Sheet)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val chosen = info?.chosen
         if (chosen != null && chosen.tollKm >= 0) {
-            if (chosen.tollKm > 0.5) InfoChip(R.drawable.ic_toll, String.format(TR, "%.0f km ücretli", chosen.tollKm), Tone.warnBg, Tone.warn) { open(Sheet.TOLL) }
-            else InfoChip(R.drawable.ic_toll, if (chosen.tollFree) "Ücretsiz rota" else "Ücretli yol yok", Tone.okBg, Tone.success) { open(Sheet.TOLL) }
+            if (chosen.tollKm > 0.5) InfoChip(R.drawable.ic_toll, String.format(TR, L("%.0f km ücretli"), chosen.tollKm), Tone.warnBg, Tone.warn) { open(Sheet.TOLL) }
+            else InfoChip(R.drawable.ic_toll, if (chosen.tollFree) L("Ücretsiz rota") else L("Ücretli yol yok"), Tone.okBg, Tone.success) { open(Sheet.TOLL) }
         }
         val night = info?.night
         if (info != null && info.mountains.isNotEmpty() && night != null) {
-            if (night.hasDark()) InfoChip(R.drawable.ic_night, String.format(TR, "%.0f km karanlık dağ", night.darkKm), Tone.dangerBg, Tone.danger) { open(Sheet.NIGHT) }
-            else InfoChip(R.drawable.ic_mountain, "Dağlar gündüz", Tone.okBg, Tone.success) { open(Sheet.NIGHT) }
+            if (night.hasDark()) InfoChip(R.drawable.ic_night, String.format(TR, L("%.0f km karanlık dağ"), night.darkKm), Tone.dangerBg, Tone.danger) { open(Sheet.NIGHT) }
+            else InfoChip(R.drawable.ic_mountain, L("Dağlar gündüz"), Tone.okBg, Tone.success) { open(Sheet.NIGHT) }
         }
         val t = r.paramsUsed.tempOverrideC
         if (r.feasible && r.stops.isNotEmpty()) {
             state.priceVersion
-            InfoChip(R.drawable.ic_toll, String.format(TR, "≈ %,.0f TL şarj", r.totalCostTl(state.planVehicle)),
+            InfoChip(R.drawable.ic_toll, String.format(TR, L("≈ %,.0f TL şarj"), r.totalCostTl(state.planVehicle)),
                 Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.COST) }
         }
         InfoChip(R.drawable.ic_thermo, if (t != null) temp(t) else r.paramsUsed.season.label, Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
-        if (state.batteryHealth < 100f) InfoChip(R.drawable.ic_health, "Sağlık ${pct(state.batteryHealth.toDouble())}", Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
+        if (state.batteryHealth < 100f) InfoChip(R.drawable.ic_health, L("Sağlık {0}", pct(state.batteryHealth.toDouble())), Tone.infoBg, MaterialTheme.colorScheme.onSurface) { open(Sheet.WEATHER) }
     }
 }
 
@@ -245,12 +245,12 @@ private fun NightDetails(state: AppState, close: () -> Unit) {
     val info = state.tripInfo ?: return
     val night = info.night ?: return
     Text(
-        if (night.hasDark()) String.format(TR, "Karanlıkta %.0f km dağ yolu var.", night.darkKm) else "Dağlık kesimlerin tamamı gündüz geçiliyor.",
+        if (night.hasDark()) String.format(TR, L("Karanlıkta %.0f km dağ yolu var."), night.darkKm) else L("Dağlık kesimlerin tamamı gündüz geçiliyor."),
         style = MaterialTheme.typography.bodyLarge, color = if (night.hasDark()) Tone.danger else Tone.success
     )
     if (info.candidateCount > 1) Text(
-        "${info.candidateCount} alternatif rota karşılaştırıldı" +
-            (if (info.darkCandidateCount == info.candidateCount && night.hasDark()) "; hepsi karanlıkta dağdan geçiyor." else "."),
+        L("{0} alternatif rota karşılaştırıldı", info.candidateCount) +
+            (if (info.darkCandidateCount == info.candidateCount && night.hasDark()) L("; hepsi karanlıkta dağdan geçiyor.") else "."),
         style = MaterialTheme.typography.bodyMedium
     )
     info.choiceNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -258,23 +258,23 @@ private fun NightDetails(state: AppState, close: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Ico(if (g.dark) R.drawable.ic_night else R.drawable.ic_sun, tint = if (g.dark) Tone.danger else Tone.warn)
             Text(
-                String.format(TR, "km %.0f–%.0f · %.0f m · %s", g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs)),
+                String.format(TR, L("km %.0f–%.0f · %.0f m · %s"), g.terrain.startKm, g.terrain.endKm, g.terrain.maxElevM, clock(g.etaStartMs)),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
     }
     info.suggestedDepartureMs?.let { s ->
         HorizontalDivider()
-        Text("Dağları gündüz geçmek için en yakın kalkış: ${dayClock(s)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Text(L("Dağları gündüz geçmek için en yakın kalkış: {0}", dayClock(s)), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Button(onClick = {
             state.departureMs = s
             state.season = state.autoSeason
             close()
             scope.launch { runPlan(state, context) }
-        }) { Text("Kalkışı ${clock(s)} yap ve yeniden planla") }
+        }) { Text(L("Kalkışı {0} yap ve yeniden planla", clock(s))) }
     }
     if (night.hasDark() && info.suggestedDepartureMs == null)
-        Text("06:00–17:00 arasındaki hiçbir kalkışla dağlar gündüze denk gelmiyor. Yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün.",
+        Text(L("06:00–17:00 arasındaki hiçbir kalkışla dağlar gündüze denk gelmiyor. Yolculuğu bir şehirde konaklayarak ikiye bölmeyi düşün."),
             style = MaterialTheme.typography.bodyMedium)
 }
 
@@ -291,16 +291,16 @@ private fun EnergyCard(state: AppState, r: PlanResult) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Ico(R.drawable.ic_battery_charging, tint = MaterialTheme.colorScheme.primary, size = 20.dp)
-                Text("  Yol boyunca batarya", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text("en düşük ${pct(pts.minOf { it.second })}", style = MaterialTheme.typography.labelLarge,
+                Text(L("  Yol boyunca batarya"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(L("en düşük {0}", pct(pts.minOf { it.second })), style = MaterialTheme.typography.labelLarge,
                     color = energyColor(pts.minOf { it.second }))
             }
             EnergyChart(pts, r.stops.map { it.routeKm }, r.paramsUsed.reserveAtStationPct, total)
             Row(Modifier.fillMaxWidth()) {
-                Text("0 km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("- - rezerv ${pct(r.paramsUsed.reserveAtStationPct)}", style = MaterialTheme.typography.labelSmall, color = Tone.danger,
+                Text(L("0 km"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("- - rezerv {0}", pct(r.paramsUsed.reserveAtStationPct)), style = MaterialTheme.typography.labelSmall, color = Tone.danger,
                     modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("${num(total)} km", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(L("{0} km", num(total)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -310,9 +310,9 @@ private fun EnergyCard(state: AppState, r: PlanResult) {
 @Composable
 private fun Timeline(state: AppState, r: PlanResult, clockAt: (Double) -> Long?) {
     val nodes = buildList {
-        add(Triple(R.drawable.ic_trip_origin, clockAt(0.0)?.let { clock(it) } ?: "Başlangıç", false))
-        r.stops.forEach { add(Triple(R.drawable.ic_bolt, clockAt(it.routeKm)?.let { t -> clock(t) } ?: "km ${num(it.routeKm)}", true)) }
-        add(Triple(R.drawable.ic_flag, clockAt(state.planRoute.totalKm())?.let { clock(it) } ?: "Varış", false))
+        add(Triple(R.drawable.ic_trip_origin, clockAt(0.0)?.let { clock(it) } ?: L("Başlangıç"), false))
+        r.stops.forEach { add(Triple(R.drawable.ic_bolt, clockAt(it.routeKm)?.let { t -> clock(t) } ?: L("km {0}", num(it.routeKm)), true)) }
+        add(Triple(R.drawable.ic_flag, clockAt(state.planRoute.totalKm())?.let { clock(it) } ?: L("Varış"), false))
     }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -341,12 +341,12 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                     Ico(placeIcon(kind), tint = Tone.success, size = 22.dp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("$no. ${prettyName(s.site.name)}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${no}. ${prettyName(s.site.name)}", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         at?.let { IconText(if (dark) R.drawable.ic_night else R.drawable.ic_clock, clock(it), color = if (lonely) Tone.danger else Color.Unspecified,
                             tint = if (lonely) Tone.danger else MaterialTheme.colorScheme.onSurfaceVariant) }
-                        IconText(R.drawable.ic_timer, "${num(s.chargeMin)} dk")
-                        IconText(R.drawable.ic_bolt, "${num(s.site.maxKw())} kW")
+                        IconText(R.drawable.ic_timer, L("{0} dk", num(s.chargeMin)))
+                        IconText(R.drawable.ic_bolt, L("{0} kW", num(s.site.maxKw())))
                     }
                 }
             }
@@ -354,20 +354,20 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
             state.priceVersion
             val pr = s.priceTlKwh()
             IconText(R.drawable.ic_toll,
-                if (pr.isNaN()) String.format(TR, "Fiyat bilinmiyor · ~%,.0f TL", s.costTl(state.planVehicle, state.params().defaultPriceTlKwh))
-                else String.format(TR, "%.2f TL/kWh · ≈ %,.0f TL", pr, s.costTl(state.planVehicle, pr)),
+                if (pr.isNaN()) String.format(TR, L("Fiyat bilinmiyor · ~%,.0f TL"), s.costTl(state.planVehicle, state.params().defaultPriceTlKwh))
+                else String.format(TR, L("%.2f TL/kWh · ≈ %,.0f TL"), pr, s.costTl(state.planVehicle, pr)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (s.departSocPct > 80.5) {
                 val extra = tr.evrota.engine.EnergyModel.ChargeCurve(state.planVehicle).minutes(maxOf(80.0, s.arriveSocPct), s.departSocPct, s.site.maxKw())
-                Text("%80 üstü yavaş dolar: bu kısım ~${num(extra)} dk", style = MaterialTheme.typography.labelMedium, color = Tone.warn)
+                Text(L("%80 üstü yavaş dolar: bu kısım ~{0} dk", num(extra)), style = MaterialTheme.typography.labelMedium, color = Tone.warn)
             }
-            if (lonely) Text("Karanlıkta tenha konum", style = MaterialTheme.typography.labelMedium, color = Tone.danger)
+            if (lonely) Text(L("Karanlıkta tenha konum"), style = MaterialTheme.typography.labelMedium, color = Tone.danger)
             if (s.departSocPct < maxC - 1) Text(
-                if (last) "Varışa yetecek kadar (güven payı dahil)."
-                else "Bir sonraki durağa yetecek kadar (güven payı dahil). İstersen %${num(maxC)}'e kadar doldurabilirsin.",
+                if (last) L("Varışa yetecek kadar (güven payı dahil).")
+                else L("Bir sonraki durağa yetecek kadar (güven payı dahil). İstersen %{0}'e kadar doldurabilirsin.", num(maxC)),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (s.waitMin >= 3) Text(
-                "Yoğunluk: ${s.busyLevel.label} · ~${num(s.waitMin)} dk bekleme olabilir" + (s.busyPeriod?.let { " ($it)" } ?: ""),
+                L("Yoğunluk: {0} · ~{1} dk bekleme olabilir", s.busyLevel.label, num(s.waitMin)) + (s.busyPeriod?.let { " (${it})" } ?: ""),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (s.waitMin >= 10) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -377,12 +377,12 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                     Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${s.site.operators().size} operatör · ${s.site.dcSockets()} soket", style = MaterialTheme.typography.bodyMedium,
+                    Text(L("{0} operatör · {1} soket", s.site.operators().size, s.site.dcSockets()), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Ico(R.drawable.ic_expand, modifier = Modifier.padding(start = 2.dp))
                 }
-                IconButton(onClick = { GoTo.request(state, s.site.lat, s.site.lon, prettyName(s.site.name)) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = "Git", tint = MaterialTheme.colorScheme.primary) }
-                IconButton(onClick = { shareStop(context, s) }) { Ico(R.drawable.ic_share, size = 22.dp, desc = "Paylaş", tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { GoTo.request(state, s.site.lat, s.site.lon, prettyName(s.site.name)) }) { Ico(R.drawable.ic_navigate, size = 22.dp, desc = L("Git"), tint = MaterialTheme.colorScheme.primary) }
+                IconButton(onClick = { shareStop(context, s) }) { Ico(R.drawable.ic_share, size = 22.dp, desc = L("Paylaş"), tint = MaterialTheme.colorScheme.primary) }
             }
             if (open) {
                 s.site.stations.forEach { st ->
@@ -390,7 +390,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                         if (!state.excludedIds.contains(st.id)) state.excludedIds.add(st.id)
                         val fullKm = state.planOffsetKm + s.routeKm
                         state.onroadKm = fullKm
-                        state.onroadText = "Durak: ${prettyName(s.site.name)} (rota km ${num(fullKm)})"
+                        state.onroadText = L("Durak: {0} (rota km {1})", prettyName(s.site.name), num(fullKm))
                         state.screen = Screen.ONROAD
                     }
                 }
@@ -398,11 +398,11 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
                 val critical = s.backupArriveSocPct < 0
                 IconText(
                     R.drawable.ic_backup,
-                    (if (b == null) "Yedek: varış noktası" else "Yedek: ${prettyName(b.name)}") + " · ${pct(s.backupArriveSocPct)}",
+                    (if (b == null) L("Yedek: varış noktası") else L("Yedek: {0}", prettyName(b.name))) + " · ${pct(s.backupArriveSocPct)}",
                     color = if (critical) Tone.danger else Color.Unspecified
                 )
-                if (s.site.lateralKm > 0.3) IconText(R.drawable.ic_place, String.format(TR, "Rotadan %.1f km sapma", s.site.lateralKm))
-                TextButton(onClick = { Journey.askSocket = Journey.AskSocket(s.site, 0L, s.chargeMin) }) { Text("Soket durumunu bildir") }
+                if (s.site.lateralKm > 0.3) IconText(R.drawable.ic_place, String.format(TR, L("Rotadan %.1f km sapma"), s.site.lateralKm))
+                TextButton(onClick = { Journey.askSocket = Journey.AskSocket(s.site, 0L, s.chargeMin) }) { Text(L("Soket durumunu bildir")) }
             }
         }
     }
@@ -414,20 +414,20 @@ private fun StationRow(st: Station, context: Context, state: AppState, onBroken:
     state.priceVersion
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(prettyName(st.operator) + (if (st.hotel) " (otel)" else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(prettyName(st.operator) + (if (st.hotel) L(" (otel)") else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                (if (st.kwEstimated) "~${num(st.kw)} kW?" else "${num(st.kw)} kW") + " · ${st.sockets} soket",
+                (if (st.kwEstimated) L("~{0} kW?", num(st.kw)) else L("{0} kW", num(st.kw))) + L(" · {0} soket", st.sockets),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                if (st.priceTlKwh.isNaN()) "Fiyat yok · ekle" else String.format(TR, "%.2f TL/kWh", st.priceTlKwh) +
-                    (if (!st.priceOther.isNaN()) String.format(TR, " (başka kaynak %.2f)", st.priceOther) else "") + " · düzelt",
+                if (st.priceTlKwh.isNaN()) L("Fiyat yok · ekle") else String.format(TR, L("%.2f TL/kWh"), st.priceTlKwh) +
+                    (if (!st.priceOther.isNaN()) String.format(TR, L(" (başka kaynak %.2f)"), st.priceOther) else "") + L(" · düzelt"),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { edit = true }.padding(vertical = 2.dp)
             )
         }
-        IconButton(onClick = { GoTo.request(state, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = "Git") }
-        IconButton(onClick = onBroken) { Ico(R.drawable.ic_report, desc = "Çalışmıyor", tint = Tone.danger) }
+        IconButton(onClick = { GoTo.request(state, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = L("Git")) }
+        IconButton(onClick = onBroken) { Ico(R.drawable.ic_report, desc = L("Çalışmıyor"), tint = Tone.danger) }
     }
     if (edit) PriceDialog(state, st.priceName ?: st.operator, st.priceTlKwh) { edit = false }
 }
@@ -439,19 +439,19 @@ fun PriceDialog(state: AppState, name: String, current: Double, onDone: () -> Un
     val value = text.replace(',', '.').toDoubleOrNull()?.takeIf { it in 1.0..50.0 }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDone,
-        title = { Text("${prettyName(name)} DC fiyatı") },
+        title = { Text(L("{0} DC fiyatı", prettyName(name))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.OutlinedTextField(text, { text = it }, singleLine = true, label = { Text("TL/kWh") },
+                androidx.compose.material3.OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(L("TL/kWh")) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
-                Text("Yalnızca bu telefonda kullanılır; yeni planlarda geçerli olur.", style = MaterialTheme.typography.labelSmall)
+                Text(L("Yalnızca bu telefonda kullanılır; yeni planlarda geçerli olur."), style = MaterialTheme.typography.labelSmall)
             }
         },
-        confirmButton = { TextButton(enabled = value != null, onClick = { state.setPriceOverride(name, value); onDone() }) { Text("Kaydet") } },
+        confirmButton = { TextButton(enabled = value != null, onClick = { state.setPriceOverride(name, value); onDone() }) { Text(L("Kaydet")) } },
         dismissButton = {
             Row {
-                if (state.priceOverrides.containsKey(name)) TextButton(onClick = { state.setPriceOverride(name, null); onDone() }) { Text("Listeye dön") }
-                TextButton(onClick = onDone) { Text("Vazgeç") }
+                if (state.priceOverrides.containsKey(name)) TextButton(onClick = { state.setPriceOverride(name, null); onDone() }) { Text(L("Listeye dön")) }
+                TextButton(onClick = onDone) { Text(L("Vazgeç")) }
             }
         }
     )
@@ -469,7 +469,7 @@ private fun Arrival(state: AppState, r: PlanResult, at: Long?) {
                 Text(state.planRoute.end().name, style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     at?.let { IconText(R.drawable.ic_clock, clock(it)) }
-                    IconText(R.drawable.ic_road, "${num(r.lastLegKm)} km")
+                    IconText(R.drawable.ic_road, L("{0} km", num(r.lastLegKm)))
                     IconText(R.drawable.ic_battery, pct(r.arriveDestSocPct), color = socColor(r.arriveDestSocPct))
                 }
             }
@@ -481,7 +481,7 @@ private fun Arrival(state: AppState, r: PlanResult, at: Long?) {
 private fun WarningsCard(warnings: List<String>) {
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            IconText(R.drawable.ic_report, "Dikkat", bold = true, tint = Tone.warn)
+            IconText(R.drawable.ic_report, L("Dikkat"), bold = true, tint = Tone.warn)
             warnings.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }
     }
@@ -494,9 +494,9 @@ private fun shareStop(context: Context, s: PlanResult.Stop) {
         type = "text/plain"
         val name = prettyName(s.site.name)
         putExtra(Intent.EXTRA_SUBJECT, name)
-        putExtra(Intent.EXTRA_TEXT, "$name\n$url")
+        putExtra(Intent.EXTRA_TEXT, "${name}\n${url}")
     }
-    context.startActivity(Intent.createChooser(i, "Durağı gönder"))
+    context.startActivity(Intent.createChooser(i, L("Durağı gönder")))
 }
 
 private fun clock(ms: Long): String = java.text.SimpleDateFormat("HH:mm", TR).format(java.util.Date(ms))

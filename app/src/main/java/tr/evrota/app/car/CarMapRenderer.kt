@@ -42,7 +42,7 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
     private var zoom = 15.0
     private var lastRouteSig = 0
     private val icons = HashMap<String, android.graphics.drawable.BitmapDrawable>()
-    private fun icon(color: Int, label: String?, size: Int) = icons.getOrPut("$color/$label/$size") { dotIcon(ctx, color, label, size) }
+    private fun icon(color: Int, label: String?, size: Int) = icons.getOrPut("${color}/${label}/${size}") { dotIcon(ctx, color, label, size) }
 
     /** Haritada gosterilecek istasyonlar (ekran listesiyle ayni). */
     var stations: List<CarStation> = emptyList()
@@ -153,7 +153,7 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
             val st = tr.evrota.app.AppState.get(ctx)
             val b = if (c.size > 2 && !c[2].isNaN()) Math.round(c[2] / 5.0) * 5.0 else Double.NaN
             val col = tr.evrota.app.CAR_COLORS[st.carIconColor.coerceIn(0, tr.evrota.app.CAR_COLORS.size - 1)].first
-            mk.icon = icons.getOrPut("car/${st.carIconStyle}/$col/$b") {
+            mk.icon = icons.getOrPut("car/${st.carIconStyle}/${col}/${b}") {
                 android.graphics.drawable.BitmapDrawable(ctx.resources, tr.evrota.app.carIcon(ctx, st.carIconStyle, col, b, 40))
             }
             mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)

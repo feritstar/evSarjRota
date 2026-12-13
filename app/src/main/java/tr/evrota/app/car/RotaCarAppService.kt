@@ -76,7 +76,7 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     private var loc: Location? = null
     private var bearing = Double.NaN
     private var lastSig = ""
-    private var title = "Yakın şarj istasyonları"
+    private var title = L("Yakın şarj istasyonları")
     private var items: List<CarItem> = emptyList()
     private var started = false
 
@@ -148,22 +148,22 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
         val (t, list) = when {
             Journey.freeActive -> {
                 val soc = Journey.freeSoc
-                ("Serbest sürüş" + (soc?.let { String.format(TR, " · tahmini %%%.0f", it) } ?: "")) to
+                (L("Serbest sürüş") + (soc?.let { String.format(TR, L(" · tahmini %%%.0f"), it) } ?: "")) to
                     Journey.freeAhead.take(n).map { a -> fromAhead(a) }
             }
             Journey.active && Journey.planResult != null -> {
                 val r = Journey.planResult!!
                 val now = Journey.currentKm
                 val rest = r.stops.filter { now == null || Journey.planOffsetKm + it.routeKm > now - 0.3 }
-                "Planlı duraklar" to rest.take(n).map { s ->
+                L("Planlı duraklar") to rest.take(n).map { s ->
                     val d = if (now != null) Journey.planOffsetKm + s.routeKm - now else s.routeKm
                     CarItem(prettyName(s.site.name), s.site.lat, s.site.lon, maxOf(0.0, d), false, s.site.maxKw(), s.site.dcSockets(),
-                        String.format(TR, "varış %%%.0f → %%%.0f", s.arriveSocPct, s.departSocPct), CarColor.GREEN, s.site.stations.size)
+                        String.format(TR, L("varış %%%.0f → %%%.0f"), s.arriveSocPct, s.departSocPct), CarColor.GREEN, s.site.stations.size)
                 }
             }
             else -> {
                 val l = loc
-                "Yakın şarj istasyonları" to if (l == null) emptyList() else nearby(l.latitude, l.longitude, n)
+                L("Yakın şarj istasyonları") to if (l == null) emptyList() else nearby(l.latitude, l.longitude, n)
             }
         }
         val sig = t + "|" + list.joinToString(";") { it.name + String.format(TR, "%.1f", it.distKm) }
@@ -177,8 +177,8 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     private fun fromAhead(a: FreeDrive.Ahead): CarItem {
         val s = a.site
         val color = when { !a.reachable -> CarColor.DEFAULT; a.lastSafe -> CarColor.YELLOW; else -> CarColor.GREEN }
-        val extra = (if (a.reachable) String.format(TR, "varış %%%.0f", a.arriveSocPct) else "şarj yetmez") +
-            (if (a.lastSafe) " · menzildeki son istasyon" else "")
+        val extra = (if (a.reachable) String.format(TR, L("varış %%%.0f"), a.arriveSocPct) else L("şarj yetmez")) +
+            (if (a.lastSafe) L(" · menzildeki son istasyon") else "")
         return CarItem(prettyName(s.name), s.lat, s.lon, a.distKm, a.approx, s.maxKw(), s.dcSockets(), extra, color, s.stations.size)
     }
 
@@ -194,7 +194,7 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             val best = g.maxByOrNull { it.kw }!!
             val price = g.map { it.priceTlKwh }.filter { !it.isNaN() }.minOrNull()
             CarItem(prettyName(best.name), best.lat, best.lon, Geo.distKm(lat, lon, best.lat, best.lon) * FreeDrive.ROAD_FACTOR, true,
-                best.kw, g.sumOf { it.sockets }, price?.let { String.format(TR, "%.2f TL/kWh", it) }, CarColor.GREEN, g.size)
+                best.kw, g.sumOf { it.sockets }, price?.let { String.format(TR, L("%.2f TL/kWh"), it) }, CarColor.GREEN, g.size)
         }.sortedBy { it.distKm }.take(n)
     }
 
@@ -213,26 +213,26 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
     override fun onGetTemplate(): Template {
         val list = ItemList.Builder()
         list.setNoItemsMessage(when {
-            !hasLocation() -> "Telefonda Rota2Go'yu açıp konum iznini ver."
-            loc == null && !Journey.active -> "Konum bekleniyor…"
-            else -> "Yakında hızlı şarj istasyonu görünmüyor."
+            !hasLocation() -> L("Telefonda Rota2Go'yu açıp konum iznini ver.")
+            loc == null && !Journey.active -> L("Konum bekleniyor…")
+            else -> L("Yakında hızlı şarj istasyonu görünmüyor.")
         })
         items.forEach { it ->
-            val dist = (if (it.approx) "≈" else "") + (if (it.distKm < 10) String.format(TR, "%.1f km", it.distKm) else String.format(TR, "%.0f km", it.distKm))
+            val dist = (if (it.approx) "≈" else "") + (if (it.distKm < 10) String.format(TR, L("%.1f km"), it.distKm) else String.format(TR, L("%.0f km"), it.distKm))
             val row = Row.Builder()
                 .setTitle(it.name)
-                .addText(String.format(TR, "%s · %.0f kW · %d soket", dist, it.kw, it.sockets) + if (it.count > 1) " · ${it.count} istasyon" else "")
+                .addText(String.format(TR, L("%s · %.0f kW · %d soket"), dist, it.kw, it.sockets) + if (it.count > 1) L(" · {0} istasyon", it.count) else "")
                 .setOnClickListener { navigate(it) }
             it.extra?.let { e -> row.addText(e) }
             list.addItem(row.build())
         }
         val strip = ActionStrip.Builder()
         var actions = 0
-        if (!Journey.active) strip.addAction(Action.Builder().setTitle("Başlat").setOnClickListener {
+        if (!Journey.active) strip.addAction(Action.Builder().setTitle(L("Başlat")).setOnClickListener {
             screenManager.push(StartScreen(carContext))
         }.build()).also { actions++ }
-        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle("Durum").setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build()).also { actions++ }
-        if (Nav.enabled) strip.addAction(Action.Builder().setTitle("Yol tarifi").setOnClickListener {
+        if (Journey.freeActive) strip.addAction(Action.Builder().setTitle(L("Durum")).setOnClickListener { Journey.say(carContext, Journey.freeStatus()) }.build()).also { actions++ }
+        if (Nav.enabled) strip.addAction(Action.Builder().setTitle(L("Yol tarifi")).setOnClickListener {
             navDismissedMs = 0; screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
         }.build()).also { actions++ }
         val loading = items.isEmpty() && stations.isEmpty()

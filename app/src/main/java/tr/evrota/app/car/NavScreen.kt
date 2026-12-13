@@ -129,7 +129,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
         try {
             nm?.updateTrip(Trip.Builder()
                 .addStep(step(b.type, b.text, b.roundaboutExit, b.lanes), e)
-                .addDestination(Destination.Builder().setName("Varış").build(), e)
+                .addDestination(Destination.Builder().setName(L("Varış")).build(), e)
                 .build())
         } catch (ex: Exception) { }
     }
@@ -138,11 +138,11 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
         val b = Nav.banner
         val t = NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder()
-                .addAction(Action.Builder().setTitle("İstasyonlar").setOnClickListener { onLeave(); screenManager.pop() }.build())
+                .addAction(Action.Builder().setTitle(L("İstasyonlar")).setOnClickListener { onLeave(); screenManager.pop() }.build())
                 .build())
             .setMapActionStrip(mapStrip(carContext, renderer))
         when {
-            b == null -> t.setNavigationInfo(MessageInfo.Builder(Nav.status ?: "Yol tarifi hazırlanıyor…").build())
+            b == null -> t.setNavigationInfo(MessageInfo.Builder(Nav.status ?: L("Yol tarifi hazırlanıyor…")).build())
             b.type < 0 -> t.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
             else -> {
                 val ri = RoutingInfo.Builder().setCurrentStep(step(b.type, b.text, b.roundaboutExit, b.lanes), distance(b.distM))

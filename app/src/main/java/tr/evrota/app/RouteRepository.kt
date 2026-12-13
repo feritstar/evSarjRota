@@ -47,7 +47,7 @@ object RouteRepository {
         Integer.toHexString(points.joinToString(";") { String.format(Locale.US, "%.3f,%.3f", it.lat, it.lon) }.hashCode())
 
     fun tripName(points: List<Place>): String = "${points.first().name} → ${points.last().name}" +
-        if (points.size > 2) " (${points.subList(1, points.size - 1).joinToString(", ") { it.name }} üzerinden)" else ""
+        if (points.size > 2) L(" ({0} üzerinden)", points.subList(1, points.size - 1).joinToString(", ") { it.name }) else ""
 
     fun isDefault(points: List<Place>) = key(points) == key(DefaultTrip.points)
 
@@ -84,7 +84,7 @@ object RouteRepository {
         val fastJson = try {
             httpPost(VALHALLA, RouteBuilder.valhallaRequest(wps, null, hw(), fe(), true)).also { RouteBuilder.parseValhalla(it) }
         } catch (e: Exception) {
-            freeNote = "Ücretli yol bilgisi alınamadı (yönlendirme servisi: ${e.message ?: e.javaClass.simpleName}); ücretsiz alternatif yok."
+            freeNote = L("Ücretli yol bilgisi alınamadı (yönlendirme servisi: {0}); ücretsiz alternatif yok.", e.message ?: e.javaClass.simpleName)
             val alt = if (points.size == 2) "&alternatives=1" else ""
             httpGet(OSRM + RouteBuilder.osrmCoordinates(wps) + "?overview=full&geometries=geojson&steps=false" + alt)
         }
@@ -100,7 +100,7 @@ object RouteRepository {
                 fetchElevations(ctx, k, "free", freeRoutes)
             } catch (e: Exception) {
                 ff.delete()
-                freeNote = "Ücretsiz alternatif rota alınamadı (${e.message ?: e.javaClass.simpleName})."
+                freeNote = L("Ücretsiz alternatif rota alınamadı ({0}).", e.message ?: e.javaClass.simpleName)
             }
         } else ff.delete()
         prune(ctx)
@@ -133,17 +133,17 @@ object RouteRepository {
             val elev: DoubleArray? = if (ef.exists()) {
                 RouteBuilder.parseOpenMeteoElevation(ef.readText())
             } else if (isDefault(points) && i == 0 && !tollFree) {
-                note = "Rakım servisine ulaşılamadı; örnek rotanın tahmini rakımları kullanıldı."
+                note = L("Rakım servisine ulaşılamadı; örnek rotanın tahmini rakımları kullanıldı.")
                 val base = AppData.route
                 RouteBuilder.samplePoints(osrm, RouteBuilder.ELEVATION_SAMPLES).map { p ->
                     base.elevAt(base.project(p[0], p[1]).km)
                 }.toDoubleArray()
             } else {
-                note = "Rakım servisine ulaşılamadı; yol düz kabul edildi. Yokuşlu rotalarda tüketim düşük tahmin edilebilir; güven payını artır. Dağlık kesim kontrolü yapılamadı."
+                note = L("Rakım servisine ulaşılamadı; yol düz kabul edildi. Yokuşlu rotalarda tüketim düşük tahmin edilebilir; güven payını artır. Dağlık kesim kontrolü yapılamadı.")
                 null
             }
-            val label = (if (tollFree) "Ücretsiz" else "Ücretli yollar serbest") + if (i > 0) " · alternatif $i" else ""
-            val route = RouteBuilder.build("trip-$k-$kind$i", tripName(points), points.first().name, points.last().name, osrm, elev)
+            val label = (if (tollFree) L("Ücretsiz") else L("Ücretli yollar serbest")) + if (i > 0) L(" · alternatif {0}", i) else ""
+            val route = RouteBuilder.build("trip-${k}-${kind}${i}", tripName(points), points.first().name, points.last().name, osrm, elev)
             Loaded(route, osrm.avgSpeedKmh(), time, note, osrm.tollKm, osrm.durationMin, tollFree, label)
         }
     }
@@ -169,8 +169,8 @@ object RouteRepository {
         try {
             c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
-            if (code == 400) throw IllegalStateException("Bu noktalar arasında araçla gidilebilir yol bulunamadı")
-            if (code != 200) throw IllegalStateException("HTTP $code")
+            if (code == 400) throw IllegalStateException(L("Bu noktalar arasında araçla gidilebilir yol bulunamadı"))
+            if (code != 200) throw IllegalStateException("HTTP ${code}")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()
@@ -185,8 +185,8 @@ object RouteRepository {
         c.setRequestProperty("Accept", "application/json")
         try {
             val code = c.responseCode
-            if (code == 400) throw IllegalStateException("Bu noktalar arasında araçla gidilebilir yol bulunamadı")
-            if (code != 200) throw IllegalStateException("HTTP $code")
+            if (code == 400) throw IllegalStateException(L("Bu noktalar arasında araçla gidilebilir yol bulunamadı"))
+            if (code != 200) throw IllegalStateException("HTTP ${code}")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {
             c.disconnect()

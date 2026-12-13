@@ -44,21 +44,21 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
 
             val start = Marker(map)
             start.position = points.first()
-            start.title = "Başlangıç: " + route.start().name
+            start.title = L("Başlangıç: ") + route.start().name
             start.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             map.overlays.add(start)
 
             val end = Marker(map)
             end.position = points.last()
-            end.title = "Varış: " + route.end().name
+            end.title = L("Varış: ") + route.end().name
             end.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             map.overlays.add(end)
 
             result?.stops?.forEachIndexed { i, s ->
                 val m = Marker(map)
                 m.position = GeoPoint(s.site.lat, s.site.lon)
-                m.title = "${i + 1}. durak: ${s.site.name}"
-                m.snippet = String.format(TR, "%%%.0f → %%%.0f, ~%.0f dk", s.arriveSocPct, s.departSocPct, s.chargeMin)
+                m.title = L("{0}. durak: {1}", i + 1, s.site.name)
+                m.snippet = String.format(TR, L("%%%.0f → %%%.0f, ~%.0f dk"), s.arriveSocPct, s.departSocPct, s.chargeMin)
                 m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 map.overlays.add(m)
             }
@@ -146,15 +146,15 @@ private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
         m.id = "st"
         m.position = GeoPoint(a.lat, a.lon)
         if (list.size == 1) {
-            m.title = a.title + if (n > 1) " ($n istasyon)" else ""
-            m.snippet = String.format(TR, "%.0f km · %.0f kW", a.distKm, a.kw)
+            m.title = a.title + if (n > 1) L(" ({0} istasyon)", n) else ""
+            m.snippet = String.format(TR, L("%.0f km · %.0f kW"), a.distKm, a.kw)
         } else {
-            m.title = "${list.size} nokta · $n istasyon"
-            m.snippet = list.take(4).joinToString("<br>") { String.format(TR, "%.0f km · %s", it.distKm, it.title) } +
-                (if (list.size > 4) "<br>…" else "")
+            m.title = L("{0} nokta · {1} istasyon", list.size, n)
+            m.snippet = list.take(4).joinToString(L("<br>")) { String.format(TR, L("%.0f km · %s"), it.distKm, it.title) } +
+                (if (list.size > 4) L("<br>…") else "")
         }
         val color = list.firstOrNull { it.color == 0xFFE08A00.toInt() }?.color ?: a.color
-        m.icon = dotIcon(map.context, color, if (n > 1) "$n" else null, if (n > 1) (if (n > 99) 32 else 28) else 18)
+        m.icon = dotIcon(map.context, color, if (n > 1) "${n}" else null, if (n > 1) (if (n > 99) 32 else 28) else 18)
         m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
         // Arac isareti hep ustte kalsin
         val carIdx = map.overlays.indexOfFirst { it is Marker && it.id == "car" }
@@ -164,9 +164,9 @@ private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
 }
 
 /** Arac simgesi secenekleri (Ayarlar > Gorunum). */
-val CAR_ICON_NAMES = listOf("Mavi ok", "Sarı ok", "Yarış arabası", "Otomobil")
-val CAR_COLORS = listOf(0xFFF5F5F5.toInt() to "Beyaz", 0xFF212121.toInt() to "Siyah", 0xFFD32F2F.toInt() to "Kırmızı",
-    0xFF9E9E9E.toInt() to "Gri", 0xFF1E88E5.toInt() to "Mavi")
+val CAR_ICON_NAMES = listOf(L("Mavi ok"), L("Sarı ok"), L("Yarış arabası"), L("Otomobil"))
+val CAR_COLORS = listOf(0xFFF5F5F5.toInt() to L("Beyaz"), 0xFF212121.toInt() to L("Siyah"), 0xFFD32F2F.toInt() to L("Kırmızı"),
+    0xFF9E9E9E.toInt() to L("Gri"), 0xFF1E88E5.toInt() to L("Mavi"))
 
 /**
  * Aracin haritadaki simgesi, gidis yonune (derece, kuzey 0, saat yonu) dondurulmus.
@@ -283,7 +283,7 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 val car = Marker(map)
                 car.id = "car"
                 car.position = GeoPoint(carLat, carLon)
-                car.title = "Aracın konumu"
+                car.title = L("Aracın konumu")
                 car.icon = android.graphics.drawable.BitmapDrawable(map.context.resources, carIcon(map.context, iconStyle, iconColor, bearing))
                 car.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                 map.overlays.add(car)

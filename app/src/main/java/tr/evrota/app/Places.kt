@@ -10,7 +10,7 @@ import tr.evrota.engine.Route
 
 /** Kullanicinin sectigi bir yer. */
 data class Place(val name: String, val detail: String, val lat: Double, val lon: Double) {
-    fun label(): String = if (detail.isBlank()) name else "$name, $detail"
+    fun label(): String = if (detail.isBlank()) name else "${name}, ${detail}"
     fun toPoint(): Route.Point = Route.Point(name, lat, lon, 0.0)
 
     fun toJson(): JSONObject = JSONObject().put("n", name).put("d", detail).put("la", lat).put("lo", lon)
@@ -28,13 +28,13 @@ data class Place(val name: String, val detail: String, val lat: Double, val lon:
 
 /** Ornek yolculuk: Ankara → (Sivrihisar, Afyon, Burdur) → Avsallar. */
 object DefaultTrip {
-    val origin = Place("Ankara", "Kızılay", 39.9208, 32.8541)
+    val origin = Place(L("Ankara"), L("Kızılay"), 39.9208, 32.8541)
     val vias = listOf(
-        Place("Sivrihisar", "Eskişehir", 39.4449, 31.5686),
-        Place("Afyonkarahisar", "Merkez", 38.7600, 30.5400),
-        Place("Burdur", "Merkez", 37.7200, 30.2900)
+        Place(L("Sivrihisar"), L("Eskişehir"), 39.4449, 31.5686),
+        Place(L("Afyonkarahisar"), L("Merkez"), 38.7600, 30.5400),
+        Place(L("Burdur"), L("Merkez"), 37.7200, 30.2900)
     )
-    val destination = Place("Avsallar", "Alanya, Antalya", 36.6200, 31.7650)
+    val destination = Place(L("Avsallar"), L("Alanya, Antalya"), 36.6200, 31.7650)
     val points: List<Place> get() = listOf(origin) + vias + listOf(destination)
 }
 
@@ -49,14 +49,14 @@ object Geocoder {
     /** Photon (yazarken kullanilabilir). Kisa zaman asimi: servis yanit vermezse hizla yedege gecilir. */
     fun search(query: String, biasLat: Double? = null, biasLon: Double? = null): List<Place> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        var url = "$URL_BASE?q=$q&limit=8&bbox=25.5,35.5,45.0,42.5"
+        var url = "${URL_BASE}?q=${q}&limit=8&bbox=25.5,35.5,45.0,42.5"
         if (biasLat != null && biasLon != null) url += String.format(Locale.US, "&lat=%.4f&lon=%.4f", biasLat, biasLon)
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 4000
         c.readTimeout = 6000
         c.setRequestProperty("User-Agent", USER_AGENT)
         try {
-            if (c.responseCode != 200) throw IllegalStateException("Arama servisi HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw IllegalStateException(L("Arama servisi HTTP {0}", c.responseCode))
             val text = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             return parse(text)
         } finally {
@@ -75,13 +75,13 @@ object Geocoder {
         if (wait > 0) Thread.sleep(wait)
         lastNominatimMs = System.currentTimeMillis()
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        val url = "https://nominatim.openstreetmap.org/search?q=$q&format=jsonv2&countrycodes=tr&limit=8&accept-language=tr&addressdetails=1"
+        val url = "https://nominatim.openstreetmap.org/search?q=${q}&format=jsonv2&countrycodes=tr&limit=8&accept-language=tr&addressdetails=1"
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 8000
         c.readTimeout = 12000
         c.setRequestProperty("User-Agent", "Rota2Go/0.14 (hobi projesi; github.com/feritstar/evSarjRota)")
         try {
-            if (c.responseCode != 200) throw IllegalStateException("Adres servisi HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw IllegalStateException(L("Adres servisi HTTP {0}", c.responseCode))
             val arr = org.json.JSONArray(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
             val out = mutableListOf<Place>()
             for (i in 0 until arr.length()) {

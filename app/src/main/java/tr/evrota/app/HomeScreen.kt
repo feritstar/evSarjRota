@@ -60,18 +60,18 @@ fun HomeScreen(state: AppState) {
     ) {
         item {
             Text(
-                if (state.userName.isBlank()) "Nereye gidiyoruz?" else "Merhaba ${state.userName}, nereye gidiyoruz?",
+                if (state.userName.isBlank()) L("Nereye gidiyoruz?") else L("Merhaba {0}, nereye gidiyoruz?", state.userName),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
             VehicleHero(state)
             Spacer(Modifier.height(12.dp))
-            GradientButton("Yeni rota planla", { state.screen = Screen.PLAN }, Modifier.fillMaxWidth(), icon = R.drawable.ic_route, height = 56.dp)
+            GradientButton(L("Yeni rota planla"), { state.screen = Screen.PLAN }, Modifier.fillMaxWidth(), icon = R.drawable.ic_route, height = 56.dp)
             Spacer(Modifier.height(14.dp))
-            Text("Geçmiş yolculuklar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(L("Geçmiş yolculuklar"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (trips.isNotEmpty() && !state.homeHintSeen) {
                 Spacer(Modifier.height(6.dp))
-                InfoChip(R.drawable.ic_info, "Dokun: yeniden planla · Basılı tut: sabitle · Sola kaydır: sil",
+                InfoChip(R.drawable.ic_info, L("Dokun: yeniden planla · Basılı tut: sabitle · Sola kaydır: sil"),
                     Tone.infoBg, MaterialTheme.colorScheme.onSurface, maxLines = 2) { state.homeHintSeen = true }
             }
         }
@@ -80,7 +80,7 @@ fun HomeScreen(state: AppState) {
                 Column(Modifier.fillMaxWidth().padding(top = 40.dp).alpha(0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Ico(R.drawable.ic_alt_route, size = 56.dp)
                     Spacer(Modifier.height(8.dp))
-                    Text("Henüz planlanmış rota yok", textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+                    Text(L("Henüz planlanmış rota yok"), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -94,9 +94,9 @@ fun HomeScreen(state: AppState) {
                             runPlan(state, context)
                             // Ag yoksa eski ozet bilgi olarak gosterilir (plan olarak kullanilmaz: istasyon durumu degisir)
                             state.planError?.let { err ->
-                                state.planError = err + "\n\nEski plan (" + dateText(t.plannedAt) + ", güncel değil): " +
-                                    if (t.feasible) String.format(TR, "%d durak, toplam %s.", t.stops, tr.evrota.engine.PlanResult.hm(t.totalMin))
-                                    else "plan çıkmamıştı."
+                                state.planError = err + L("\n\nEski plan (") + dateText(t.plannedAt) + L(", güncel değil): ") +
+                                    if (t.feasible) String.format(TR, L("%d durak, toplam %s."), t.stops, tr.evrota.engine.PlanResult.hm(t.totalMin))
+                                    else L("plan çıkmamıştı.")
                             }
                         }
                     })
@@ -123,7 +123,7 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically
             ) {
-                if (swiping) Icon(Icons.Filled.Delete, contentDescription = "Sil", tint = Tone.danger)
+                if (swiping) Icon(Icons.Filled.Delete, contentDescription = L("Sil"), tint = Tone.danger)
             }
         }
     ) {
@@ -140,16 +140,16 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false))
-                        if (t.pinned) Icon(Icons.Filled.Star, contentDescription = "Sabitlendi", tint = MaterialTheme.colorScheme.primary,
+                        if (t.pinned) Icon(Icons.Filled.Star, contentDescription = L("Sabitlendi"), tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 4.dp).size(16.dp))
                     }
                     t.viaText?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconText(R.drawable.ic_road, String.format(TR, "%.0f km", t.km))
+                        IconText(R.drawable.ic_road, String.format(TR, L("%.0f km"), t.km))
                         if (t.feasible) {
                             IconText(R.drawable.ic_bolt, "${t.stops}")
                             IconText(R.drawable.ic_clock, dur(t.totalMin))
-                        } else IconText(R.drawable.ic_report, "plan yok", color = Tone.danger, tint = Tone.danger)
+                        } else IconText(R.drawable.ic_report, L("plan yok"), color = Tone.danger, tint = Tone.danger)
                     }
                     Text(t.vehicleName.substringBefore(" ·") + " · " + shortDay(t.departureMs ?: t.plannedAt),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -180,10 +180,10 @@ private fun VehicleHero(state: AppState) {
                 Text("${state.vehicle.brand} ${state.vehicle.model}".trim().ifBlank { state.vehicle.name },
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconText(R.drawable.ic_battery, "${kwh(v.usableKwh)} kWh")
-                    if (wh > 0) IconText(R.drawable.ic_road, String.format(TR, "≈ %.0f km", v.usableKwh * 1000 / wh))
+                    IconText(R.drawable.ic_battery, L("{0} kWh", kwh(v.usableKwh)))
+                    if (wh > 0) IconText(R.drawable.ic_road, String.format(TR, L("≈ %.0f km"), v.usableKwh * 1000 / wh))
                 }
-                Text("${state.autoSeason.label} koşulunda, otoyolda %100 → %0", style = MaterialTheme.typography.labelSmall,
+                Text(L("{0} koşulunda, otoyolda %100 → %0", state.autoSeason.label), style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Ico(R.drawable.ic_expand, modifier = Modifier.rotate(-90f))

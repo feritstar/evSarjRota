@@ -61,7 +61,7 @@ fun OnRoadScreen(state: AppState) {
         val k = Journey.currentKm
         if (Journey.active && k != null) {
             state.onroadKm = k
-            state.onroadText = String.format(TR, "Yolculuk modu: rota km %.0f", k)
+            state.onroadText = String.format(TR, L("Yolculuk modu: rota km %.0f"), k)
         }
     }
 
@@ -72,21 +72,21 @@ fun OnRoadScreen(state: AppState) {
             val loc = currentLocation(context)
             locating = false
             if (loc == null) {
-                locError = "Konum alınamadı. Konum servisini aç ya da aşağıdan bulunduğun durağı seç."
+                locError = L("Konum alınamadı. Konum servisini aç ya da aşağıdan bulunduğun durağı seç.")
                 return@launch
             }
             val pr = withContext(Dispatchers.Default) { state.route.project(loc.latitude, loc.longitude) }
             if (pr.lateralKm > MAX_OFF_ROUTE_KM) {
-                locError = String.format(TR, "Rotadan yaklaşık %.0f km uzaktasın. Bu sürüm yalnızca rota üzerindeyken yeniden planlar.", pr.lateralKm)
+                locError = String.format(TR, L("Rotadan yaklaşık %.0f km uzaktasın. Bu sürüm yalnızca rota üzerindeyken yeniden planlar."), pr.lateralKm)
                 return@launch
             }
             state.onroadKm = pr.km
-            state.onroadText = String.format(TR, "GPS: rota km %.0f (rotaya %.1f km, ±%.0f m doğruluk)", pr.km, pr.lateralKm, loc.accuracy)
+            state.onroadText = String.format(TR, L("GPS: rota km %.0f (rotaya %.1f km, ±%.0f m doğruluk)"), pr.km, pr.lateralKm, loc.accuracy)
         }
     }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.any { it }) locate() else locError = "Konum izni verilmedi. Bulunduğun durağı listeden seçebilirsin."
+        if (res.values.any { it }) locate() else locError = L("Konum izni verilmedi. Bulunduğun durağı listeden seçebilirsin.")
     }
 
     // Tahmin ve kalibrasyon onizlemesi
@@ -103,14 +103,14 @@ fun OnRoadScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            "Yolda gerçek şarjını gir; uygulama kalan yolu buna göre yeniden planlar. Tüketim plandan yüksekse güven payını otomatik artırır.",
+            L("Yolda gerçek şarjını gir; uygulama kalan yolu buna göre yeniden planlar. Tüketim plandan yüksekse güven payını otomatik artırır."),
             style = MaterialTheme.typography.bodySmall
         )
 
         // 1) Konum
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("1. Neredesin?", fontWeight = FontWeight.Bold)
+                Text(L("1. Neredesin?"), fontWeight = FontWeight.Bold)
                 Button(
                     onClick = {
                         val granted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -125,8 +125,8 @@ fun OnRoadScreen(state: AppState) {
                     if (locating) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Konum alınıyor…")
-                    } else Text("GPS ile konumumu al")
+                        Text(L("Konum alınıyor…"))
+                    } else Text(L("GPS ile konumumu al"))
                 }
                 StopPicker(state)
                 state.onroadText?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -137,19 +137,19 @@ fun OnRoadScreen(state: AppState) {
         // 2) Sarj
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("2. Şu anki şarjın: ${pct(soc.toDouble())}", fontWeight = FontWeight.Bold)
+                Text(L("2. Şu anki şarjın: {0}", pct(soc.toDouble())), fontWeight = FontWeight.Bold)
                 EnergySlider(soc, { soc = Math.round(it).toFloat() }, 3f..100f)
                 if (predicted != null) {
                     val diff = soc - predicted
                     Text(
-                        String.format(TR, "Plana göre burada ~%s olmalıydın (fark %+.0f puan).", pct(predicted), diff),
+                        String.format(TR, L("Plana göre burada ~%s olmalıydın (fark %+.0f puan)."), pct(predicted), diff),
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (diff < -5) Tone.danger else Color.Unspecified
                     )
                 }
                 cal?.let { Text(it.message, style = MaterialTheme.typography.bodySmall) }
                 if (km != null && predicted == null) {
-                    Text("Bu nokta aktif planın dışında; karşılaştırma yapılmadan planlanacak.", style = MaterialTheme.typography.bodySmall)
+                    Text(L("Bu nokta aktif planın dışında; karşılaştırma yapılmadan planlanacak."), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -158,12 +158,12 @@ fun OnRoadScreen(state: AppState) {
         if (state.excludedIds.isNotEmpty()) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Tone.warnBg)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Kullanılmayacak istasyonlar", fontWeight = FontWeight.Bold)
+                    Text(L("Kullanılmayacak istasyonlar"), fontWeight = FontWeight.Bold)
                     state.excludedIds.toList().forEach { id ->
                         val st = state.stations.firstOrNull { it.id == id } ?: AppData.stations.firstOrNull { it.id == id }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("• ${st?.name ?: id}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { state.excludedIds.remove(id) }) { Text("Geri al") }
+                            TextButton(onClick = { state.excludedIds.remove(id) }) { Text(L("Geri al")) }
                         }
                     }
                 }
@@ -179,21 +179,21 @@ fun OnRoadScreen(state: AppState) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(state.busyText)
-            } else Text(if (km == null) "Önce konumunu belirle" else "Kalan yolu planla")
+            } else Text(if (km == null) L("Önce konumunu belirle") else L("Kalan yolu planla"))
         }
 
         if (state.checkIns.isNotEmpty()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Bu yolculuğun kayıtları", fontWeight = FontWeight.Bold)
+                    Text(L("Bu yolculuğun kayıtları"), fontWeight = FontWeight.Bold)
                     state.checkIns.forEach { c ->
-                        val pred = c.predictedSoc?.let { " · plan ${pct(it)}" } ?: ""
-                        val ratio = c.ratio?.let { String.format(TR, " · tüketim ×%.2f", it) } ?: ""
-                        Text("${dateText(c.time)} · km ${num(c.fullKm)} · gerçek ${pct(c.actualSoc)}$pred$ratio",
+                        val pred = c.predictedSoc?.let { L(" · plan {0}", pct(it)) } ?: ""
+                        val ratio = c.ratio?.let { String.format(TR, L(" · tüketim ×%.2f"), it) } ?: ""
+                        Text(L("{0} · km {1} · gerçek {2}{3}{4}", dateText(c.time), num(c.fullKm), pct(c.actualSoc), pred, ratio),
                             style = MaterialTheme.typography.bodySmall)
                     }
                     state.effectiveBufferPct?.let {
-                        Text("Şu an kullanılan güven payı: ${pct(maxOf(it, state.bufferPct.toDouble()))}",
+                        Text(L("Şu an kullanılan güven payı: {0}", pct(maxOf(it, state.bufferPct.toDouble()))),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -208,16 +208,16 @@ private fun StopPicker(state: AppState) {
     val r = state.result ?: return
     var open by remember { mutableStateOf(false) }
     val options = mutableListOf<Pair<String, Double>>()
-    options.add(("Planın başlangıç noktası" to state.planOffsetKm))
-    r.stops.forEachIndexed { i, s -> options.add("${i + 1}. durak: ${s.site.name}" to state.planOffsetKm + s.routeKm) }
+    options.add((L("Planın başlangıç noktası") to state.planOffsetKm))
+    r.stops.forEachIndexed { i, s -> options.add(L("{0}. durak: {1}", i + 1, s.site.name) to state.planOffsetKm + s.routeKm) }
     Box {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text("…ya da bulunduğun durağı seç") }
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(L("…ya da bulunduğun durağı seç")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (label, fullKm) ->
                 DropdownMenuItem(text = { Text(label) }, onClick = {
                     open = false
                     state.onroadKm = fullKm
-                    state.onroadText = "$label (rota km ${num(fullKm)})"
+                    state.onroadText = L("{0} (rota km {1})", label, num(fullKm))
                 })
             }
         }

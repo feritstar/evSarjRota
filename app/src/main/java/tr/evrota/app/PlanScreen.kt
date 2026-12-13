@@ -58,7 +58,7 @@ fun PlanScreen(state: AppState) {
         if (loc) {
             Journey.startFree(context, state)
             state.screen = Screen.FREE
-        } else state.planError = "Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır."
+        } else state.planError = L("Serbest sürüş için konum izni gerekli: tahmini şarj ve istasyon uyarıları konuma göre hesaplanır.")
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -71,11 +71,11 @@ fun PlanScreen(state: AppState) {
 
             // Arac, kalkis, ucretli yol, mevsim, guvenlik: tek dokunusluk cipler
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoChip(R.drawable.ic_electric_car, "${v.model} ${kwh(state.vehicle.usableKwh)} kWh",
+                InfoChip(R.drawable.ic_electric_car, L("{0} {1} kWh", v.model, kwh(state.vehicle.usableKwh)),
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.PROFILE }
-                InfoChip(R.drawable.ic_clock, state.departureMs?.let { shortDate(it) } ?: "Şimdi",
+                InfoChip(R.drawable.ic_clock, state.departureMs?.let { shortDate(it) } ?: L("Şimdi"),
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { pickDeparture(context, state) }
-                InfoChip(R.drawable.ic_toll, if (state.avoidTolls) "Yalnız ücretsiz yollar" else "Ücretli yollar dahil",
+                InfoChip(R.drawable.ic_toll, if (state.avoidTolls) L("Yalnız ücretsiz yollar") else L("Ücretli yollar dahil"),
                     if (state.avoidTolls) Tone.okBg else MaterialTheme.colorScheme.surfaceContainer,
                     if (state.avoidTolls) Tone.success else MaterialTheme.colorScheme.onSurface) {
                     state.avoidTolls = !state.avoidTolls
@@ -86,10 +86,10 @@ fun PlanScreen(state: AppState) {
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { seasonDialog = true }
                 if (!state.freeMode) InfoChip(
                     when (state.planPriority) { 0 -> R.drawable.ic_bolt_round; 2 -> R.drawable.ic_toll; else -> R.drawable.ic_tune },
-                    when (state.planPriority) { 0 -> "En hızlı"; 2 -> "En ucuz"; else -> "Dengeli" },
+                    when (state.planPriority) { 0 -> L("En hızlı"); 2 -> L("En ucuz"); else -> L("Dengeli") },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface
                 ) { state.planPriority = (state.planPriority + 1) % 3; state.result = null }
-                InfoChip(R.drawable.ic_shield, when (state.currentPreset()) { 0 -> "Güvenli"; 1 -> "Dengeli"; 2 -> "Hızlı"; else -> "Özel ayar" },
+                InfoChip(R.drawable.ic_shield, when (state.currentPreset()) { 0 -> L("Güvenli"); 1 -> L("Dengeli"); 2 -> L("Hızlı"); else -> L("Özel ayar") },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.SETTINGS }
             }
 
@@ -98,10 +98,10 @@ fun PlanScreen(state: AppState) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Ico(R.drawable.ic_battery_charging, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
-                        Text("  Yola çıkış şarjı", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Text(L("  Yola çıkış şarjı"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         val pv = state.planVehicle
                         val wh = EnergyModel.whPerKm(pv, state.season.defaultTempC, state.climate(), 110.0, 95.0)
-                        if (wh > 0) Text(String.format(TR, "≈ %.0f km", pv.usableKwh * state.startSoc / 100 * 1000 / wh),
+                        if (wh > 0) Text(String.format(TR, L("≈ %.0f km"), pv.usableKwh * state.startSoc / 100 * 1000 / wh),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     BatteryGauge(state.startSoc.toDouble())
@@ -116,7 +116,7 @@ fun PlanScreen(state: AppState) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.planError?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodyMedium) }
-                GradientButton("Rotayı planla", {
+                GradientButton(L("Rotayı planla"), {
                     scope.launch {
                         runPlan(state, context)
                         if (state.freeMode && state.planError == null && state.result != null) {
@@ -133,7 +133,7 @@ fun PlanScreen(state: AppState) {
                     } else Row(verticalAlignment = Alignment.CenterVertically) {
                         Ico(R.drawable.ic_route, tint = Brand.onBrand, size = 20.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(if (state.freeMode) "Serbest yola çık" else "Rotayı planla", color = Brand.onBrand,
+                        Text(if (state.freeMode) L("Serbest yola çık") else L("Rotayı planla"), color = Brand.onBrand,
                             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -143,17 +143,17 @@ fun PlanScreen(state: AppState) {
 
     if (seasonDialog) AlertDialog(
         onDismissRequest = { seasonDialog = false },
-        confirmButton = { TextButton(onClick = { seasonDialog = false }) { Text("Tamam") } },
-        title = { Text("Mevsim") },
+        confirmButton = { TextButton(onClick = { seasonDialog = false }) { Text(L("Tamam")) } },
+        title = { Text(L("Mevsim")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Kalkış tarihine göre otomatik: ${state.autoSeason.label}. Hava tahmini varsa o kullanılır.", style = MaterialTheme.typography.bodyMedium)
+                Text(L("Kalkış tarihine göre otomatik: {0}. Hava tahmini varsa o kullanılır.", state.autoSeason.label), style = MaterialTheme.typography.bodyMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     EnergyModel.Season.values().forEach { se ->
                         FilterChip(selected = state.season == se, onClick = { state.season = se; state.result = null }, label = { Text(se.label) })
                     }
                 }
-                Text(String.format(TR, "%s ile tahmini tüketim: %.0f Wh/km", temp(state.season.defaultTempC),
+                Text(String.format(TR, L("%s ile tahmini tüketim: %.0f Wh/km"), temp(state.season.defaultTempC),
                     EnergyModel.whPerKm(v, state.season.defaultTempC, state.climate(), 110.0, 95.0)), style = MaterialTheme.typography.labelMedium)
             }
         }
@@ -174,7 +174,7 @@ private fun pickDeparture(context: android.content.Context, state: AppState) {
         }, cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE), true).show()
     }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).apply {
         datePicker.minDate = System.currentTimeMillis() - 60_000
-        setButton(android.content.DialogInterface.BUTTON_NEUTRAL, "Şimdi") { _, _ ->
+        setButton(android.content.DialogInterface.BUTTON_NEUTRAL, L("Şimdi")) { _, _ ->
             state.departureMs = null
             state.season = state.autoSeason
             state.result = null
@@ -190,7 +190,7 @@ private fun ModeSwitch(state: AppState) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        listOf(false to "Planlı", true to "Serbest").forEach { (free, label) ->
+        listOf(false to L("Planlı"), true to L("Serbest")).forEach { (free, label) ->
             val sel = state.freeMode == free
             Box(
                 Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(50))
@@ -201,14 +201,14 @@ private fun ModeSwitch(state: AppState) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Ico(if (free) R.drawable.ic_alt_route else R.drawable.ic_route, size = 18.dp,
                         tint = if (sel) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("  $label", color = if (sel) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text("  ${label}", color = if (sel) Brand.onBrand else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
         }
     }
     if (state.freeMode) Text(
-        "Durak planlanmaz. Yolda önündeki istasyonları görürsün; şarj azalınca ve menzildeki son istasyona yaklaşınca sesli uyarı alırsın.",
+        L("Durak planlanmaz. Yolda önündeki istasyonları görürsün; şarj azalınca ve menzildeki son istasyona yaklaşınca sesli uyarı alırsın."),
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -218,11 +218,11 @@ private fun ModeSwitch(state: AppState) {
 @Composable
 private fun ChargeRuleNote(state: AppState) {
     val r = num(state.reserve.toDouble()); val m = num(state.maxCharge.toDouble()); val d = num(state.reserveDest.toDouble())
-    val head = if (state.currentPreset() == 1) "Varsayılan şarj kuralı" else "Şarj kuralın"
+    val head = if (state.currentPreset() == 1) L("Varsayılan şarj kuralı") else L("Şarj kuralın")
     val body = if (state.chargeToMax)
-        "İstasyona en az %$r şarjla girilir, ${pctTo(state.maxCharge.toDouble())} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %$d) yetecek kadar şarj edilir."
-    else "En az durakla planlanır. İstasyona en az %$r şarjla girilir; her durakta bir sonraki durağa yetecek kadar (en çok %$m) şarj edilir. Varışta en az %$d."
-    val extra = " Klima/ısıtma ayarın tüketime eklenir" + (if (state.busyAware) "; bayram/tatil yoğunluğu hesaba katılır." else ".")
+        L("İstasyona en az %{0} şarjla girilir, {1} kadar şarj edilip çıkılır. Son durakta yalnızca varışa (en az %{2}) yetecek kadar şarj edilir.", r, pctTo(state.maxCharge.toDouble()), d)
+    else L("En az durakla planlanır. İstasyona en az %{0} şarjla girilir; her durakta bir sonraki durağa yetecek kadar (en çok %{1}) şarj edilir. Varışta en az %{2}.", r, m, d)
+    val extra = L(" Klima/ısıtma ayarın tüketime eklenir") + (if (state.busyAware) L("; bayram/tatil yoğunluğu hesaba katılır.") else ".")
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { state.screen = Screen.SETTINGS }.padding(12.dp),
@@ -232,7 +232,7 @@ private fun ChargeRuleNote(state: AppState) {
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
             Text(head, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Text(body + extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Değiştirmek için dokun → Ayarlar", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Text(L("Değiştirmek için dokun → Ayarlar"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

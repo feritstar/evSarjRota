@@ -37,46 +37,46 @@ fun AboutScreen(state: AppState) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(painterResource(R.drawable.rota2go_logo), contentDescription = null, modifier = Modifier.size(96.dp))
-        Text("Rota2Go", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text("Sürüm $version", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Elektrikli araçla uzun yolda şarj durağı planlayıcısı. Mola ver, şarj et, yola devam.",
+        Text(L("Rota2Go"), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(L("Sürüm {0}", version), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(L("Elektrikli araçla uzun yolda şarj durağı planlayıcısı. Mola ver, şarj et, yola devam."),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
 
-        Block(R.drawable.ic_report, "Sorumluluk reddi",
-            "Planlar tahmindir. Gerçek tüketim hız, rüzgâr, yük ve batarya durumuna göre değişir. İstasyonların çalışıp " +
-                "çalışmadığı, doluluğu ve fiyatı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından " +
-                "kontrol et. Trafik kurallarına ve yol koşullarına uymak sürücünün sorumluluğundadır.")
-        Block(R.drawable.ic_privacy, "Gizlilik",
-            "Hesap yok. Profil, araç, ayarlar ve geçmiş yolculuklar yalnızca bu telefonda saklanır. Rota hesabı için " +
-                "başlangıç, ara ve varış noktaları yönlendirme, rakım ve hava servislerine gönderilir; konum geçmişi tutulmaz.")
+        Block(R.drawable.ic_report, L("Sorumluluk reddi"),
+            L("Planlar tahmindir. Gerçek tüketim hız, rüzgâr, yük ve batarya durumuna göre değişir. İstasyonların çalışıp ") +
+                L("çalışmadığı, doluluğu ve fiyatı bilinmez. Yola çıkmadan ve her durakta istasyonu operatör uygulamasından ") +
+                L("kontrol et. Trafik kurallarına ve yol koşullarına uymak sürücünün sorumluluğundadır."))
+        Block(R.drawable.ic_privacy, L("Gizlilik"),
+            L("Hesap yok. Profil, araç, ayarlar ve geçmiş yolculuklar yalnızca bu telefonda saklanır. Rota hesabı için ") +
+                L("başlangıç, ara ve varış noktaları yönlendirme, rakım ve hava servislerine gönderilir; konum geçmişi tutulmaz."))
 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SectionTitle("Veri kaynakları")
+            SectionTitle(L("Veri kaynakları"))
             listOf(
-                "İstasyonlar: EPDK Şarj@TR (günlük)" to "https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisimplatformu--sarj@tr",
-                "Harita, tesisler, şehir merkezleri: © OpenStreetMap katkıcıları (ODbL)" to "https://www.openstreetmap.org/copyright",
-                "Yol ve ücretli kesimler: Valhalla (FOSSGIS); yedek OSRM" to "https://valhalla1.openstreetmap.de",
-                "Rakım: Open-Meteo, Copernicus DEM" to "https://open-meteo.com/en/docs/elevation-api",
-                "Hava tahmini: Open-Meteo (CC BY 4.0)" to "https://open-meteo.com",
-                "Yer arama: Photon (komoot)" to "https://photon.komoot.io",
-                "Araç değerleri: EV Database ve üretici verileri" to "https://ev-database.org",
-                "Gömülü koridor verisi: OpenChargeMap (ODbL)" to "https://openchargemap.org",
+                L("İstasyonlar: EPDK Şarj@TR (günlük)") to "https://www.epdk.gov.tr/Detay/Icerik/1-3428/enerji-donusumuserbest-erisimplatformu--sarj@tr",
+                L("Harita, tesisler, şehir merkezleri: © OpenStreetMap katkıcıları (ODbL)") to "https://www.openstreetmap.org/copyright",
+                L("Yol ve ücretli kesimler: Valhalla (FOSSGIS); yedek OSRM") to "https://valhalla1.openstreetmap.de",
+                L("Rakım: Open-Meteo, Copernicus DEM") to "https://open-meteo.com/en/docs/elevation-api",
+                L("Hava tahmini: Open-Meteo (CC BY 4.0)") to "https://open-meteo.com",
+                L("Yer arama: Photon (komoot)") to "https://photon.komoot.io",
+                L("Araç değerleri: EV Database ve üretici verileri") to "https://ev-database.org",
+                L("Gömülü koridor verisi: OpenChargeMap (ODbL)") to "https://openchargemap.org",
             ).forEach { (t, u) -> LinkRow(t) { openUrl(context, u) } }
         }
 
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            SectionTitle("Açık kaynak bileşenler")
+            SectionTitle(L("Açık kaynak bileşenler"))
             listOf(
-                "Jetpack Compose, AndroidX · Apache 2.0" to "https://www.apache.org/licenses/LICENSE-2.0",
-                "Kotlin, kotlinx.coroutines · Apache 2.0" to "https://www.apache.org/licenses/LICENSE-2.0",
-                "osmdroid · Apache 2.0" to "https://github.com/osmdroid/osmdroid",
-                "Material Icons · Apache 2.0" to "https://github.com/google/material-design-icons",
+                L("Jetpack Compose, AndroidX · Apache 2.0") to "https://www.apache.org/licenses/LICENSE-2.0",
+                L("Kotlin, kotlinx.coroutines · Apache 2.0") to "https://www.apache.org/licenses/LICENSE-2.0",
+                L("osmdroid · Apache 2.0") to "https://github.com/osmdroid/osmdroid",
+                L("Material Icons · Apache 2.0") to "https://github.com/google/material-design-icons",
             ).forEach { (t, u) -> LinkRow(t) { openUrl(context, u) } }
         }
 
         Text(COPYRIGHT, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        Text("Rota2Go uygulaması, kodu ve tasarımı izinsiz kopyalanamaz, dağıtılamaz ve değiştirilemez. " +
-            "Üçüncü taraf veriler kendi lisanslarına tabidir.",
+        Text(L("Rota2Go uygulaması, kodu ve tasarımı izinsiz kopyalanamaz, dağıtılamaz ve değiştirilemez. ") +
+            L("Üçüncü taraf veriler kendi lisanslarına tabidir."),
             style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -87,7 +87,7 @@ private fun Block(icon: Int, title: String, text: String) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Ico(icon, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
-                Text("  $title", style = MaterialTheme.typography.titleSmall)
+                Text("  ${title}", style = MaterialTheme.typography.titleSmall)
             }
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
@@ -98,6 +98,6 @@ private fun Block(icon: Int, title: String, text: String) {
 private fun LinkRow(text: String, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        IconButton(onClick = onOpen) { Ico(R.drawable.ic_open, desc = "Aç", tint = MaterialTheme.colorScheme.primary) }
+        IconButton(onClick = onOpen) { Ico(R.drawable.ic_open, desc = L("Aç"), tint = MaterialTheme.colorScheme.primary) }
     }
 }

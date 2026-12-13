@@ -74,7 +74,7 @@ object Nav {
         detour = null
         route = state.route
         useTolls = if (state.route.id.contains("-free")) 0.0 else null
-        navigator = null; targetsSig = ""; banner = null; status = "Yol tarifi hazırlanıyor…"
+        navigator = null; targetsSig = ""; banner = null; status = L("Yol tarifi hazırlanıyor…")
         lastFetchMs = 0; failMs = 0; rerouteSaid = false
     }
 
@@ -118,7 +118,7 @@ object Nav {
         if (!enabled) return
         detour = doubleArrayOf(lat, lon)
         lastFetchMs = 0
-        status = "Yol tarifi istasyona hesaplanıyor…"
+        status = L("Yol tarifi istasyona hesaplanıyor…")
     }
 
     private fun sig(t: List<DoubleArray>) = t.joinToString(";") { String.format(Locale.US, "%.4f,%.4f", it[0], it[1]) }
@@ -135,7 +135,7 @@ object Nav {
         val off = nav?.isOffRoute() == true
         val needFetch = nav == null || s != targetsSig || off
         if (needFetch && !fetching && t.isNotEmpty() && now - lastFetchMs > (if (nav == null) 5_000 else 15_000) && now - failMs > 30_000) {
-            if (off && !rerouteSaid) { say += "Rota yeniden hesaplanıyor."; rerouteSaid = true }
+            if (off && !rerouteSaid) { say += L("Rota yeniden hesaplanıyor."); rerouteSaid = true }
             fetch(lat, lon, bearing, t, s)
         }
         if (nav != null) {
@@ -143,7 +143,7 @@ object Nav {
             if (!st.offRoute) rerouteSaid = false
             if (!(needFetch && s != targetsSig)) say += st.speak  // hedef degistiyse eski tarif konusmaz
             banner = when {
-                st.offRoute -> Banner(-1, "", "Rotanın dışındasın", "Yeniden hesaplanıyor…", null)
+                st.offRoute -> Banner(-1, "", L("Rotanın dışındasın"), L("Yeniden hesaplanıyor…"), null)
                 st.next < 0 -> null
                 else -> {
                     val g = nav.guidance()
@@ -151,8 +151,8 @@ object Nav {
                     val after = g.maneuvers.drop(st.next + 1).firstOrNull { !it.silent() }
                     val near = after?.takeIf { (it.km - m.km) < 0.3 }
                     Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
-                        near?.let { "Ardından " + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
-                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, "%.0f km · %s", it, mins(st.remainingMin)) },
+                        near?.let { L("Ardından ") + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
+                        st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, L("%.0f km · %s"), it, mins(st.remainingMin)) },
                         st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) },
                         if (Guidance.lanesUseful(m.lanes) && st.distToNextM < 2000) m.lanes else emptyList())
                 }
@@ -161,7 +161,7 @@ object Nav {
         return if (voiceOn) say else emptyList()
     }
 
-    private fun mins(m: Double): String = if (m.isNaN()) "" else if (m < 60) "${m.toInt()} dk" else "${(m / 60).toInt()} sa ${(m % 60).toInt()} dk"
+    private fun mins(m: Double): String = if (m.isNaN()) "" else if (m < 60) L("{0} dk", m.toInt()) else L("{0} sa {1} dk", (m / 60).toInt(), (m % 60).toInt())
 
     private fun fetch(lat: Double, lon: Double, bearing: Double, t: List<DoubleArray>, s: String) {
         fetching = true
@@ -179,7 +179,7 @@ object Nav {
             } catch (e: Exception) {
                 main.post {
                     failMs = System.currentTimeMillis(); fetching = false
-                    status = "Yol tarifi alınamadı (${e.message ?: "bağlantı"}); 30 sn sonra yeniden denenecek"
+                    status = L("Yol tarifi alınamadı ({0}); 30 sn sonra yeniden denenecek", e.message ?: L("bağlantı"))
                 }
             }
         }
@@ -233,8 +233,8 @@ fun NavBanner() {
             if (st?.startsWith("Yol tarifi alınamadı") == true) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.material3.TextButton(onClick = {
-                    Nav.firstTarget()?.let { openPoint(ctx, it[0], it[1], "Hedef") }
-                }) { Text("Başka haritada aç") }
+                    Nav.firstTarget()?.let { openPoint(ctx, it[0], it[1], L("Hedef")) }
+                }) { Text(L("Başka haritada aç")) }
             }
             return@Row
         }

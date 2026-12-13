@@ -39,7 +39,7 @@ object CarStarter {
     fun start(ctx: CarContext, goal: Goal, soc: Int, done: (String?) -> Unit) {
         if (running) return
         val state = AppState.get(ctx)
-        if (!hasLocationPermission(ctx)) { done("Telefonda Rota2Go'yu açıp konum iznini ver."); return }
+        if (!hasLocationPermission(ctx)) { done(L("Telefonda Rota2Go'yu açıp konum iznini ver.")); return }
         running = true
         scope.launch {
             val err: String? = try {
@@ -54,15 +54,15 @@ object CarStarter {
                 runPlan(state, ctx)
                 when {
                     state.planError != null -> state.planError
-                    state.result == null -> "Plan hazırlanamadı."
-                    goal is Goal.Planned && state.result?.feasible != true -> "Bu şarjla güvenli plan çıkmadı; telefonda ayrıntıya bak."
+                    state.result == null -> L("Plan hazırlanamadı.")
+                    goal is Goal.Planned && state.result?.feasible != true -> L("Bu şarjla güvenli plan çıkmadı; telefonda ayrıntıya bak.")
                     else -> {
                         Nav.forceOnce = true
                         if (goal is Goal.Planned) Journey.start(ctx, state) else Journey.startFree(ctx, state)
                         null
                     }
                 }
-            } catch (e: Exception) { e.message ?: "Başlatılamadı" }
+            } catch (e: Exception) { e.message ?: L("Başlatılamadı") }
             running = false
             done(err)
         }
@@ -75,29 +75,29 @@ class StartScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         val state = AppState.get(carContext)
-        val list = ItemList.Builder().setNoItemsMessage("Kayıtlı yolculuk yok. Telefonda bir rota planla.")
+        val list = ItemList.Builder().setNoItemsMessage(L("Kayıtlı yolculuk yok. Telefonda bir rota planla."))
         val seen = HashSet<String>()
         val dest = state.destination
         if (dest != null) {
-            val pts = (listOfNotNull(if (state.originGps) Place("Mevcut konum", "", 0.0, 0.0) else state.origin) + state.vias + dest)
+            val pts = (listOfNotNull(if (state.originGps) Place(L("Mevcut konum"), "", 0.0, 0.0) else state.origin) + state.vias + dest)
             seen += RouteRepository.tripName(pts)
-            list.addItem(Row.Builder().setTitle("Son yolculuk").addText(RouteRepository.tripName(pts))
+            list.addItem(Row.Builder().setTitle(L("Son yolculuk")).addText(RouteRepository.tripName(pts))
                 .setOnClickListener { screenManager.push(SocScreen(carContext, if (free) CarStarter.Goal.Free else CarStarter.Goal.Planned)) }
                 .setBrowsable(true).build())
         }
         state.history.filter { seen.add(RouteRepository.tripName(it.points)) }.take(5).forEach { r: TripRecord ->
             list.addItem(Row.Builder().setTitle(RouteRepository.tripName(r.points))
-                .addText(String.format(tr.evrota.app.TR, "%.0f km · %s", r.km, r.vehicleName))
+                .addText(String.format(tr.evrota.app.TR, L("%.0f km · %s"), r.km, r.vehicleName))
                 .setOnClickListener {
                     state.loadTrip(r)
                     screenManager.push(SocScreen(carContext, if (free) CarStarter.Goal.Free else CarStarter.Goal.Planned))
                 }.setBrowsable(true).build())
         }
         return ListTemplate.Builder()
-            .setTitle(if (free) "Serbest sürüş başlat" else "Planlı yolculuk başlat")
+            .setTitle(if (free) L("Serbest sürüş başlat") else L("Planlı yolculuk başlat"))
             .setHeaderAction(Action.BACK)
             .setActionStrip(ActionStrip.Builder().addAction(
-                Action.Builder().setTitle(if (free) "Planlı" else "Serbest").setOnClickListener { free = !free; invalidate() }.build()
+                Action.Builder().setTitle(if (free) L("Planlı") else L("Serbest")).setOnClickListener { free = !free; invalidate() }.build()
             ).build())
             .setSingleList(list.build())
             .build()
@@ -114,8 +114,8 @@ class SocScreen(carContext: CarContext, private val goal: CarStarter.Goal) : Scr
 
     override fun onGetTemplate(): Template {
         val state = AppState.get(carContext)
-        val title = if (goal is CarStarter.Goal.Station) "Şarj kaç? · ${goal.name}" else "Şu anki şarj kaç?"
-        if (busy) return ListTemplate.Builder().setTitle(state.busyText.ifBlank { "Hazırlanıyor…" }).setHeaderAction(Action.BACK)
+        val title = if (goal is CarStarter.Goal.Station) L("Şarj kaç? · {0}", goal.name) else L("Şu anki şarj kaç?")
+        if (busy) return ListTemplate.Builder().setTitle(state.busyText.ifBlank { L("Hazırlanıyor…") }).setHeaderAction(Action.BACK)
             .setLoading(true).build()
         val limit = try {
             carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
@@ -123,7 +123,7 @@ class SocScreen(carContext: CarContext, private val goal: CarStarter.Goal) : Scr
         val values = if (limit >= 8) listOf(100, 90, 80, 70, 60, 50, 40, 30) else listOf(100, 80, 60, 50, 40, 30)
         val list = ItemList.Builder()
         values.take(maxOf(1, limit)).forEach { v ->
-            list.addItem(Row.Builder().setTitle("%$v").setOnClickListener {
+            list.addItem(Row.Builder().setTitle("%${v}").setOnClickListener {
                 busy = true; invalidate(); main.post(poll)
                 CarStarter.start(carContext, goal, v) { err ->
                     busy = false

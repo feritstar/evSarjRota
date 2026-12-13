@@ -123,11 +123,11 @@ fun socColor(p: Double): Color = when {
 fun InfoButton(title: String, text: String) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp)) {
-        Ico(R.drawable.ic_info, size = 18.dp, desc = "Açıklama")
+        Ico(R.drawable.ic_info, size = 18.dp, desc = L("Açıklama"))
     }
     if (open) AlertDialog(
         onDismissRequest = { open = false },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("Tamam") } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(L("Tamam")) } },
         title = { Text(title) },
         text = { Text(text) }
     )
@@ -190,7 +190,7 @@ fun placeIcon(kind: String): Int = when {
 /** "27 dk" / "1 sa 05 dk" — eksi sifir ve "0 sa" yazmaz. */
 fun dur(min: Double): String {
     val m = Math.round(kotlin.math.abs(min)).toInt()
-    return if (m < 60) "$m dk" else "${m / 60} sa ${"%02d".format(m % 60)} dk"
+    return if (m < 60) L("{0} dk", m) else L("{0} sa {1} dk", m / 60, "%02d".format(m % 60))
 }
 
 /** "0 °C" — eksi sifir yazmaz. */
@@ -348,9 +348,9 @@ fun prettyName(s: String): String {
 /** Batarya etiketi net kapasiteyle: "59 kWh net (63 brüt) · Standart menzil · Arkadan itiş". */
 fun variantLabel(v: tr.evrota.engine.Vehicle): String {
     val rest = v.variant.replaceFirst(Regex("^[0-9]+([.,][0-9]+)? kWh( net)?"), "").trim().trimStart('·').trim()
-    val head = if (v.grossKwh > v.usableKwh + 0.5) "${kwh(v.usableKwh)} kWh net (${kwh(v.grossKwh)} brüt)" else "${kwh(v.usableKwh)} kWh net"
-    return if (rest.isBlank()) head else "$head · $rest"
+    val head = if (v.grossKwh > v.usableKwh + 0.5) L("{0} kWh net ({1} brüt)", kwh(v.usableKwh), kwh(v.grossKwh)) else L("{0} kWh net", kwh(v.usableKwh))
+    return if (rest.isBlank()) head else "${head} · ${rest}"
 }
 
 /** Kisa arac adi: "Skoda Elroq 59 kWh". */
-fun vehicleShort(v: tr.evrota.engine.Vehicle): String = "${v.brand} ${v.model}".trim().ifBlank { v.name } + " ${kwh(v.usableKwh)} kWh"
+fun vehicleShort(v: tr.evrota.engine.Vehicle): String = "${v.brand} ${v.model}".trim().ifBlank { v.name } + L(" {0} kWh", kwh(v.usableKwh))

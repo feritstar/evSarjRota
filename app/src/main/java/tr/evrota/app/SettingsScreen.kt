@@ -46,132 +46,132 @@ fun SettingsScreen(state: AppState) {
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        SectionTitle("Görünüm")
+        SectionTitle(L("Görünüm"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Sistem", "Açık", "Koyu").forEachIndexed { i, label ->
+            listOf(L("Sistem"), L("Açık"), L("Koyu")).forEachIndexed { i, label ->
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
         CarIconPicker(state)
-        SectionTitle("Sesli uyarılar")
-        SwitchSetting("Sesli yol tarifi komutları", state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },
-            help = "Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca \"300 metre sonra sağa dönün\" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil).")
-        SwitchSetting("Yolda daha iyi istasyon önerisi", state.offerAlerts, { state.offerAlerts = it; Journey.offersOn = it },
-            help = "Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez.")
+        SectionTitle(L("Sesli uyarılar"))
+        SwitchSetting(L("Sesli yol tarifi komutları"), state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },
+            help = L("Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca \"300 metre sonra sağa dönün\" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil)."))
+        SwitchSetting(L("Yolda daha iyi istasyon önerisi"), state.offerAlerts, { state.offerAlerts = it; Journey.offersOn = it },
+            help = L("Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez."))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Serbest sürüşte düzenli anons", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            InfoButton("Düzenli anons", "Seçilen aralıkla en yakın ulaşılabilir istasyonu söyler. Kapalıyken yine de şarj ~%50'ye inince, hızlı istasyonlara yaklaşınca ve menzildeki son istasyondan önce uyarı verilir.")
+            Text(L("Serbest sürüşte düzenli anons"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            InfoButton(L("Düzenli anons"), L("Seçilen aralıkla en yakın ulaşılabilir istasyonu söyler. Kapalıyken yine de şarj ~%50'ye inince, hızlı istasyonlara yaklaşınca ve menzildeki son istasyondan önce uyarı verilir."))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0 to "Kapalı", 15 to "15 km", 30 to "30 km").forEach { (km, label) ->
+            listOf(0 to L("Kapalı"), 15 to L("15 km"), 30 to L("30 km")).forEach { (km, label) ->
                 FilterChip(selected = state.announceKm == km, onClick = { state.announceKm = km; Journey.announceKm = km.toDouble() }, label = { Text(label) })
             }
         }
 
-        SectionTitle("Hazır ayar")
+        SectionTitle(L("Hazır ayar"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val cur = state.currentPreset()
-            listOf("Güvenli", "Dengeli", "Hızlı").forEachIndexed { i, label ->
+            listOf(L("Güvenli"), L("Dengeli"), L("Hızlı")).forEachIndexed { i, label ->
                 FilterChip(selected = cur == i, onClick = { state.applyPreset(i); state.result = null }, label = { Text(label) })
             }
-            if (cur < 0) Text("özel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            InfoButton("Hazır ayar", "Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta bir sonrakine yetecek kadar (en çok %80) şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n" +
-                "Güvenli: istasyona en az %20, her durakta %80'e kadar, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n" +
-                "Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin.")
+            if (cur < 0) Text(L("özel"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            InfoButton(L("Hazır ayar"), L("Dengeli (varsayılan): istasyona en az %10 ile girilir, her durakta bir sonrakine yetecek kadar (en çok %80) şarj edilir; varışta en az %15, güven payı %7, yedek istasyon şartı.\n") +
+                L("Güvenli: istasyona en az %20, her durakta %80'e kadar, varışta %20, güven payı %10, durak en az 15 dk.\nHızlı: %10 / %10, gerektiği kadar şarj, güven payı %5, yedek şartı yok.\n") +
+                L("Hiçbiri mola zorunluluğu koymaz; molanı istediğin zaman verebilirsin."))
         }
 
-        SectionTitle("Sürüş profili")
+        SectionTitle(L("Sürüş profili"))
         SliderSetting(
-            "Tüketim düzeltmesi: ${if (state.consumptionAdjust > 0) "+" else ""}${num(state.consumptionAdjust.toDouble())}%",
+            L("Tüketim düzeltmesi: {0}{1}%", if (state.consumptionAdjust > 0) "+" else "", num(state.consumptionAdjust.toDouble())),
             state.consumptionAdjust, -20f..30f, 1f, { state.consumptionAdjust = it; state.result = null },
-            "Aracın katalogdakinden fazla harcıyorsa artı, az harcıyorsa eksi. Örnek: araç ekranı otoyolda 200 Wh/km, " +
-                "katalog 180 diyorsa +11%."
+            L("Aracın katalogdakinden fazla harcıyorsa artı, az harcıyorsa eksi. Örnek: araç ekranı otoyolda 200 Wh/km, ") +
+                L("katalog 180 diyorsa +11%.")
         )
         state.suggestedAdjust()?.let { s ->
             if (kotlin.math.abs(s - state.consumptionAdjust) >= 2) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(String.format(TR, "Ölçümlerine göre öneri: %+.0f%%", s), style = MaterialTheme.typography.labelLarge,
+                Text(String.format(TR, L("Ölçümlerine göre öneri: %+.0f%%"), s), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                TextButton(onClick = { state.consumptionAdjust = s.toFloat(); state.result = null }) { Text("Uygula") }
+                TextButton(onClick = { state.consumptionAdjust = s.toFloat(); state.result = null }) { Text(L("Uygula")) }
             }
         }
         SliderSetting(
-            "Göreli hız: %${num(state.relSpeed.toDouble())}",
+            L("Göreli hız: %{0}", num(state.relSpeed.toDouble())),
             state.relSpeed, 70f..120f, 5f, { state.relSpeed = it; state.result = null },
-            "100 = yolun olağan hızı. 90 = daha sakin sürüş: daha uzun süre, daha az tüketim."
+            L("100 = yolun olağan hızı. 90 = daha sakin sürüş: daha uzun süre, daha az tüketim.")
         )
         SliderSetting(
-            "En yüksek hız: ${num(state.maxSpeed.toDouble())} km/h",
+            L("En yüksek hız: {0} km/h", num(state.maxSpeed.toDouble())),
             state.maxSpeed, 90f..140f, 10f, { state.maxSpeed = it; state.result = null }
         )
 
-        SectionTitle("Duraklar")
+        SectionTitle(L("Duraklar"))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("En az durak", "Dengeli", "En kısa süre").forEachIndexed { i, label ->
+            listOf(L("En az durak"), L("Dengeli"), L("En kısa süre")).forEachIndexed { i, label ->
                 FilterChip(selected = state.stopPref == i, onClick = { state.stopPref = i; state.result = null }, label = { Text(label) })
             }
-            InfoButton("Durak sayısı", "En az durak (varsayılan): önce durak sayısını en aza indirir, eşitse en kısa süreyi seçer. Dengeli: her durağı 15 dk sayar. En kısa süre: toplam süreye bakar; kısa ve sık duraklar çıkabilir. Güvenlik payları değişmez.")
+            InfoButton(L("Durak sayısı"), L("En az durak (varsayılan): önce durak sayısını en aza indirir, eşitse en kısa süreyi seçer. Dengeli: her durağı 15 dk sayar. En kısa süre: toplam süreye bakar; kısa ve sık duraklar çıkabilir. Güvenlik payları değişmez."))
         }
         SliderSetting(
-            "Bir durağın en kısa süresi: ${num(state.minStopMin.toDouble())} dk",
+            L("Bir durağın en kısa süresi: {0} dk", num(state.minStopMin.toDouble())),
             state.minStopMin, 0f..60f, 5f, { state.minStopMin = it; state.result = null },
-            "Mola zaten bu kadar sürecekse bu süre şarjla doldurulur. 0 = yalnızca gereken şarj."
+            L("Mola zaten bu kadar sürecekse bu süre şarjla doldurulur. 0 = yalnızca gereken şarj.")
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("En az soket", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(L("En az soket"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             listOf(1, 2, 4).forEach { n ->
-                FilterChip(selected = state.minSockets == n, onClick = { state.minSockets = n; state.result = null }, label = { Text(if (n == 1) "Hepsi" else "$n+") })
+                FilterChip(selected = state.minSockets == n, onClick = { state.minSockets = n; state.result = null }, label = { Text(if (n == 1) L("Hepsi") else "${n}+") })
             }
-            InfoButton("En az soket", "Tek soketli istasyonlar doluysa beklersin; 2+ seçersen planda yalnızca birden fazla soketli yerler kullanılır.")
+            InfoButton(L("En az soket"), L("Tek soketli istasyonlar doluysa beklersin; 2+ seçersen planda yalnızca birden fazla soketli yerler kullanılır."))
         }
         SwitchSetting(
-            "Mola aralığı sınırı", state.breaksOn, { state.breaksOn = it; state.result = null },
-            "Kapalı önerilir: molanı kendin verirsin. Açıkken iki durak arasında en fazla aşağıdaki süre kadar sürülür."
+            L("Mola aralığı sınırı"), state.breaksOn, { state.breaksOn = it; state.result = null },
+            L("Kapalı önerilir: molanı kendin verirsin. Açıkken iki durak arasında en fazla aşağıdaki süre kadar sürülür.")
         )
         if (state.breaksOn) {
             SliderSetting(
-                "En uzun kesintisiz sürüş: ${num(state.breakMin.toDouble())} dk",
+                L("En uzun kesintisiz sürüş: {0} dk", num(state.breakMin.toDouble())),
                 state.breakMin, 90f..240f, 15f, { state.breakMin = it; state.result = null }
             )
         }
         OperatorPrefs(state)
 
-        SectionTitle("Rota")
+        SectionTitle(L("Rota"))
         SwitchSetting(
-            "Ücretli yolları kullanma", state.avoidTolls, {
+            L("Ücretli yolları kullanma"), state.avoidTolls, {
                 state.avoidTolls = it; state.result = null
                 state.candidates?.let { c -> applyRoute(state, c.preferred(it).first(), state.routeSource, state.routeKey ?: "") }
             },
-            "Açıkken otoyol ve köprü ücreti olmayan rota kullanılır (rota ücretli kesim içeriyorsa)."
+            L("Açıkken otoyol ve köprü ücreti olmayan rota kullanılır (rota ücretli kesim içeriyorsa).")
         )
-        SwitchSetting("Otoyollardan kaçın", state.avoidHighways, { state.avoidHighways = it; state.result = null },
-            "Rota yeniden alınır. Süre uzar; şarj istasyonları çoğunlukla otoyol tesislerinde olduğu için seçenek azalabilir.")
-        SwitchSetting("Feribotlardan kaçın", state.avoidFerries, { state.avoidFerries = it; state.result = null })
-        SwitchSetting("Yetmiyorsa yavaşla", state.allowSlow, { state.allowSlow = it; state.result = null },
-            "Normal hızla plan çıkmazsa 100, 90 ya da 80 km/h ile dener ve bunu açıkça söyler.")
+        SwitchSetting(L("Otoyollardan kaçın"), state.avoidHighways, { state.avoidHighways = it; state.result = null },
+            L("Rota yeniden alınır. Süre uzar; şarj istasyonları çoğunlukla otoyol tesislerinde olduğu için seçenek azalabilir."))
+        SwitchSetting(L("Feribotlardan kaçın"), state.avoidFerries, { state.avoidFerries = it; state.result = null })
+        SwitchSetting(L("Yetmiyorsa yavaşla"), state.allowSlow, { state.allowSlow = it; state.result = null },
+            L("Normal hızla plan çıkmazsa 100, 90 ya da 80 km/h ile dener ve bunu açıkça söyler."))
 
-        SectionTitle("Konfor: klima ve ısıtma")
-        Text("Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon yüksek kademede sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık, direksiyon çoğunlukla kapalı). Plan bu ayarlarla hesaplanır.",
+        SectionTitle(L("Konfor: klima ve ısıtma"))
+        Text(L("Klima ve ısıtma zamana bağlı harcar; yavaş giderken km başına etkisi artar. Yola çıkışta ilk 30 dk klima/kalorifer, ilk 40 dk koltuk ve direksiyon yüksek kademede sayılır; sonra oda sıcaklığı ve orta kademe (koltuk kısık, direksiyon çoğunlukla kapalı). Plan bu ayarlarla hesaplanır."),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Klima/kalorifer")
-            listOf("Kapalı", "Eko", "Normal").forEachIndexed { i, label ->
+            Text(L("Klima/kalorifer"))
+            listOf(L("Kapalı"), L("Eko"), L("Normal")).forEachIndexed { i, label ->
                 FilterChip(selected = state.climateCabin == i, onClick = { state.climateCabin = i; state.result = null }, label = { Text(label) })
             }
-            InfoButton("Klima/kalorifer", "Eko: kışın 19,5 °C, yazın 25 °C. Normal: kışın 21 °C, yazın 22 °C. Kapalı: yalnızca koltuk/direksiyon ısıtma sayılır.")
+            InfoButton(L("Klima/kalorifer"), L("Eko: kışın 19,5 °C, yazın 25 °C. Normal: kışın 21 °C, yazın 22 °C. Kapalı: yalnızca koltuk/direksiyon ısıtma sayılır."))
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Isıtmalı koltuk")
-            listOf("Yok", "Sürücü", "İki koltuk").forEachIndexed { i, label ->
+            Text(L("Isıtmalı koltuk"))
+            listOf(L("Yok"), L("Sürücü"), L("İki koltuk")).forEachIndexed { i, label ->
                 FilterChip(selected = state.seatHeaters == i, onClick = { state.seatHeaters = i; state.result = null }, label = { Text(label) })
             }
         }
-        SwitchSetting("Direksiyon ısıtma", state.steeringHeater, { state.steeringHeater = it; state.result = null })
+        SwitchSetting(L("Direksiyon ısıtma"), state.steeringHeater, { state.steeringHeater = it; state.result = null })
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Isı pompası")
-            listOf("Bilmiyorum", "Var", "Yok").forEachIndexed { i, label ->
+            Text(L("Isı pompası"))
+            listOf(L("Bilmiyorum"), L("Var"), L("Yok")).forEachIndexed { i, label ->
                 FilterChip(selected = state.heatPump == i, onClick = { state.heatPump = i; state.result = null }, label = { Text(label) })
             }
-            InfoButton("Isı pompası", "Isı pompası kışın kaloriferin harcadığını yaklaşık yarıya indirir. Aracının donanım listesinde yazar; bilmiyorsan ikisinin ortalaması kullanılır.")
+            InfoButton(L("Isı pompası"), L("Isı pompası kışın kaloriferin harcadığını yaklaşık yarıya indirir. Aracının donanım listesinde yazar; bilmiyorsan ikisinin ortalaması kullanılır."))
         }
         run {
             val c = state.climate()
@@ -179,62 +179,62 @@ fun SettingsScreen(state: AppState) {
             val sm = tr.evrota.engine.EnergyModel.hvacWhPerKm(c, 32.0, 90.0)
             val pv = state.planVehicle
             val base = tr.evrota.engine.EnergyModel.baseWhPerKm(pv, 0.0)
-            Text(String.format(TR, "Bu ayarla 90 km/h ortalamada, oda sıcaklığı/orta kademede: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km. " +
-                "Yola çıkışta ilk 30-40 dk yüksek kademe: 0 °C'de +%.1f kWh, 32 °C'de +%.1f kWh; şarj molasından sonra kısa yeniden ısınma.",
+            Text(String.format(TR, L("Bu ayarla 90 km/h ortalamada, oda sıcaklığı/orta kademede: 0 °C'de +%.0f Wh/km (menzilin ~%%%.0f'i), 32 °C'de +%.0f Wh/km. ") +
+                L("Yola çıkışta ilk 30-40 dk yüksek kademe: 0 °C'de +%.1f kWh, 32 °C'de +%.1f kWh; şarj molasından sonra kısa yeniden ısınma."),
                 w, 100 * w / (base + w), sm, c.warmupExtraKwh(0.0), c.warmupExtraKwh(32.0)),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
 
-        SectionTitle("Yoğunluk")
-        SwitchSetting("Bayram ve tatil yoğunluğunu hesaba kat", state.busyAware, { state.busyAware = it; state.result = null },
-            "Bayram/arife, resmî tatil, yaz hafta sonları ve saate göre olası soket beklemesini tahmin eder; çok soketli istasyonları tercih eder ve beklemeyi süreye ekler. Kendi soket bildirimlerin de hesaba katılır.")
+        SectionTitle(L("Yoğunluk"))
+        SwitchSetting(L("Bayram ve tatil yoğunluğunu hesaba kat"), state.busyAware, { state.busyAware = it; state.result = null },
+            L("Bayram/arife, resmî tatil, yaz hafta sonları ve saate göre olası soket beklemesini tahmin eder; çok soketli istasyonları tercih eder ve beklemeyi süreye ekler. Kendi soket bildirimlerin de hesaba katılır."))
 
-        SectionTitle("Hava")
+        SectionTitle(L("Hava"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("Tahmin", "Mevsimsel", "Elle").forEachIndexed { i, label ->
+            listOf(L("Tahmin"), L("Mevsimsel"), L("Elle")).forEachIndexed { i, label ->
                 FilterChip(selected = state.weatherMode == i, onClick = { state.weatherMode = i; state.result = null }, label = { Text(label) })
             }
-            InfoButton("Hava", "Tahmin: yolculuk saatlerindeki hava tahmini (15 güne kadar). Mevsimsel: mevsim ortalaması. Elle: sıcaklığı sen belirlersin.")
+            InfoButton(L("Hava"), L("Tahmin: yolculuk saatlerindeki hava tahmini (15 güne kadar). Mevsimsel: mevsim ortalaması. Elle: sıcaklığı sen belirlersin."))
         }
         if (state.weatherMode == 2) SliderSetting(
-            "Sıcaklık: ${temp(state.manualTemp.toDouble())}",
+            L("Sıcaklık: {0}", temp(state.manualTemp.toDouble())),
             state.manualTemp, -15f..40f, 1f, { state.manualTemp = it; state.result = null }
         )
 
-        SectionTitle("Şarj ve güvenlik")
+        SectionTitle(L("Şarj ve güvenlik"))
         SliderSetting(
-            "İstasyona varışta en az: ${pct(state.reserve.toDouble())}",
+            L("İstasyona varışta en az: {0}", pct(state.reserve.toDouble())),
             state.reserve, 5f..40f, 1f, { state.reserve = it; state.result = null },
-            "Varsayılan %10. Klima ve ısıtma tüketime ayrıca eklendiği için bu pay yalnızca beklenmeyen durumlar içindir."
+            L("Varsayılan %10. Klima ve ısıtma tüketime ayrıca eklendiği için bu pay yalnızca beklenmeyen durumlar içindir.")
         )
         SwitchSetting(
-            "Her durakta ${pctTo(state.maxCharge.toDouble())} kadar şarj et", state.chargeToMax, { state.chargeToMax = it; state.result = null },
-            "Kapalı (varsayılan): her durakta bir sonraki durağa yetecek kadar şarj edilir (en çok üst sınır); istasyona %10 civarında varılır, durak sayısı değişmez, yol kısalır. " +
-                "Açık: ara duraklarda üst sınıra kadar doldurulur; varışlar yüksek kalır, bekleme uzar."
+            L("Her durakta {0} kadar şarj et", pctTo(state.maxCharge.toDouble())), state.chargeToMax, { state.chargeToMax = it; state.result = null },
+            L("Kapalı (varsayılan): her durakta bir sonraki durağa yetecek kadar şarj edilir (en çok üst sınır); istasyona %10 civarında varılır, durak sayısı değişmez, yol kısalır. ") +
+                L("Açık: ara duraklarda üst sınıra kadar doldurulur; varışlar yüksek kalır, bekleme uzar.")
         )
         SliderSetting(
-            "Varış noktasında en az: ${pct(state.reserveDest.toDouble())}",
+            L("Varış noktasında en az: {0}", pct(state.reserveDest.toDouble())),
             state.reserveDest, 5f..40f, 1f, { state.reserveDest = it; state.result = null }
         )
         SliderSetting(
-            "Yolda şarj üst sınırı: ${pct(state.maxCharge.toDouble())}",
+            L("Yolda şarj üst sınırı: {0}", pct(state.maxCharge.toDouble())),
             state.maxCharge, 70f..100f, 5f, { state.maxCharge = it; state.result = null },
-            "%80 üstünde DC şarj belirgin yavaşlar. Küçük bataryalı araçlarda uzun boşluklar için %90 gerekebilir."
+            L("%80 üstünde DC şarj belirgin yavaşlar. Küçük bataryalı araçlarda uzun boşluklar için %90 gerekebilir.")
         )
         SliderSetting(
-            "Tüketim güven payı: ${pct(state.bufferPct.toDouble())}",
+            L("Tüketim güven payı: {0}", pct(state.bufferPct.toDouble())),
             state.bufferPct, 0f..30f, 1f, { state.bufferPct = it; state.result = null },
-            "Rüzgâr, yük gibi hesaba girmeyen etkiler için tüketime eklenir."
+            L("Rüzgâr, yük gibi hesaba girmeyen etkiler için tüketime eklenir.")
         )
         SliderSetting(
-            "Batarya sağlığı: ${pct(state.batteryHealth.toDouble())}",
+            L("Batarya sağlığı: {0}", pct(state.batteryHealth.toDouble())),
             state.batteryHealth, 70f..100f, 1f, { state.batteryHealth = it; state.result = null },
-            "Aracın gösterdiği batarya sağlığı (SoH). Kullanılabilir kapasite bu oranda azaltılır. Bilmiyorsan: " +
-                "3 yaşına kadar %100, 3-6 yaş için %93-95 makul bir tahmindir."
+            L("Aracın gösterdiği batarya sağlığı (SoH). Kullanılabilir kapasite bu oranda azaltılır. Bilmiyorsan: ") +
+                L("3 yaşına kadar %100, 3-6 yaş için %93-95 makul bir tahmindir.")
         )
         SwitchSetting(
-            "Yedek istasyon şartı", state.requireBackup, { state.requireBackup = it; state.result = null },
-            "Açıkken seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur."
+            L("Yedek istasyon şartı"), state.requireBackup, { state.requireBackup = it; state.result = null },
+            L("Açıkken seçilen durak çalışmazsa bir sonraki istasyona yetecek şarj bulunur.")
         )
 
         HorizontalDivider()
@@ -247,11 +247,11 @@ fun SettingsScreen(state: AppState) {
                 state.avoidHighways = false; state.avoidFerries = false; state.result = null
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Varsayılanlara dön") }
+        ) { Text(L("Varsayılanlara dön")) }
     }
     // Sabit alt cubuk: plan ekranina gecis
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        GradientButton("Rota planla", { state.screen = Screen.PLAN },
+        GradientButton(L("Rota planla"), { state.screen = Screen.PLAN },
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), icon = R.drawable.ic_route)
     }
     }
@@ -266,16 +266,16 @@ private fun OperatorPrefs(state: AppState) {
     val ex = state.excludedOps
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("İşletmeciler", style = MaterialTheme.typography.titleSmall)
+            Text(L("İşletmeciler"), style = MaterialTheme.typography.titleSmall)
             Text(
                 listOfNotNull(
-                    if (pref.isNotEmpty()) "Tercih: ${pref.size}" else null,
-                    if (ex.isNotEmpty()) "Hariç: ${ex.size}" else null
-                ).ifEmpty { listOf("Hepsi eşit") }.joinToString(" · "),
+                    if (pref.isNotEmpty()) L("Tercih: {0}", pref.size) else null,
+                    if (ex.isNotEmpty()) L("Hariç: {0}", ex.size) else null
+                ).ifEmpty { listOf(L("Hepsi eşit")) }.joinToString(" · "),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        OutlinedButton(onClick = { open = true }) { Text("Seç") }
+        OutlinedButton(onClick = { open = true }) { Text(L("Seç")) }
     }
     if (open) {
         // Liste: EPDK verisinde en cok DC istasyonu olan isletmeciler (fiyat tablosundaki adlariyla birlestirilmis)
@@ -287,16 +287,16 @@ private fun OperatorPrefs(state: AppState) {
         var e by remember { mutableStateOf(ex) }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { open = false },
-            title = { Text("İşletmeciler") },
+            title = { Text(L("İşletmeciler")) },
             text = {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
                     item {
-                        Text("Dokun: tercih (★) → hariç (✕) → nötr", style = MaterialTheme.typography.labelMedium,
+                        Text(L("Dokun: tercih (★) → hariç (✕) → nötr"), style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     items(names.size) { i ->
                         val n = names[i]
-                        val stateMark = when { n in p -> "★ tercih"; n in e -> "✕ hariç"; else -> "" }
+                        val stateMark = when { n in p -> L("★ tercih"); n in e -> L("✕ hariç"); else -> "" }
                         Row(Modifier.fillMaxWidth().clickable {
                             when {
                                 n in p -> { p = p - n; e = e + n }
@@ -310,8 +310,8 @@ private fun OperatorPrefs(state: AppState) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { state.preferredOps = p; state.excludedOps = e; state.result = null; open = false }) { Text("Kaydet") } },
-            dismissButton = { TextButton(onClick = { p = emptySet(); e = emptySet() }) { Text("Temizle") } }
+            confirmButton = { TextButton(onClick = { state.preferredOps = p; state.excludedOps = e; state.result = null; open = false }) { Text(L("Kaydet")) } },
+            dismissButton = { TextButton(onClick = { p = emptySet(); e = emptySet() }) { Text(L("Temizle")) } }
         )
     }
 }
@@ -321,7 +321,7 @@ private fun OperatorPrefs(state: AppState) {
 @Composable
 private fun CarIconPicker(state: AppState) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    Text("Haritada araç simgesi", style = MaterialTheme.typography.titleSmall)
+    Text(L("Haritada araç simgesi"), style = MaterialTheme.typography.titleSmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CAR_ICON_NAMES.forEachIndexed { i, name ->
             val color = CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first

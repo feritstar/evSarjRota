@@ -30,19 +30,19 @@ fun SplashScreen() {
     ) {
         Image(
             painter = painterResource(R.drawable.rota2go_logo),
-            contentDescription = "Rota2Go",
+            contentDescription = L("Rota2Go"),
             modifier = Modifier.size(168.dp)
         )
         Spacer(Modifier.height(24.dp))
-        Text("Rota2Go", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
+        Text(L("Rota2Go"), color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
         Text(
-            "Mola ver, şarj et, yola devam",
+            L("Mola ver, şarj et, yola devam"),
             color = Color(0xFF7FE3C9),
             style = MaterialTheme.typography.titleMedium
         )
         Spacer(Modifier.height(36.dp))
         CircularProgressIndicator(color = Color(0xFF53D6C6), modifier = Modifier.size(36.dp))
         Spacer(Modifier.height(12.dp))
-        Text("İstasyonlar ve rota yükleniyor…", color = Color(0xFFB8CCD6), style = MaterialTheme.typography.bodySmall)
+        Text(L("İstasyonlar ve rota yükleniyor…"), color = Color(0xFFB8CCD6), style = MaterialTheme.typography.bodySmall)
     }
 }

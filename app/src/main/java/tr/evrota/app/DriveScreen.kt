@@ -38,9 +38,9 @@ fun DriveScreen(state: AppState) {
     val r = Journey.planResult
     if (!Journey.active || Journey.freeActive || r == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Planlı yolculuk yok", style = MaterialTheme.typography.titleLarge)
-            Text("Plan sonucunda ‘Yola çık’a dokununca bu ekranda harita ve kalan duraklar görünür.")
-            OutlinedButton(onClick = { state.screen = Screen.HOME }) { Text("Ana sayfa") }
+            Text(L("Planlı yolculuk yok"), style = MaterialTheme.typography.titleLarge)
+            Text(L("Plan sonucunda ‘Yola çık’a dokununca bu ekranda harita ve kalan duraklar görünür."))
+            OutlinedButton(onClick = { state.screen = Screen.HOME }) { Text(L("Ana sayfa")) }
         }
         return
     }
@@ -62,12 +62,12 @@ fun DriveScreen(state: AppState) {
     val panel: @Composable (Modifier) -> Unit = { mod ->
         Column(mod) {
             Spacer(Modifier.size(6.dp))
-            Text("Kalan şarj durakları", style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold)
-            Text(if (now == null) "GPS bekleniyor" else String.format(TR, "rota km %.0f · varışta %s", now, pct(r.arriveDestSocPct)),
+            Text(L("Kalan şarj durakları"), style = MaterialTheme.typography.titleSmall, color = Tone.success, fontWeight = FontWeight.SemiBold)
+            Text(if (now == null) L("GPS bekleniyor") else String.format(TR, L("rota km %.0f · varışta %s"), now, pct(r.arriveDestSocPct)),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Spacer(Modifier.size(6.dp))
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (rest.isEmpty()) item { Text("Durak kalmadı; varışa gidiliyor.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (rest.isEmpty()) item { Text(L("Durak kalmadı; varışa gidiliyor."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(rest, key = { it.site.id }) { s ->
                     StopRow(s, dist(s)) {
                         Nav.detourTo(s.site.lat, s.site.lon)
@@ -102,9 +102,9 @@ private fun StopRow(s: PlanResult.Stop, distKm: Double, onGo: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(prettyName(s.site.name), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull("${num(s.site.maxKw())} kW", if (s.site.stations.size > 1) "${s.site.stations.size} ist." else null)
+            Text(listOfNotNull(L("{0} kW", num(s.site.maxKw())), if (s.site.stations.size > 1) L("{0} ist.", s.site.stations.size) else null)
                 .joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
-            Text("varış ${pct(s.arriveSocPct)} → ${pct(s.departSocPct)}", style = MaterialTheme.typography.labelSmall,
+            Text(L("varış {0} → {1}", pct(s.arriveSocPct), pct(s.departSocPct)), style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold, color = energyColor(s.arriveSocPct), maxLines = 1)
         }
         Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {

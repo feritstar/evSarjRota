@@ -50,7 +50,7 @@ fun GoToHost(state: AppState) {
     var error by remember(t) { mutableStateOf<String?>(null) }
     var working by remember(t) { mutableStateOf(false) }
     val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        if (res.values.none { it }) { error = "Yol tarifi için konum izni gerekli."; return@rememberLauncherForActivityResult }
+        if (res.values.none { it }) { error = L("Yol tarifi için konum izni gerekli."); return@rememberLauncherForActivityResult }
         working = true
         scope.launch {
             state.startSoc = soc
@@ -60,7 +60,7 @@ fun GoToHost(state: AppState) {
             state.freeMode = true
             runPlan(state, context)
             working = false
-            val err = state.planError ?: if (state.result == null) "Rota hazırlanamadı." else null
+            val err = state.planError ?: if (state.result == null) L("Rota hazırlanamadı.") else null
             if (err != null) error = err
             else {
                 Journey.startFree(context, state)
@@ -71,17 +71,17 @@ fun GoToHost(state: AppState) {
     }
     AlertDialog(
         onDismissRequest = { if (!working) GoTo.target = null },
-        title = { Text("${t.name} için yol tarifi") },
+        title = { Text(L("{0} için yol tarifi", t.name)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (working) Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("  " + state.busyText.ifBlank { "Rota hazırlanıyor…" })
+                    Text("  " + state.busyText.ifBlank { L("Rota hazırlanıyor…") })
                 } else {
-                    Text("Şu anki şarj (araç ekranındaki değer); serbest sürüş bu noktaya başlar.",
+                    Text(L("Şu anki şarj (araç ekranındaki değer); serbest sürüş bu noktaya başlar."),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Şarj", modifier = Modifier.weight(1f))
+                        Text(L("Şarj"), modifier = Modifier.weight(1f))
                         ValuePill(pct(soc.toDouble()))
                     }
                     EnergySlider(soc, { soc = Math.round(it).toFloat() }, 5f..100f)
@@ -89,7 +89,7 @@ fun GoToHost(state: AppState) {
                 error?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodySmall) }
             }
         },
-        confirmButton = { TextButton(enabled = !working, onClick = { error = null; perm.launch(tripPermissions()) }) { Text("Başlat") } },
-        dismissButton = { TextButton(enabled = !working, onClick = { GoTo.target = null }) { Text("Vazgeç") } }
+        confirmButton = { TextButton(enabled = !working, onClick = { error = null; perm.launch(tripPermissions()) }) { Text(L("Başlat")) } },
+        dismissButton = { TextButton(enabled = !working, onClick = { GoTo.target = null }) { Text(L("Vazgeç")) } }
     )
 }

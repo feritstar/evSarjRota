@@ -50,7 +50,7 @@ object AppData {
         if (json.isNullOrBlank()) null else {
             val o = org.json.JSONObject(json)
             val kwh = o.getDouble("kwh"); val wh = o.getDouble("wh"); val dc = o.getDouble("dc")
-            Vehicle(CUSTOM_ID, "Kendi aracım", o.optString("name", "Aracım"), "${kwh.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }} kWh net",
+            Vehicle(CUSTOM_ID, L("Kendi aracım"), o.optString("name", "Aracım"), L("{0} kWh net", kwh.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.toString() }),
                 kwh, wh, wh * 1.29, dc, dc * 0.65, o.optDouble("mass", 2000.0),
                 listOf("whKmCold", "dcAvgKw10to80", "massKg"), "kullanici").also { v -> v.grossKwh = kwh }
         }
@@ -58,33 +58,33 @@ object AppData {
 }
 
 enum class Screen(val title: String, val icon: ImageVector) {
-    HOME("Yolculuklarım", Icons.Filled.Home),
-    PLAN("Rota planla", Icons.Filled.Place),
-    RESULT("Son plan", Icons.Filled.List),
-    ONROAD("Yolda güncelle", Icons.Filled.Refresh),
-    PROFILE("Profil ve araç", Icons.Filled.Person),
-    SETTINGS("Planlama ayarları", Icons.Filled.Settings),
-    DATA("Veri güncelleme", Icons.Filled.Refresh),
-    ABOUT("Hakkında", Icons.Filled.Info),
-    FREE("Serbest sürüş", Icons.Filled.LocationOn),
-    FREE_SOC("Şarj durumu", Icons.Filled.Info),
-    DRIVE("Yolculuk haritası", Icons.Filled.LocationOn),
-    RECOVERY("Durak kaçtı", Icons.Filled.Warning),
-    FINDER("İstasyon bul", Icons.Filled.Search),
-    LOG("Sürüş geçmişi", Icons.Filled.DateRange)
+    HOME(L("Yolculuklarım"), Icons.Filled.Home),
+    PLAN(L("Rota planla"), Icons.Filled.Place),
+    RESULT(L("Son plan"), Icons.Filled.List),
+    ONROAD(L("Yolda güncelle"), Icons.Filled.Refresh),
+    PROFILE(L("Profil ve araç"), Icons.Filled.Person),
+    SETTINGS(L("Planlama ayarları"), Icons.Filled.Settings),
+    DATA(L("Veri güncelleme"), Icons.Filled.Refresh),
+    ABOUT(L("Hakkında"), Icons.Filled.Info),
+    FREE(L("Serbest sürüş"), Icons.Filled.LocationOn),
+    FREE_SOC(L("Şarj durumu"), Icons.Filled.Info),
+    DRIVE(L("Yolculuk haritası"), Icons.Filled.LocationOn),
+    RECOVERY(L("Durak kaçtı"), Icons.Filled.Warning),
+    FINDER(L("İstasyon bul"), Icons.Filled.Search),
+    LOG(L("Sürüş geçmişi"), Icons.Filled.DateRange)
 }
 
 /** Istasyon verisinin nereden geldigi. */
 enum class StationSource(val label: String) {
-    EMBEDDED("Gömülü koridor verisi (OpenChargeMap/OSM, Ankara–Avsallar)"),
-    EPDK("EPDK Serbest Erişim Platformu (Türkiye geneli)")
+    EMBEDDED(L("Gömülü koridor verisi (OpenChargeMap/OSM, Ankara–Avsallar)")),
+    EPDK(L("EPDK Serbest Erişim Platformu (Türkiye geneli)"))
 }
 
 /** Rota geometrisinin nereden geldigi. */
 enum class RouteSource(val label: String) {
-    EMBEDDED("Yaklaşık örnek rota (gömülü, rota motoru yok)"),
-    NETWORK("Gerçek yol (OSRM) + rakım (Open-Meteo)"),
-    CACHE("Gerçek yol (önbellekten)")
+    EMBEDDED(L("Yaklaşık örnek rota (gömülü, rota motoru yok)")),
+    NETWORK(L("Gerçek yol (OSRM) + rakım (Open-Meteo)")),
+    CACHE(L("Gerçek yol (önbellekten)"))
 }
 
 /** Yolda yapilan bir guncelleme kaydi. */

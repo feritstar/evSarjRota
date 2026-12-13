@@ -111,7 +111,7 @@ object Journey {
             refKm = a.km; refSoc = depart
             free?.let { it.confirmSoc(depart); refreshFree(it) }
             if (free == null && !a.expDepart.isNaN() && depart < a.expDepart - 5)
-                message = "Plandan düşük şarjla çıktın: ‘Yoldayım’dan planı güncelle"
+                message = L("Plandan düşük şarjla çıktın: ‘Yoldayım’dan planı güncelle")
         } else { refKm = null; refSoc = null }
         askCharge = null
     }
@@ -163,7 +163,7 @@ object Journey {
             CrowdStore.Kind.BROKEN -> {
                 a.site.stations.forEach { if (!state.excludedIds.contains(it.id)) state.excludedIds.add(it.id) }
                 val b = planResult?.stops?.firstOrNull { it.site.id == a.site.id }?.backup
-                message = "Arızalı bildirildi" + (b?.let { ". Yedek: ${prettyName(it.name)}" } ?: "") + ". ‘Yoldayım’dan planı güncelle"
+                message = L("Arızalı bildirildi") + (b?.let { L(". Yedek: {0}", prettyName(it.name)) } ?: "") + L(". ‘Yoldayım’dan planı güncelle")
             }
             CrowdStore.Kind.FREE -> {}
         }
@@ -174,7 +174,7 @@ object Journey {
         val q = queue ?: return
         val w = maxOf(0.0, (System.currentTimeMillis() - q.arrivedAt) / 60000.0)
         state.crowd.setWait(q.ts, w)
-        message = "Bekleme kaydedildi: ${num(w)} dk"
+        message = L("Bekleme kaydedildi: {0} dk", num(w))
         queue = null
     }
 
@@ -219,12 +219,12 @@ object Journey {
         nextName = targets.firstOrNull()?.name
         nextDistKm = null
         nextExpectedSoc = r.stops.firstOrNull()?.arriveSocPct
-        message = if (cruiseKmh < 110) "Önerilen azami hız: ${num(cruiseKmh)} km/h" else null
+        message = if (cruiseKmh < 110) L("Önerilen azami hız: {0} km/h", num(cruiseKmh)) else null
     }
 
     fun start(context: Context, state: AppState) {
         configure(state)
-        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Yolculuk",
+        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: L("Yolculuk"),
             if (state.planOffsetKm > 0) state.result?.paramsUsed?.startSocPct ?: state.startSoc.toDouble() else state.startSoc.toDouble())
         Nav.start(state)
         ContextCompat.startForegroundService(context, Intent(context, TripService::class.java))
@@ -239,7 +239,7 @@ object Journey {
         val sites = Site.build(state.route, state.stations, state.siteFilter())
         allSites = sites
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
-        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "Serbest sürüş", state.startSoc.toDouble())
+        startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: L("Serbest sürüş"), state.startSoc.toDouble())
         freeActive = true
         Nav.start(state)
         freeSoc = state.startSoc.toDouble()
@@ -275,13 +275,13 @@ object Journey {
     fun freeStatus(): String {
         val f = free ?: return ""
         val soc = num(f.socNow())
-        if (f.destinationReachable()) return "Tahmini şarj yüzde $soc. Şarjın varışa yetiyor."
+        if (f.destinationReachable()) return L("Tahmini şarj yüzde {0}. Şarjın varışa yetiyor.", soc)
         val next = freeAhead.firstOrNull { it.reachable && it.distKm > 0.5 }
         val ls = f.lastSafe()
         return buildString {
-            append("Tahmini şarj yüzde $soc, menzil yaklaşık ${num(f.rangeKm())} kilometre.")
-            next?.let { append(" En yakın istasyon ${num(it.distKm)} kilometre sonra: ${prettyName(it.site.name)}, ${num(it.site.maxKw())} kilovat.") }
-            ls?.let { append(" Menzilindeki son istasyon ${num(it.routeKm - f.km().let { k -> if (k.isNaN()) 0.0 else k })} kilometre sonra: ${prettyName(it.name)}.") }
+            append(L("Tahmini şarj yüzde {0}, menzil yaklaşık {1} kilometre.", soc, num(f.rangeKm())))
+            next?.let { append(L(" En yakın istasyon {0} kilometre sonra: {1}, {2} kilovat.", num(it.distKm), prettyName(it.site.name), num(it.site.maxKw()))) }
+            ls?.let { append(L(" Menzilindeki son istasyon {0} kilometre sonra: {1}.", num(it.routeKm - f.km().let { k -> if (k.isNaN()) 0.0 else k }), prettyName(it.name))) }
         }
     }
 
@@ -305,7 +305,7 @@ object Journey {
         lateral = listOf(o.site.lateralKm) + after.result.stops.map { it.site.lateralKm }
         plannedIds = (listOf(o.site.id) + after.result.stops.map { it.site.id }).toSet()
         nextName = first.name
-        message = "Önce ${first.name}: ${pct(o.departSocPct)}'e şarj"
+        message = L("Önce {0}: {1}'e şarj", first.name, pct(o.departSocPct))
         offer = null
         // Yol tarifi yeni duragi hedef listesinden kendisi alir (uygulama ici)
     }
@@ -351,22 +351,22 @@ object Journey {
         } else { nextName = null; nextDistKm = null }
         for (e in events) {
             val t = if (e.stop >= 0) m.stops()[e.stop] else null
-            val soc = t?.let { expectedAt(it.km) }?.let { ", tahmini şarj yüzde ${num(it)}" } ?: ""
+            val soc = t?.let { expectedAt(it.km) }?.let { L(", tahmini şarj yüzde {0}", num(it)) } ?: ""
             when (e.kind) {
-                TripMonitor.Kind.APPROACH_FAR -> say += "${num(e.distKm)} kilometre sonra şarj durağı: ${t!!.name}$soc."
-                TripMonitor.Kind.APPROACH_NEAR -> say += "${num(e.distKm)} kilometre sonra şarj durağı: ${t!!.name}. Sağ şeride geç."
-                TripMonitor.Kind.APPROACH_EXIT -> say += "Şimdi şarj durağı için çık: ${t!!.name}."
+                TripMonitor.Kind.APPROACH_FAR -> say += L("{0} kilometre sonra şarj durağı: {1}{2}.", num(e.distKm), t!!.name, soc)
+                TripMonitor.Kind.APPROACH_NEAR -> say += L("{0} kilometre sonra şarj durağı: {1}. Sağ şeride geç.", num(e.distKm), t!!.name)
+                TripMonitor.Kind.APPROACH_EXIT -> say += L("Şimdi şarj durağı için çık: {0}.", t!!.name)
                 TripMonitor.Kind.ARRIVED -> {
-                    message = "${t!!.name}: durağa varıldı"
-                    say += "Şarj durağına vardın. Soket durumunu uygulamadan bildirebilirsin."
+                    message = L("{0}: durağa varıldı", t!!.name)
+                    say += L("Şarj durağına vardın. Soket durumunu uygulamadan bildirebilirsin.")
                     targetSites.getOrNull(e.stop)?.let { askSocket = AskSocket(it, System.currentTimeMillis(), targetChargeMin.getOrElse(e.stop) { 0.0 }) }
                 }
                 TripMonitor.Kind.MISSED -> {
                     val km = currentKm ?: t!!.km
                     missed = Missed(e.stop, t!!.name, t.km, t.lat, t.lon, lateral.getOrElse(e.stop) { 0.0 }, km, expectedAt(km))
-                    say += "Dikkat! ${t.name} şarj durağını geçtin. Uygulamayı aç, seçenekleri gösteriyorum."
+                    say += L("Dikkat! {0} şarj durağını geçtin. Uygulamayı aç, seçenekleri gösteriyorum.", t.name)
                 }
-                TripMonitor.Kind.OFF_ROUTE -> message = "Rotanın dışındasın"
+                TripMonitor.Kind.OFF_ROUTE -> message = L("Rotanın dışındasın")
                 TripMonitor.Kind.BACK_ON_ROUTE -> message = null
                 TripMonitor.Kind.LEFT_STOP -> {
                     // Sirayi bildirip "sarja basladim" denmediyse bekleme: durakta kalis - planli sarj - ~5 dk
@@ -379,8 +379,8 @@ object Journey {
                     askCharge = AskCharge(t!!.name, t.km, expectedAt(t.km - 0.05) ?: Double.NaN, expectedAt(t.km + 0.05) ?: Double.NaN)
                 }
                 TripMonitor.Kind.DESTINATION -> {
-                    say += "Varış noktasına ulaştın. Yolculuk modu kapanıyor."
-                    m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge("Varış", it, expectedAt(it) ?: Double.NaN, Double.NaN) }
+                    say += L("Varış noktasına ulaştın. Yolculuk modu kapanıyor.")
+                    m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge(L("Varış"), it, expectedAt(it) ?: Double.NaN, Double.NaN) }
                 }
             }
         }
@@ -415,15 +415,15 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         super.onCreate()
         lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH_TRIP, "Yolculuk modu", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Durak uyarıları", NotificationManager.IMPORTANCE_HIGH).apply {
+        nm.createNotificationChannel(NotificationChannel(CH_TRIP, L("Yolculuk modu"), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH_ALERT, L("Durak uyarıları"), NotificationManager.IMPORTANCE_HIGH).apply {
             enableVibration(true)
         })
         tts = TextToSpeech(this, this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ServiceCompat.startForeground(this, ID_ONGOING, ongoing(if (Journey.free != null) "Serbest sürüş" else "Yolculuk modu açık", "GPS bekleniyor…"),
+        ServiceCompat.startForeground(this, ID_ONGOING, ongoing(if (Journey.free != null) L("Serbest sürüş") else L("Yolculuk modu açık"), L("GPS bekleniyor…")),
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         intent?.getStringExtra(EXTRA_SAY)?.let { speak(it) }
         if (fast == null) listen(false)
@@ -445,7 +445,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10_000L, 0f, this, Looper.getMainLooper())
         } catch (e: Exception) {
-            Journey.message = "Konum alınamıyor: izin ya da GPS kapalı"
+            Journey.message = L("Konum alınamıyor: izin ya da GPS kapalı")
         }
     }
 
@@ -479,11 +479,11 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         checkOffer(m)
         val d = Journey.nextDistKm
         listen(Nav.enabled || (d != null && d < 20) || Journey.offRoute || Journey.missed != null || Journey.offer != null)
-        val title = Journey.nextName?.let { "Sıradaki durak: $it" } ?: "Varış noktasına"
+        val title = Journey.nextName?.let { L("Sıradaki durak: {0}", it) } ?: L("Varış noktasına")
         val text = buildString {
-            d?.let { append(String.format(TR, "%.0f km", maxOf(it, 0.0))) }
-            Journey.nextExpectedSoc?.let { append(" · tahmini ${pct(it)}") }
-            Journey.message?.let { append(" · $it") }
+            d?.let { append(String.format(TR, L("%.0f km"), maxOf(it, 0.0))) }
+            Journey.nextExpectedSoc?.let { append(L(" · tahmini {0}", pct(it))) }
+            Journey.message?.let { append(" · ${it}") }
         }
         updateOngoing(title, text)
     }
@@ -508,40 +508,40 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         for (e in events) {
             val name = e.site?.let { prettyName(it.name) } ?: ""
             when (e.kind) {
-                FreeDrive.Kind.DESTINATION_REACHABLE -> speak("Tahmini şarjın varışa yetiyor. Gerekmedikçe uyarı vermeyeceğim.")
+                FreeDrive.Kind.DESTINATION_REACHABLE -> speak(L("Tahmini şarjın varışa yetiyor. Gerekmedikçe uyarı vermeyeceğim."))
                 FreeDrive.Kind.COMFORT_ZONE -> speak(
-                    if (e.site != null) "Tahmini şarjın yüzde ${num(e.socAtSite)}. Önümüzdeki 60 kilometrede ${e.count} uygun istasyon var. İlki ${num(e.distKm)} kilometre sonra: $name, ${num(e.site.maxKw())} kilovat."
-                    else "Tahmini şarjın yüzde ${num(e.socAtSite)}. Şarj için uygun bir istasyon aramaya başla.")
-                FreeDrive.Kind.GOOD_STATION_AHEAD -> speak("${num(e.distKm)} kilometre sonra $name: ${num(e.site!!.maxKw())} kilovat" +
-                    (e.site.priceTlKwh().takeIf { !it.isNaN() }?.let { ", kilovatsaati ${String.format(TR, "%.2f", it).replace(",", " virgül ")} lira" } ?: "") + ".")
-                FreeDrive.Kind.LAST_SAFE_FAR -> { vibrate(longArrayOf(0, 400, 200, 400)); speak("Dikkat. ${num(e.distKm)} kilometre sonra $name, menzilindeki son istasyon. Geçersen sıradakine yetmeyebilir.") }
-                FreeDrive.Kind.LAST_SAFE_NEAR -> { vibrate(longArrayOf(0, 600, 200, 600)); speak("3 kilometre sonra son güvenli istasyon: $name. Şarj için çık.") }
+                    if (e.site != null) L("Tahmini şarjın yüzde {0}. Önümüzdeki 60 kilometrede {1} uygun istasyon var. İlki {2} kilometre sonra: {3}, {4} kilovat.", num(e.socAtSite), e.count, num(e.distKm), name, num(e.site.maxKw()))
+                    else L("Tahmini şarjın yüzde {0}. Şarj için uygun bir istasyon aramaya başla.", num(e.socAtSite)))
+                FreeDrive.Kind.GOOD_STATION_AHEAD -> speak(L("{0} kilometre sonra {1}: {2} kilovat", num(e.distKm), name, num(e.site!!.maxKw())) +
+                    (e.site.priceTlKwh().takeIf { !it.isNaN() }?.let { L(", kilovatsaati {0} lira", String.format(TR, "%.2f", it).replace(",", " virgül ")) } ?: "") + ".")
+                FreeDrive.Kind.LAST_SAFE_FAR -> { vibrate(longArrayOf(0, 400, 200, 400)); speak(L("Dikkat. {0} kilometre sonra {1}, menzilindeki son istasyon. Geçersen sıradakine yetmeyebilir.", num(e.distKm), name)) }
+                FreeDrive.Kind.LAST_SAFE_NEAR -> { vibrate(longArrayOf(0, 600, 200, 600)); speak(L("3 kilometre sonra son güvenli istasyon: {0}. Şarj için çık.", name)) }
                 FreeDrive.Kind.PASSED_LAST_SAFE -> {
                     val s = e.site!!
                     Journey.missed = Journey.Missed(-1, name, s.routeKm, s.lat, s.lon, s.lateralKm, f.km(), f.socNow())
-                    speak("Dikkat! Menzilindeki son istasyonu geçtin. Uygulamayı aç, seçenekleri gösteriyorum.")
+                    speak(L("Dikkat! Menzilindeki son istasyonu geçtin. Uygulamayı aç, seçenekleri gösteriyorum."))
                     missedAlert()
                 }
-                FreeDrive.Kind.PERIODIC -> speak("En yakın istasyon ${num(e.distKm)} kilometre sonra: $name.")
-                FreeDrive.Kind.STOPPED_AT_STATION -> Journey.message = "$name: durdun"
+                FreeDrive.Kind.PERIODIC -> speak(L("En yakın istasyon {0} kilometre sonra: {1}.", num(e.distKm), name))
+                FreeDrive.Kind.STOPPED_AT_STATION -> Journey.message = L("{0}: durdun", name)
                 FreeDrive.Kind.LEFT_STATION -> {
                     Journey.askCharge = Journey.AskCharge(name, e.site!!.routeKm, e.socAtSite, Journey.ctxParams?.maxChargePct ?: 80.0)
                     askSocAlert(name)
                 }
-                FreeDrive.Kind.OFF_ROUTE -> Journey.message = "Rotanın dışındasın"
+                FreeDrive.Kind.OFF_ROUTE -> Journey.message = L("Rotanın dışındasın")
                 FreeDrive.Kind.BACK_ON_ROUTE -> Journey.message = null
                 FreeDrive.Kind.DESTINATION -> {
-                    Journey.askCharge = Journey.AskCharge("Varış", f.km(), f.socNow(), Double.NaN)
-                    speak("Varış noktasına ulaştın. Yolculuk modu kapanıyor."); finishTrip(); return
+                    Journey.askCharge = Journey.AskCharge(L("Varış"), f.km(), f.socNow(), Double.NaN)
+                    speak(L("Varış noktasına ulaştın. Yolculuk modu kapanıyor.")); finishTrip(); return
                 }
             }
         }
         val ls = f.lastSafe()
         val near = ls != null && !f.km().isNaN() && ls.routeKm - f.km() < 20
         listen(Nav.enabled || near || f.isOffRoute() || Journey.missed != null || (Journey.freeSoc ?: 100.0) <= FreeDrive.COMFORT_PCT + 5)
-        updateOngoing("Serbest sürüş · tahmini ${pct(f.socNow())}",
-            if (f.destinationReachable()) "Varışa yetiyor" else String.format(TR, "≈ %.0f km menzil", f.rangeKm()) +
-                (ls?.let { " · son güvenli: ${prettyName(it.name)}" } ?: ""))
+        updateOngoing(L("Serbest sürüş · tahmini {0}", pct(f.socNow())),
+            if (f.destinationReachable()) L("Varışa yetiyor") else String.format(TR, L("≈ %.0f km menzil"), f.rangeKm()) +
+                (ls?.let { L(" · son güvenli: {0}", prettyName(it.name)) } ?: ""))
     }
 
     /** Planli yolculuk: onumuzdeki 5,5–9 km'deki plan disi istasyon daha iyi mi? (arka planda, bir seferde bir aday) */
@@ -584,14 +584,14 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         Journey.offer = o
         val name = prettyName(o.site.name)
         val gain = when {
-            o.savedMin >= Opportunity.MIN_SAVED_MIN -> "kalan yolu yaklaşık ${num(o.savedMin)} dakika kısaltır"
-            else -> "yaklaşık ${num(o.savedTl)} lira daha ucuz"
+            o.savedMin >= Opportunity.MIN_SAVED_MIN -> L("kalan yolu yaklaşık {0} dakika kısaltır", num(o.savedMin))
+            else -> L("yaklaşık {0} lira daha ucuz", num(o.savedTl))
         }
         val d = Journey.currentKm?.let { o.siteKm - it } ?: 5.0
-        speak("${num(d)} kilometre sonra $name, ${num(o.site.maxKw())} kilovat: $gain. Girmek istersen uygulamadan onayla.")
+        speak(L("{0} kilometre sonra {1}, {2} kilovat: {3}. Girmek istersen uygulamadan onayla.", num(d), name, num(o.site.maxKw()), gain))
         val n = NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_ev_station)
-            .setContentTitle("Daha iyi istasyon: $name")
+            .setContentTitle(L("Daha iyi istasyon: {0}", name))
             .setContentText(gain.replaceFirstChar { it.uppercase() })
             .setAutoCancel(true)
             .setContentIntent(openApp(false))
@@ -602,8 +602,8 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     private fun askSocAlert(name: String) {
         val n = NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_battery_charging)
-            .setContentTitle("Şarj kaç?")
-            .setContentText("$name: geliş ve çıkış şarjını gir; tahminler ve tüketim ölçümü düzelsin")
+            .setContentTitle(L("Şarj kaç?"))
+            .setContentText(L("{0}: geliş ve çıkış şarjını gir; tahminler ve tüketim ölçümü düzelsin", name))
             .setAutoCancel(true)
             .setContentIntent(openApp(false))
             .build()
@@ -631,8 +631,8 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         vibrate(longArrayOf(0, 600, 200, 600, 200, 600))
         val n = NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_report)
-            .setContentTitle("Şarj durağını geçtin")
-            .setContentText("${m.name}: seçenekleri görmek için dokun")
+            .setContentTitle(L("Şarj durağını geçtin"))
+            .setContentText(L("{0}: seçenekleri görmek için dokun", m.name))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
@@ -693,5 +693,5 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     // Eski Android surumleri icin bos uygulamalar
     @Deprecated("eski API") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
     override fun onProviderEnabled(provider: String) {}
-    override fun onProviderDisabled(provider: String) { Journey.message = "GPS kapalı" }
+    override fun onProviderDisabled(provider: String) { Journey.message = L("GPS kapalı") }
 }

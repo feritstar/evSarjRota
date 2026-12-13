@@ -227,27 +227,48 @@ public final class Guidance {
             String toward = firstPart(MiniJson.str(st, "destinations", ""));
             String exitNo = firstPart(MiniJson.str(st, "exits", ""));
             int rx = (int) MiniJson.num(m, "exit", 0);
-            List<Lane> lanes = new ArrayList<>();
-            Object ints = st.get("intersections");
-            if (ints != null) {
-                List<Object> il = MiniJson.arr(ints);
-                if (!il.isEmpty()) {
-                    Object lo = MiniJson.obj(il.get(0)).get("lanes");
-                    if (lo != null) for (Object x : MiniJson.arr(lo)) {
-                        Map<String, Object> lm = MiniJson.obj(x);
-                        List<String> ind = new ArrayList<>();
-                        Object io = lm.get("indications");
-                        if (io != null) for (Object y : MiniJson.arr(io)) ind.add(String.valueOf(y));
-                        lanes.add(new Lane(ind, Boolean.TRUE.equals(lm.get("valid"))));
+            double[] p = all.get(gi);
+            // Seritler: once manevra kavsagindaki; anlamli degilse onceki adimin manevraya 400 m'ye kadar yakin kavsaklari
+            // (serit secimi kavsaktan once yapilir; OSM'de serit etiketi cogu zaman yaklasma kesiminde)
+            List<Lane> lanes = lanesAt(st, 0);
+            int ri = raw.indexOf(r);
+            if (!lanesUseful(lanes) && ri > 0) {
+                @SuppressWarnings("unchecked") Map<String, Object> prevSt = (Map<String, Object>) raw.get(ri - 1)[0];
+                Object pi = prevSt.get("intersections");
+                if (pi != null) {
+                    List<Object> il = MiniJson.arr(pi);
+                    for (int k = il.size() - 1; k >= 0; k--) {
+                        List<Object> loc = MiniJson.arr(MiniJson.obj(il.get(k)).get("location"));
+                        if (loc == null || loc.size() < 2) continue;
+                        double d = Geo.distKm(p[0], p[1], ((Number) loc.get(1)).doubleValue(), ((Number) loc.get(0)).doubleValue());
+                        if (d > 0.4) break;
+                        List<Lane> c = lanesAt(prevSt, k);
+                        if (lanesUseful(c)) { lanes = c; break; }
                     }
                 }
             }
-            double[] p = all.get(gi);
             boolean arrival = t == DESTINATION || t == DESTINATION_LEFT || t == DESTINATION_RIGHT;
             out.add(new Maneuver(t, name, toward, exitNo, rx, cum[gi], MiniJson.num(st, "distance", 0) / 1000.0, p[0], p[1], leg,
                 arrival && leg == lastLeg, lanes));
         }
         return new Guidance(all, out, MiniJson.num(route, "duration", 0) / 60.0);
+    }
+
+    private static List<Lane> lanesAt(Map<String, Object> step, int idx) {
+        List<Lane> lanes = new ArrayList<>();
+        Object ints = step.get("intersections");
+        if (ints == null) return lanes;
+        List<Object> il = MiniJson.arr(ints);
+        if (idx >= il.size()) return lanes;
+        Object lo = MiniJson.obj(il.get(idx)).get("lanes");
+        if (lo != null) for (Object x : MiniJson.arr(lo)) {
+            Map<String, Object> lm = MiniJson.obj(x);
+            List<String> ind = new ArrayList<>();
+            Object io = lm.get("indications");
+            if (io != null) for (Object y : MiniJson.arr(io)) ind.add(String.valueOf(y));
+            lanes.add(new Lane(ind, Boolean.TRUE.equals(lm.get("valid"))));
+        }
+        return lanes;
     }
 
     private static String firstPart(String s) {

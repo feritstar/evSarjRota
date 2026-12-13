@@ -116,7 +116,7 @@ public final class Navigator {
             if (after >= 0 && !m.isArrival()) {
                 Guidance.Maneuver m2 = g.maneuvers.get(after);
                 if ((m2.km - m.km) * 1000 < 250) {
-                    s += ", ardından " + Guidance.lower(Guidance.action(m2));
+                    s += (I18n.en() ? ", then " : ", ardından ") + Guidance.lower(Guidance.action(m2));
                     saidMid[after] = saidFar[after] = true; // ayrica orta mesafe anonsu yapilmaz
                 }
             }
@@ -132,6 +132,7 @@ public final class Navigator {
 
     private String straight(double d, Guidance.Maneuver m) {
         long km = d >= 20000 ? Math.round(d / 5000.0) * 5 : Math.round(d / 1000.0);
+        if (I18n.en()) return "Continue straight for " + km + " kilometers" + (m.isArrival() ? "." : ", then " + Guidance.lower(Guidance.action(m)) + ".");
         return km + " kilometre boyunca düz devam edin" + (m.isArrival() ? "." : ", sonra " + Guidance.lower(Guidance.action(m)) + ".");
     }
 

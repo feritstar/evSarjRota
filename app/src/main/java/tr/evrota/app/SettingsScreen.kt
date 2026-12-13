@@ -53,6 +53,7 @@ fun SettingsScreen(state: AppState) {
             }
         }
         CarIconPicker(state)
+        LanguagePicker()
         SectionTitle(L("Sesli uyarılar"))
         SwitchSetting(L("Sesli yol tarifi komutları"), state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },
             help = L("Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca \"300 metre sonra sağa dönün\" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil)."))
@@ -341,5 +342,39 @@ private fun CarIconPicker(state: AppState) {
         CAR_COLORS.forEachIndexed { i, (_, label) ->
             FilterChip(selected = state.carIconColor == i, onClick = { state.carIconColor = i }, label = { Text(label) })
         }
+    }
+}
+
+
+/** Dil: Sistem / Türkçe / English. Degisince uygulama yeniden baslar (yolculuk surerken degistirilemez). */
+@Composable
+private fun LanguagePicker() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val cur = remember { RotaApp.languagePref(ctx) }
+    var pending by remember { mutableStateOf<String?>(null) }
+    Text(L("Dil / Language"), style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("system" to L("Telefonun dili"), "tr" to "Türkçe", "en" to "English").forEach { (k, label) ->
+            FilterChip(selected = cur == k, onClick = { if (k != cur) pending = k }, label = { Text(label) })
+        }
+    }
+    pending?.let { k ->
+        val busy = Journey.active
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { Text(L("Dil değişikliği")) },
+            text = { Text(if (busy) L("Yolculuk sürerken dil değiştirilemez. Yolculuğu bitirince tekrar dene.")
+                          else L("Uygulama yeni dille yeniden başlatılacak.")) },
+            confirmButton = {
+                if (!busy) TextButton(onClick = {
+                    ctx.getSharedPreferences("evrota", android.content.Context.MODE_PRIVATE).edit().putString("lang", k).commit()
+                    val i = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+                    i?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    ctx.startActivity(i)
+                    Runtime.getRuntime().exit(0)
+                }) { Text(L("Yeniden başlat")) }
+            },
+            dismissButton = { TextButton(onClick = { pending = null }) { Text(L("Vazgeç")) } }
+        )
     }
 }

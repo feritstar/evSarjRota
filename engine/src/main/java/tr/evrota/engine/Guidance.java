@@ -90,6 +90,7 @@ public final class Guidance {
     /** "Sağdaki iki şeridi kullanın", "Sol şeride geçin", "Ortadaki şeritleri kullanın"; anlamsizsa bos. */
     public static String lanePhrase(List<Lane> l) {
         if (!lanesUseful(l)) return "";
+        if (I18n.en()) return lanePhraseEn(l);
         int n = l.size(), first = -1, last = -1, count = 0;
         for (int i = 0; i < n; i++) if (l.get(i).valid) { if (first < 0) first = i; last = i; count++; }
         boolean contiguous = last - first + 1 == count;
@@ -98,6 +99,18 @@ public final class Guidance {
         if (count == 1) return side.equals("orta") ? "Ortadaki şeride geçin" : cap(side) + " şeride geçin";
         String c = count < NUM.length ? NUM[count] : String.valueOf(count);
         return side.equals("orta") ? "Ortadaki şeritleri kullanın" : cap(side) + "daki " + c + " şeridi kullanın";
+    }
+
+    private static final String[] NUM_EN = {"", "one", "two", "three", "four", "five", "six"};
+
+    private static String lanePhraseEn(List<Lane> l) {
+        int n = l.size(), first = -1, last = -1, count = 0;
+        for (int i = 0; i < n; i++) if (l.get(i).valid) { if (first < 0) first = i; last = i; count++; }
+        if (last - first + 1 != count) return "Use the indicated lanes";
+        String side = last == n - 1 ? "right" : first == 0 ? "left" : "middle";
+        if (count == 1) return "Use the " + side + " lane";
+        String c = count < NUM_EN.length ? NUM_EN[count] : String.valueOf(count);
+        return side.equals("middle") ? "Use the middle lanes" : "Use the " + c + " " + side + " lanes";
     }
 
     /** Yol cizgisi [enlem, boylam]. */
@@ -343,6 +356,7 @@ public final class Guidance {
 
     /** Eylem: "Sağa dönün", "Sağdan çıkın", "Dönel kavşaktan ikinci çıkıştan çıkın" ... */
     public static String action(Maneuver m) {
+        if (I18n.en()) return actionEn(m);
         switch (m.type) {
             case START: case START_RIGHT: case START_LEFT: return "Yola çıkın";
             case DESTINATION: return m.finalArrival ? "Varış noktanıza ulaşıyorsunuz" : "Ara durağınıza ulaşıyorsunuz";
@@ -376,6 +390,12 @@ public final class Guidance {
 
     /** Ekranda gosterilecek tam cumle: eylem + yon/sokak. */
     public static String phrase(Maneuver m) {
+        if (I18n.en()) {
+            String a = cap(actionEn(m));
+            if (m.isArrival()) return a;
+            if (!m.toward.isEmpty()) return a + " towards " + m.toward;
+            return m.street.isEmpty() ? a : a + " onto " + m.street;
+        }
         String a = cap(action(m));
         if (m.isArrival()) return a;
         String where = !m.toward.isEmpty() ? m.toward + " yönüne" : m.street;
@@ -384,6 +404,17 @@ public final class Guidance {
 
     /** "300 metre sonra", "1 buçuk kilometre sonra", "2 kilometre sonra". */
     public static String distPhrase(double meters) {
+        if (I18n.en()) {
+            if (meters < 1000) {
+                long r = meters >= 200 ? Math.round(meters / 50.0) * 50 : Math.max(10, Math.round(meters / 10.0) * 10);
+                return r >= 1000 ? "In 1 kilometer" : "In " + r + " meters";
+            }
+            double h = Math.round(meters / 500.0) / 2.0;
+            long w = (long) Math.floor(h);
+            boolean half = h - w > 0.25;
+            if (w == 0) return "In half a kilometer";
+            return "In " + w + (half ? ".5" : "") + (w == 1 && !half ? " kilometer" : " kilometers");
+        }
         if (meters < 1000) {
             long r = meters >= 200 ? Math.round(meters / 50.0) * 50 : Math.max(10, Math.round(meters / 10.0) * 10);
             if (r >= 1000) return "1 kilometre sonra";
@@ -400,7 +431,41 @@ public final class Guidance {
     public static String distShort(double meters) {
         if (meters < 1000) return (meters >= 200 ? Math.round(meters / 50.0) * 50 : Math.round(meters / 10.0) * 10) + " m";
         double km = meters / 1000.0;
-        return km < 10 ? String.format(new Locale("tr", "TR"), "%.1f km", km) : Math.round(km) + " km";
+        return km < 10 ? String.format(I18n.locale(), "%.1f km", km) : Math.round(km) + " km";
+    }
+
+    private static final String[] ORD_EN = {"", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"};
+
+    static String actionEn(Maneuver m) {
+        switch (m.type) {
+            case START: case START_RIGHT: case START_LEFT: return "Head out";
+            case DESTINATION: return m.finalArrival ? "You are approaching your destination" : "You are approaching your stop";
+            case DESTINATION_RIGHT: return m.finalArrival ? "Your destination is on the right" : "Your stop is on the right";
+            case DESTINATION_LEFT: return m.finalArrival ? "Your destination is on the left" : "Your stop is on the left";
+            case BECOMES: case CONTINUE: case STAY_STRAIGHT: return "Continue straight";
+            case SLIGHT_RIGHT: return "Bear right";
+            case RIGHT: return "Turn right";
+            case SHARP_RIGHT: return "Make a sharp right";
+            case UTURN_RIGHT: case UTURN_LEFT: return "Make a U-turn";
+            case SHARP_LEFT: return "Make a sharp left";
+            case LEFT: return "Turn left";
+            case SLIGHT_LEFT: return "Bear left";
+            case RAMP_STRAIGHT: return "Take the ramp straight ahead";
+            case RAMP_RIGHT: return "Take the ramp on the right";
+            case RAMP_LEFT: return "Take the ramp on the left";
+            case EXIT_RIGHT: return m.exitNo.isEmpty() ? "Take the exit on the right" : "Take exit " + m.exitNo + " on the right";
+            case EXIT_LEFT: return m.exitNo.isEmpty() ? "Take the exit on the left" : "Take exit " + m.exitNo + " on the left";
+            case STAY_RIGHT: return "Keep right";
+            case STAY_LEFT: return "Keep left";
+            case MERGE: case MERGE_RIGHT: case MERGE_LEFT: return "Merge";
+            case ROUNDABOUT_ENTER:
+                return m.roundaboutExit > 0 && m.roundaboutExit < ORD_EN.length
+                    ? "At the roundabout, take the " + ORD_EN[m.roundaboutExit] + " exit" : "Enter the roundabout";
+            case ROUNDABOUT_EXIT: return "Exit the roundabout";
+            case FERRY_ENTER: return "Board the ferry";
+            case FERRY_EXIT: return "Leave the ferry";
+            default: return "Continue";
+        }
     }
 
     static String cap(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
@@ -410,6 +475,7 @@ public final class Guidance {
         // "K-15 numaralı çıkıştan" gibi kod ile baslayan cumleler oldugu gibi kalir
         String first = s.split(" ", 2)[0];
         if (s.isEmpty() || first.matches(".*\\d.*")) return s;
+        if (I18n.en()) return s.substring(0, 1).toLowerCase(java.util.Locale.ENGLISH) + s.substring(1);
         return s.substring(0, 1).toLowerCase(new Locale("tr", "TR")) + s.substring(1);
     }
 

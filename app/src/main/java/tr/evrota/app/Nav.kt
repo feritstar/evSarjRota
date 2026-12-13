@@ -46,6 +46,8 @@ object Nav {
         private set
     var banner by mutableStateOf<Banner?>(null)
     var status by mutableStateOf<String?>(null)
+    /** Son yol tarifi istegi basarisiz (seritte "Başka haritada aç" gosterilir). */
+    var failed by mutableStateOf(false)
 
     private var route: Route? = null
     /** Kullanicinin listeden sectigi istasyon: once oraya gidilir, varinca (150 m) kalkar. */
@@ -173,12 +175,13 @@ object Nav {
             try {
                 val g = Guidance.parse(RouteRepository.httpPost(RouteRepository.VALHALLA, body))
                 main.post {
-                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null }
+                    if (enabled) { navigator = Navigator(g); targetsSig = s; status = null; failed = false }
                     fetching = false
                 }
             } catch (e: Exception) {
                 main.post {
                     failMs = System.currentTimeMillis(); fetching = false
+                    failed = true
                     status = L("Yol tarifi alınamadı ({0}); 30 sn sonra yeniden denenecek", e.message ?: L("bağlantı"))
                 }
             }
@@ -230,7 +233,7 @@ fun NavBanner() {
             Text(st ?: "", style = MaterialTheme.typography.labelLarge, color = Tone.warn, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f))
             // Yalnizca yol servisi yanit vermezse: elle, siradaki hedefi baska haritada acma (otomatik acilmaz)
-            if (st?.startsWith("Yol tarifi alınamadı") == true) {
+            if (Nav.failed) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 androidx.compose.material3.TextButton(onClick = {
                     Nav.firstTarget()?.let { openPoint(ctx, it[0], it[1], L("Hedef")) }

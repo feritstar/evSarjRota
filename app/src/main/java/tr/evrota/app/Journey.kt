@@ -513,7 +513,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
                     if (e.site != null) L("Tahmini şarjın yüzde {0}. Önümüzdeki 60 kilometrede {1} uygun istasyon var. İlki {2} kilometre sonra: {3}, {4} kilovat.", num(e.socAtSite), e.count, num(e.distKm), name, num(e.site.maxKw()))
                     else L("Tahmini şarjın yüzde {0}. Şarj için uygun bir istasyon aramaya başla.", num(e.socAtSite)))
                 FreeDrive.Kind.GOOD_STATION_AHEAD -> speak(L("{0} kilometre sonra {1}: {2} kilovat", num(e.distKm), name, num(e.site!!.maxKw())) +
-                    (e.site.priceTlKwh().takeIf { !it.isNaN() }?.let { L(", kilovatsaati {0} lira", String.format(TR, "%.2f", it).replace(",", " virgül ")) } ?: "") + ".")
+                    (e.site.priceTlKwh().takeIf { !it.isNaN() }?.let { L(", kilovatsaati {0} lira", String.format(TR, "%.2f", it).let { x -> if (tr.evrota.engine.I18n.en()) x else x.replace(",", " virgül ") }) } ?: "") + ".")
                 FreeDrive.Kind.LAST_SAFE_FAR -> { vibrate(longArrayOf(0, 400, 200, 400)); speak(L("Dikkat. {0} kilometre sonra {1}, menzilindeki son istasyon. Geçersen sıradakine yetmeyebilir.", num(e.distKm), name)) }
                 FreeDrive.Kind.LAST_SAFE_NEAR -> { vibrate(longArrayOf(0, 600, 200, 600)); speak(L("3 kilometre sonra son güvenli istasyon: {0}. Şarj için çık.", name)) }
                 FreeDrive.Kind.PASSED_LAST_SAFE -> {
@@ -649,7 +649,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         val t = tts ?: return
         if (status == TextToSpeech.SUCCESS) {
-            val r = t.setLanguage(Locale.forLanguageTag("tr-TR"))
+            val r = t.setLanguage(tr.evrota.engine.I18n.locale())
             ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
             t.setAudioAttributes(navAttrs())
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {

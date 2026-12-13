@@ -180,10 +180,11 @@ fun SoftCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
 /** Yer turu simgesi. */
 @DrawableRes
 fun placeIcon(kind: String): Int = when {
-    kind.startsWith("dinlenme") -> R.drawable.ic_rest
-    kind.startsWith("akaryakıt") -> R.drawable.ic_fuel
-    kind.startsWith("şehir") -> R.drawable.ic_city
-    kind == "otel" -> R.drawable.ic_hotel
+    // Tur metni motorda secili dile cevrilir; karsilastirma da ayni ceviriyle
+    kind == L("dinlenme tesisi") -> R.drawable.ic_rest
+    kind == L("akaryakıt istasyonu") -> R.drawable.ic_fuel
+    kind.startsWith(L("şehir merkezi")) -> R.drawable.ic_city
+    kind == L("otel") -> R.drawable.ic_hotel
     else -> R.drawable.ic_ev_station
 }
 

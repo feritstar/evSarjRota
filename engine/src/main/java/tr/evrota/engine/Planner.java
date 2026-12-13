@@ -37,44 +37,44 @@ public final class Planner {
         }
         if (p.maxDriveMin > 0) {
             p.maxDriveMin = 0;
-            relaxed.add(String.format("%.0f dakikada bir mola kuralı bu rotada sağlanamadı; daha uzun bacaklar var.", params.maxDriveMin));
+            relaxed.add(String.format(I18n.locale(), I18n.t("%.0f dakikada bir mola kuralı bu rotada sağlanamadı; daha uzun bacaklar var."), params.maxDriveMin));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (p.chargeToMax) {
             p.chargeToMax = false;
-            relaxed.add(String.format("Bazı duraklarda %%%.0f'e kadar şarj etmek yerine gereken kadar şarj edilecek.", params.maxChargePct));
+            relaxed.add(String.format(I18n.locale(), I18n.t("Bazı duraklarda %%%.0f'e kadar şarj etmek yerine gereken kadar şarj edilecek."), params.maxChargePct));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (p.reserveAtStationPct > 15) {
             p.reserveAtStationPct = 15;
-            relaxed.add(String.format("DİKKAT: İstasyonlar seyrek; istasyona varış alt sınırı %%%.0f yerine %%15 alındı.", params.reserveAtStationPct));
+            relaxed.add(String.format(I18n.locale(), I18n.t("DİKKAT: İstasyonlar seyrek; istasyona varış alt sınırı %%%.0f yerine %%15 alındı."), params.reserveAtStationPct));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (p.maxChargePct < 90) {
             p.maxChargePct = 90;
-            relaxed.add("DİKKAT: Uzun istasyon boşluğu nedeniyle bazı duraklarda %90'a kadar şarj gerekiyor (%80 üstü şarj yavaştır).");
+            relaxed.add(I18n.t("DİKKAT: Uzun istasyon boşluğu nedeniyle bazı duraklarda %90'a kadar şarj gerekiyor (%80 üstü şarj yavaştır)."));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (p.requireBackup) {
             p.requireBackup = false;
-            relaxed.add("DİKKAT: Yedek istasyon şartı sağlanamadı. 'KRİTİK' işaretli durak çalışmazsa bir sonraki istasyona yetmeyebilir.");
+            relaxed.add(I18n.t("DİKKAT: Yedek istasyon şartı sağlanamadı. 'KRİTİK' işaretli durak çalışmazsa bir sonraki istasyona yetmeyebilir."));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (p.reserveAtStationPct > 10 || p.maxChargePct < 100) {
             p.reserveAtStationPct = Math.min(p.reserveAtStationPct, 10);
             p.maxChargePct = 100;
-            relaxed.add("DİKKAT: Plan ancak istasyona %10 ile girip %100'e kadar şarj ederek mümkün. Yavaş gidin, istasyonları önceden arayın.");
+            relaxed.add(I18n.t("DİKKAT: Plan ancak istasyona %10 ile girip %100'e kadar şarj ederek mümkün. Yavaş gidin, istasyonları önceden arayın."));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
         if (!p.forcedStationIds.isEmpty()) {
             p.forcedStationIds = new java.util.HashSet<>();
-            relaxed.add("Seçtiğin zorunlu şarj durağıyla güvenli plan çıkmadı; durak serbest bırakıldı.");
+            relaxed.add(I18n.t("Seçtiğin zorunlu şarj durağıyla güvenli plan çıkmadı; durak serbest bırakıldı."));
             r = plan(p);
             if (r.feasible) return withExtraWarnings(r, relaxed);
         }
@@ -300,22 +300,22 @@ public final class Planner {
 
         List<String> w = new ArrayList<>();
         for (PlanResult.Stop s : stops) {
-            if (s.site.dcSockets() <= 1) w.add(s.site.name + ": tek DC soket görünüyor; doluysa/arızalıysa yedek durağa geç.");
-            if (s.site.onlyHotels()) w.add(s.site.name + ": otel istasyonu; misafir dışına kapalı olabilir, önceden ara.");
-            if (s.site.anyKwEstimated()) w.add(String.format("%s: kW bilgisi kaynakta yok; en düşük DC gücü (%.0f kW) varsayıldı. Gerçek güç daha yüksekse şarj daha kısa sürer.", s.site.name, Station.UNKNOWN_KW_ASSUMED));
-            if (s.site.lateralKm > 0) w.add(String.format("%s: rotadan yaklaşık %.1f km sapma.", s.site.name, s.site.lateralKm));
-            if (!p.requireBackup && s.critical(0)) w.add("KRİTİK: " + s.site.name + " çalışmazsa sonraki istasyona yetmeyebilir.");
+            if (s.site.dcSockets() <= 1) w.add(I18n.t("{0}: tek DC soket görünüyor; doluysa/arızalıysa yedek durağa geç.", s.site.name));
+            if (s.site.onlyHotels()) w.add(I18n.t("{0}: otel istasyonu; misafir dışına kapalı olabilir, önceden ara.", s.site.name));
+            if (s.site.anyKwEstimated()) w.add(String.format(I18n.locale(), I18n.t("%s: kW bilgisi kaynakta yok; en düşük DC gücü (%.0f kW) varsayıldı. Gerçek güç daha yüksekse şarj daha kısa sürer."), s.site.name, Station.UNKNOWN_KW_ASSUMED));
+            if (s.site.lateralKm > 0) w.add(String.format(I18n.locale(), I18n.t("%s: rotadan yaklaşık %.1f km sapma."), s.site.name, s.site.lateralKm));
+            if (!p.requireBackup && s.critical(0)) w.add(I18n.t("KRİTİK: {0} çalışmazsa sonraki istasyona yetmeyebilir.", s.site.name));
         }
         String period = null;
         for (PlanResult.Stop s : stops) {
-            if (s.waitMin >= 10) w.add(String.format("%s: yoğunluk %s, ~%.0f dk bekleme olabilir (tahmin%s). Yedek: %s.",
+            if (s.waitMin >= 10) w.add(String.format(I18n.locale(), I18n.t("%s: yoğunluk %s, ~%.0f dk bekleme olabilir (tahmin%s). Yedek: %s."),
                     s.site.name, s.busyLevel.label.toLowerCase(java.util.Locale.ROOT), s.waitMin,
-                    s.busyPeriod != null ? ", " + s.busyPeriod : "", s.backup != null ? s.backup.name : "varış noktası"));
+                    s.busyPeriod != null ? ", " + s.busyPeriod : "", s.backup != null ? s.backup.name : I18n.t("varış noktası")));
             if (period == null && s.busyPeriod != null && s.waitMin >= 3) period = s.busyPeriod;
         }
-        if (period != null) w.add(0, "Yoğun dönem: " + period + ". Plan, beklemesi düşük (çok soketli) istasyonları tercih etti; beklemeler toplam süreye eklendi.");
+        if (period != null) w.add(0, I18n.t("Yoğun dönem: {0}. Plan, beklemesi düşük (çok soketli) istasyonları tercih etti; beklemeler toplam süreye eklendi.", period));
         if (!vehicle.estimatedFields.isEmpty())
-            w.add("Araç verisinde tahmini alanlar: " + vehicle.estimatedFields + ".");
+            w.add(I18n.t("Araç verisinde tahmini alanlar: {0}.", vehicle.estimatedFields));
         PlanResult res = new PlanResult(true, stops, route.totalKm(), drive, charge, drive + charge + waitTotal, arriveDest,
                 lastLegKm, t[last[0]][n + 1], whKm, w, p);
         res.waitMin = waitTotal;
@@ -343,7 +343,7 @@ public final class Planner {
         double window = p.maxChargePct - p.reserveAtStationPct;
         double firstLeg = legPct(0, Math.min(1, n + 1), p);
         if (p.startSocPct - firstLeg < p.reserveAtStationPct && n > 0)
-            return String.format("Başlangıç şarjı (%%%.0f) ilk istasyona (%s, km %.0f) rezervle yetmiyor. Yola çıkmadan şarj et.",
+            return String.format(I18n.locale(), I18n.t("Başlangıç şarjı (%%%.0f) ilk istasyona (%s, km %.0f) rezervle yetmiyor. Yola çıkmadan şarj et."),
                     p.startSocPct, sites.get(0).name, sites.get(0).routeKm);
         double worst = 0; int wi = 0;
         for (int i = 1; i <= n; i++) {
@@ -352,11 +352,11 @@ public final class Planner {
         }
         if (worst > window) {
             String a = sites.get(wi - 1).name;
-            String b = wi + 1 <= n ? sites.get(wi).name : "varış noktası";
-            return String.format("%s → %s arası batarya penceresini aşıyor (gereken %%%.0f, kullanılabilir %%%.0f). Rezervi düşür, şarj üst sınırını yükselt ya da bu aralığa istasyon ekle.",
+            String b = wi + 1 <= n ? sites.get(wi).name : I18n.t("varış noktası");
+            return String.format(I18n.locale(), I18n.t("%s → %s arası batarya penceresini aşıyor (gereken %%%.0f, kullanılabilir %%%.0f). Rezervi düşür, şarj üst sınırını yükselt ya da bu aralığa istasyon ekle."),
                     a, b, worst, window);
         }
-        return "Verilen kısıtlarla güvenli plan bulunamadı.";
+        return I18n.t("Verilen kısıtlarla güvenli plan bulunamadı.");
     }
 
     public List<Site> sites() { return Collections.unmodifiableList(sites); }

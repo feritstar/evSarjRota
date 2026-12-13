@@ -11,7 +11,7 @@ public final class EnergyModel {
         public final String label;
         /** Koridor icin varsayilan ortalama sicaklik (C) - tahmin. */
         public final double defaultTempC;
-        Season(String label, double t) { this.label = label; this.defaultTempC = t; }
+        Season(String label, double t) { this.label = I18n.t(label); this.defaultTempC = t; }
 
         /** Ay (1-12) -> mevsim. Ara-Sub kis, Haz-Eyl yaz, digerleri ara mevsim. */
         public static Season ofMonth(int month) {

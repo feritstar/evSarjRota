@@ -122,11 +122,11 @@ public final class Site {
             if (s.nearServices || n.contains("dinlenme") || n.contains("mola") || n.contains("tesis")) services = true;
             if (s.nearFuel || s.restArea) fuel = true;
         }
-        if (services) return "dinlenme tesisi";
-        if (fuel) return "akaryakıt istasyonu";
-        if (isTownCenter()) return onlyHotels() ? "şehir merkezi, otel" : "şehir merkezi";
-        if (onlyHotels()) return "otel";
-        return poiChecked() ? "tenha konum" : "";
+        if (services) return I18n.t("dinlenme tesisi");
+        if (fuel) return I18n.t("akaryakıt istasyonu");
+        if (isTownCenter()) return onlyHotels() ? I18n.t("şehir merkezi, otel") : I18n.t("şehir merkezi");
+        if (onlyHotels()) return I18n.t("otel");
+        return poiChecked() ? I18n.t("tenha konum") : "";
     }
 
     /** Tum istasyonlar otel ise erisim kisitli olabilir. */

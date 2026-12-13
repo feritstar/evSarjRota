@@ -36,7 +36,7 @@ public final class Replanner {
      */
     public static Replan planFrom(Route full, Collection<Station> stations, Set<String> excluded, Vehicle v,
                                   PlanParams p, double fromKm, double socNow, Site.Filter filter) {
-        Route sub = full.subRoute(fromKm, "Mevcut konum");
+        Route sub = full.subRoute(fromKm, I18n.t("Mevcut konum"));
         List<Station> pool = new ArrayList<>();
         for (Station s : stations) {
             if (excluded != null && excluded.contains(s.id)) continue;
@@ -109,18 +109,18 @@ public final class Replanner {
         double planBuf = plan.paramsUsed.consumptionBufferPct;
         if (plannedUsed < MIN_USED_FOR_CALIBRATION) {
             return new Calibration(predicted, plannedUsed, actualUsed, null, Math.max(userBufferPct, planBuf),
-                    "Son duraktan beri tüketim ölçmek için çok az yol gidildi; güven payı değiştirilmedi.");
+                    I18n.t("Son duraktan beri tüketim ölçmek için çok az yol gidildi; güven payı değiştirilmedi."));
         }
         double ratio = actualUsed / plannedUsed;
         double buf = ((1 + planBuf / 100.0) * ratio - 1) * 100.0;
         buf = Math.max(userBufferPct, Math.min(MAX_BUFFER_PCT, buf));
         String msg;
         if (ratio > 1.03) {
-            msg = String.format("Tüketim plandakinden %%%.0f fazla. Kalan yol %%%.0f güven payıyla planlandı.", (ratio - 1) * 100, buf);
+            msg = String.format(I18n.locale(), I18n.t("Tüketim plandakinden %%%.0f fazla. Kalan yol %%%.0f güven payıyla planlandı."), (ratio - 1) * 100, buf);
         } else if (ratio < 0.97) {
-            msg = String.format("Tüketim plandakinden %%%.0f az. Temkin için güven payı %%%.0f'in altına indirilmedi.", (1 - ratio) * 100, buf);
+            msg = String.format(I18n.locale(), I18n.t("Tüketim plandakinden %%%.0f az. Temkin için güven payı %%%.0f'in altına indirilmedi."), (1 - ratio) * 100, buf);
         } else {
-            msg = "Tüketim planla uyumlu.";
+            msg = I18n.t("Tüketim planla uyumlu.");
         }
         return new Calibration(predicted, plannedUsed, actualUsed, ratio, buf, msg);
     }

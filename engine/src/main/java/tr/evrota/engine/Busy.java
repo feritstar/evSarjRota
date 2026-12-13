@@ -32,7 +32,7 @@ public final class Busy {
     public enum Level {
         LOW("Düşük"), MEDIUM("Orta"), HIGH("Yüksek"), PEAK("Çok yüksek");
         public final String label;
-        Level(String l) { label = l; }
+        Level(String l) { label = I18n.t(l); }
     }
 
     /** Talep ve donem adi. */
@@ -52,17 +52,17 @@ public final class Busy {
         for (String[] b : BAYRAM) {
             LocalDate eve = LocalDate.parse(b[0]), first = LocalDate.parse(b[1]), last = LocalDate.parse(b[2]);
             if (d.isBefore(eve.minusDays(3)) || d.isAfter(last.plusDays(2))) continue;
-            String n = b[3];
-            if (d.equals(eve)) return new Demand(1.0, n + " arifesi (gidiş yoğunluğu)");
+            String n = I18n.t(b[3]);
+            if (d.equals(eve)) return new Demand(1.0, I18n.t("{0} arifesi (gidiş yoğunluğu)", n));
             if (d.isBefore(eve)) {
                 long k = eve.toEpochDay() - d.toEpochDay();
-                return new Demand(k == 1 ? 0.85 : k == 2 ? 0.7 : 0.5, n + " öncesi (gidiş yoğunluğu)");
+                return new Demand(k == 1 ? 0.85 : k == 2 ? 0.7 : 0.5, I18n.t("{0} öncesi (gidiş yoğunluğu)", n));
             }
-            if (d.equals(first)) return new Demand(0.6, n + " 1. gün");
-            if (d.equals(last)) return new Demand(0.9, n + " son günü (dönüş yoğunluğu)");
+            if (d.equals(first)) return new Demand(0.6, I18n.t("{0} 1. gün", n));
+            if (d.equals(last)) return new Demand(0.9, I18n.t("{0} son günü (dönüş yoğunluğu)", n));
             if (d.isAfter(last)) {
                 long k = d.toEpochDay() - last.toEpochDay();
-                return new Demand(k == 1 ? 1.0 : 0.6, n + " sonrası (dönüş yoğunluğu)");
+                return new Demand(k == 1 ? 1.0 : 0.6, I18n.t("{0} sonrası (dönüş yoğunluğu)", n));
             }
             return new Demand(0.45, n);
         }
@@ -70,20 +70,20 @@ public final class Busy {
         boolean summer = (d.getMonthValue() == 6 && d.getDayOfMonth() >= 15) || d.getMonthValue() == 7 || d.getMonthValue() == 8
                 || (d.getMonthValue() == 9 && d.getDayOfMonth() <= 15);
         if (fixedHoliday(d) || (d.getMonthValue() == 10 && d.getDayOfMonth() == 28))
-            return new Demand(summer ? 0.6 : 0.45, "Resmî tatil");
+            return new Demand(summer ? 0.6 : 0.45, I18n.t("Resmî tatil"));
         // Uzun hafta sonu: Cuma/Pazartesi resmi tatil ise bitisik hafta sonu
         if ((w == DayOfWeek.SATURDAY || w == DayOfWeek.SUNDAY)
                 && (fixedHoliday(d.minusDays(w == DayOfWeek.SATURDAY ? 1 : 2)) || fixedHoliday(d.plusDays(w == DayOfWeek.SUNDAY ? 1 : 2))))
-            return new Demand(summer ? 0.65 : 0.5, "Uzun hafta sonu");
+            return new Demand(summer ? 0.65 : 0.5, I18n.t("Uzun hafta sonu"));
         if (summer) {
-            if (w == DayOfWeek.FRIDAY) return new Demand(0.45, "Yaz tatili, Cuma");
-            if (w == DayOfWeek.SATURDAY) return new Demand(0.45, "Yaz tatili, hafta sonu");
-            if (w == DayOfWeek.SUNDAY) return new Demand(0.5, "Yaz tatili, Pazar dönüşü");
-            return new Demand(0.25, "Yaz tatili");
+            if (w == DayOfWeek.FRIDAY) return new Demand(0.45, I18n.t("Yaz tatili, Cuma"));
+            if (w == DayOfWeek.SATURDAY) return new Demand(0.45, I18n.t("Yaz tatili, hafta sonu"));
+            if (w == DayOfWeek.SUNDAY) return new Demand(0.5, I18n.t("Yaz tatili, Pazar dönüşü"));
+            return new Demand(0.25, I18n.t("Yaz tatili"));
         }
-        if (w == DayOfWeek.FRIDAY) return new Demand(0.2, "Cuma");
-        if (w == DayOfWeek.SATURDAY) return new Demand(0.2, "Hafta sonu");
-        if (w == DayOfWeek.SUNDAY) return new Demand(0.25, "Pazar dönüşü");
+        if (w == DayOfWeek.FRIDAY) return new Demand(0.2, I18n.t("Cuma"));
+        if (w == DayOfWeek.SATURDAY) return new Demand(0.2, I18n.t("Hafta sonu"));
+        if (w == DayOfWeek.SUNDAY) return new Demand(0.25, I18n.t("Pazar dönüşü"));
         return new Demand(0.08, null);
     }
 

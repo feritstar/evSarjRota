@@ -142,6 +142,25 @@ public class GuidanceTest {
         assertEquals("", Guidance.lanePhrase(l)); // hepsi uygun: soylenmez
     }
 
+    @Test public void englishGuidance() {
+        I18n.setLang("en");
+        try {
+            Guidance.Maneuver exit = new Guidance.Maneuver(Guidance.EXIT_RIGHT, "O-4", "Eskişehir", "12", 0, 1, 1, 0, 0, 0, false);
+            assertEquals("Take exit 12 on the right towards Eskişehir", Guidance.phrase(exit));
+            assertEquals("In 300 meters", Guidance.distPhrase(310));
+            assertEquals("In 1.5 kilometers", Guidance.distPhrase(1480));
+            assertEquals("1.5 km", Guidance.distShort(1480));
+            Guidance g = Guidance.parse(osrmJson());
+            Navigator nav = new Navigator(g);
+            List<String> said = new ArrayList<>();
+            for (double km = 0; km <= g.totalKm + 0.05; km += 0.025) { double[] p = at(g, km); said.addAll(nav.update(p[0], p[1], 8, 90).speak); }
+            String all = String.join(" | ", said);
+            assertTrue(all, all.contains("In 800 meters, turn right onto Atatürk Bulvarı. Use the right lane."));
+            assertTrue(all, all.contains("Continue straight for 12 kilometers, then turn right."));
+            assertTrue(all, all.contains("Your destination is on the right."));
+        } finally { I18n.setLang("tr"); }
+    }
+
     static int count(List<String> l, String s) { int c = 0; for (String x : l) if (x.equals(s)) c++; return c; }
 
     static double[] at(Guidance g, double km) {

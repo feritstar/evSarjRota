@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.39'da yenilenenler
+
+- Harita üstündeki yol tarifi şeridi tek satıra indi ve yalnızca içeriği kadar geniş (harita görünür kalır). Dönüşe 2 km'den fazla varken yalnızca ok ve mesafe; 2 km içinde manevra cümlesi; 800 m içinde şerit okları ve yakın ikinci manevra ("ardından") oku eklenir.
+- Yatay ekrandaki liste düğmeleri (», «, raptiye) turkuaz çerçeveli, daha belirgin.
+
 ## 0.38'de yenilenenler
 
 - Varış noktası önerisi yedek istasyon şartını da gözetir: şart açıkken (varsayılan) en yakın hızlı istasyon çalışmazsa bir sonrakine gidebilecek varış şarjı hesaplanır. Aynı yerdeki istasyonlar tek sayılır. Örnek: Yozgat Baydiğin'de en yakın hızlı istasyon ~17 km, yedeği ~37 km yolda; varış %20–25 önerilir.

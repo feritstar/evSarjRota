@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -235,6 +236,7 @@ fun NavBanner(overlay: Boolean = false) {
     val st = Nav.status
     if (b == null && st == null) return
     val warn = b == null || b.type == -1
+    if (overlay && b != null) { CompactNavBanner(b, warn); return }
     // Harita ustunde: yuvarlak koseli yari saydam kart; durum metni (ör. "hazırlanıyor") yalnizca kucuk bir etiket
     val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
     val mod = if (overlay) Modifier.padding(8.dp).then(if (b == null) Modifier else Modifier.fillMaxWidth())
@@ -281,6 +283,43 @@ fun NavBanner(overlay: Boolean = false) {
                             androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (l.valid) 1f else 0.35f))
                 }
+            }
+        }
+    }
+}
+
+
+/**
+ * Harita ustunde kompakt tarif: tek satir, yalnizca icerik kadar genis (harita gorunur kalir).
+ * Donuse 2 km'den fazla varsa yalnizca ok ve mesafe; 2 km icinde cumle de eklenir,
+ * 800 m icinde seritler ve (yakin ikinci manevra varsa) "ardından" oku.
+ */
+@Composable
+private fun CompactNavBanner(b: Nav.Banner, warn: Boolean) {
+    val far = !warn && !b.distM.isNaN() && b.distM > 2000
+    val near = !warn && !b.distM.isNaN() && b.distM <= 800
+    val fg = if (warn) Tone.warn else MaterialTheme.colorScheme.onPrimaryContainer
+    val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    Row(
+        Modifier.padding(6.dp).widthIn(max = 560.dp)
+            .shadow(3.dp, shape).background(bg.copy(alpha = 0.92f), shape)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (!warn) Text(Nav.arrow(b.type), fontSize = if (far) 18.sp else 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, color = fg)
+        if (b.dist.isNotEmpty()) Text(b.dist, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, color = fg)
+        if (!far) Text(b.text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, color = fg, modifier = Modifier.weight(1f, fill = false))
+        if (near && b.thenType != 0) Text("· " + Nav.arrow(b.thenType), fontSize = 16.sp, maxLines = 1, color = fg.copy(alpha = 0.8f))
+        if (near && b.lanes.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            b.lanes.forEach { l ->
+                Text(Nav.laneGlyph(l), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.background(
+                        if (l.valid) fg.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
+                        androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                    color = fg.copy(alpha = if (l.valid) 1f else 0.35f))
             }
         }
     }

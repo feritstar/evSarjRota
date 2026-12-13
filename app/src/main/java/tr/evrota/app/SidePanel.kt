@@ -1,6 +1,7 @@
 package tr.evrota.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,13 +34,15 @@ import androidx.compose.ui.unit.sp
 fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel: @Composable (Modifier) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val pinned = state.sidePanelPinned
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    val accent = Brand.cyan
+    val muted = accent
     @Composable
     fun tiny(text: String?, desc: String, onClick: () -> Unit) {
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)).clickable(onClick = onClick),
+        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
+            .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).clickable(onClick = onClick),
             contentAlignment = Alignment.Center) {
-            if (text != null) Text(text, fontSize = 15.sp, color = muted)
+            if (text != null) Text(text, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = muted)
             else Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_pin), contentDescription = desc, tint = muted, modifier = Modifier.size(15.dp))
         }
     }

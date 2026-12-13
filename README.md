@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.34'te yenilenenler
+
+- Örnek rota (Ankara → Avsallar) kaldırıldı: yeni kurulumda ve örnek rotası hiç değiştirilmemiş kullanıcılarda plan ekranında "Nereden? / Nereye?" yazar.
+- Yolculuk haritasında sıradaki durak, mesafe ve tahmini şarj üst çubukta; ayrı satır kalktı ("Bitir" üst çubukta). Kaçan durak uyarısı kırmızı şerit olarak kalır.
+- Yol tarifi şeridi (manevra ve "hazırlanıyor" durumu) yolculuk ve serbest sürüş haritalarının üstüne biner; harita küçülmez.
+
 ## 0.33'te yenilenenler
 
 - **İngilizce dil desteği:** arayüz, uyarılar, plan mesajları, araç ekranı (Android Auto) ve sesli yol tarifi komutları İngilizce. Ayarlar > Görünüm > "Dil / Language": Telefonun dili (varsayılan; telefon Türkçe ise Türkçe, değilse İngilizce) / Türkçe / English. Dil değişince uygulama yeniden başlar; yolculuk sürerken değiştirilemez.

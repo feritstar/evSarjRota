@@ -1,0 +1,20 @@
+name: lanes-probe
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for q in '39.9208,32.8541;39.8700,32.7400' '41.0422,29.0083;41.0700,28.9000' '38.4189,27.1287;38.4697,27.2211' '39.9208,32.8541;39.7767,30.5206'; do
+            a=${q%;*}; b=${q#*;}
+            body="{\"locations\":[{\"lat\":${a%,*},\"lon\":${a#*,}},{\"lat\":${b%,*},\"lon\":${b#*,}}],\"costing\":\"auto\",\"format\":\"osrm\",\"banner_instructions\":true,\"language\":\"tr-TR\"}"
+            curl -s -X POST https://valhalla1.openstreetmap.de/route -H 'Content-Type: application/json' -A 'Rota2Go probe' -d "$body" | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin); r=d["routes"][0]; steps=[s for l in r["legs"] for s in l["steps"]]
+          ints=[i for s in steps for i in s.get("intersections",[])]
+          withl=[i for i in ints if i.get("lanes")]
+          print("adim",len(steps),"kavsak",len(ints),"serit bilgili",len(withl))
+          for i in withl[:3]: print(json.dumps(i["lanes"],ensure_ascii=False))
+          '
+            sleep 2
+          done

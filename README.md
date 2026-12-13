@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.32'de yenilenenler
+
+- Şerit yönlendirmesi: harita verisinde şerit bilgisi olan kavşaklarda sesli komuta "Soldaki iki şeridi kullanın / Sağ şeride geçin" eklenir; manevra şeridinde şerit okları (uygun şeritler parlak), araç ekranında Android Auto şerit gösterimi.
+- Şerit bilgisi OpenStreetMap'teki şerit etiketlerinden gelir; Türkiye'de çoğunlukla otoyol ayrımlarında var, şehir içinde az. Bilgi olmayan yerde tarif eskisi gibi sürer.
+- Yol tarifi isteği OSRM biçimine geçti; 8 gerçek rotada benzetim yeniden yapıldı (tüm manevralar anons edildi, sapmalar algılandı).
+
 ## 0.31'de yenilenenler
 
 - Google Haritalar artık otomatik açılmıyor: "Yola çık", serbest sürüş, durak/istasyon "Git" düğmeleri, kaçan durağa dönüş ve daha iyi istasyon önerisi uygulama içi yol tarifini kullanıyor.

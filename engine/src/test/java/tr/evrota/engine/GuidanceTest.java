@@ -98,6 +98,50 @@ public class GuidanceTest {
         assertFalse(nav.update(p[0], p[1], 8, 60).offRoute);
     }
 
+    /** OSRM bicimi: dogu 12 km, saga don (serit bilgili), 1 km, varis. */
+    static String osrmJson() {
+        List<double[]> a = new ArrayList<>(), b = new ArrayList<>();
+        double lat = 39.9, lon = 32.0;
+        double dLon = 0.1 / (111.195 * Math.cos(Math.toRadians(lat)));
+        for (int i = 0; i <= 120; i++) a.add(new double[]{lat, lon + i * dLon});
+        double eLon = lon + 120 * dLon;
+        for (int i = 0; i <= 10; i++) b.add(new double[]{lat - i * 0.1 / 111.195, eLon});
+        List<double[]> c = new ArrayList<>(); c.add(b.get(b.size() - 1)); c.add(b.get(b.size() - 1));
+        String lanes = "[{\"indications\":[\"straight\"],\"valid\":false},{\"indications\":[\"straight\"],\"valid\":false},{\"indications\":[\"right\"],\"valid\":true}]";
+        return "{\"routes\":[{\"duration\":600,\"distance\":13000,\"legs\":[{\"steps\":["
+            + "{\"name\":\"Eskişehir Yolu\",\"mode\":\"driving\",\"distance\":12000,\"geometry\":\"" + enc(a).replace("\\", "\\\\") + "\",\"maneuver\":{\"type\":\"depart\"},\"intersections\":[]},"
+            + "{\"name\":\"Atatürk Bulvarı\",\"mode\":\"driving\",\"distance\":1000,\"geometry\":\"" + enc(b).replace("\\", "\\\\") + "\",\"maneuver\":{\"type\":\"turn\",\"modifier\":\"right\"},\"intersections\":[{\"lanes\":" + lanes + "}]},"
+            + "{\"name\":\"\",\"mode\":\"driving\",\"distance\":0,\"geometry\":\"" + enc(c).replace("\\", "\\\\") + "\",\"maneuver\":{\"type\":\"arrive\",\"modifier\":\"right\"}}"
+            + "]}]}]}";
+    }
+
+    @Test public void parsesOsrmWithLanes() {
+        Guidance g = Guidance.parse(osrmJson());
+        assertEquals(3, g.maneuvers.size());
+        Guidance.Maneuver m = g.maneuvers.get(1);
+        assertEquals(Guidance.RIGHT, m.type);
+        assertEquals(12.0, m.km, 0.05);
+        assertEquals(3, m.lanes.size());
+        assertEquals("Sağ şeride geçin", Guidance.lanePhrase(m.lanes));
+        assertEquals(Guidance.DESTINATION_RIGHT, g.maneuvers.get(2).type);
+        assertTrue(g.maneuvers.get(2).finalArrival);
+        Navigator nav = new Navigator(g);
+        List<String> said = new ArrayList<>();
+        for (double km = 0; km <= g.totalKm + 0.05; km += 0.025) { double[] p = at(g, km); said.addAll(nav.update(p[0], p[1], 8, 90).speak); }
+        String all = String.join(" | ", said);
+        assertTrue(all, all.contains("800 metre sonra, sağa dönün, Atatürk Bulvarı. Sağ şeride geçin."));
+    }
+
+    @Test public void lanePhrases() {
+        List<Guidance.Lane> l = new ArrayList<>();
+        l.add(new Guidance.Lane(java.util.Arrays.asList("left"), true));
+        l.add(new Guidance.Lane(java.util.Arrays.asList("left", "straight"), true));
+        l.add(new Guidance.Lane(java.util.Arrays.asList("straight"), false));
+        assertEquals("Soldaki iki şeridi kullanın", Guidance.lanePhrase(l));
+        l.set(2, new Guidance.Lane(java.util.Arrays.asList("straight"), true));
+        assertEquals("", Guidance.lanePhrase(l)); // hepsi uygun: soylenmez
+    }
+
     static int count(List<String> l, String s) { int c = 0; for (String x : l) if (x.equals(s)) c++; return c; }
 
     static double[] at(Guidance g, double km) {

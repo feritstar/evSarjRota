@@ -46,7 +46,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
             if (!Nav.enabled || (Nav.banner == null && Nav.status == null)) { finishNav(); screenManager.pop(); return }
             Journey.carLat?.let { la -> Journey.carLon?.let { lo -> renderer.car = doubleArrayOf(la, lo, Journey.carBearing) } }
             val b = Nav.banner
-            val sig = "${b?.type}|${b?.dist}|${b?.text}|${b?.remaining}|${Nav.status}"
+            val sig = "${b?.type}|${b?.dist}|${b?.text}|${b?.remaining}|${b?.lanes?.size}|${Nav.status}"
             if (sig != lastSig) { lastSig = sig; invalidate(); updateTrip() }
             renderer.requestRender()
             main.postDelayed(this, 1_000)
@@ -90,10 +90,36 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
             .build()
     }
 
-    private fun step(type: Int, text: String, exit: Int): Step {
+    private fun step(type: Int, text: String, exit: Int, lanes: List<Guidance.Lane> = emptyList()): Step {
         val m = Maneuver.Builder(carType(type, exit)).setIcon(CarMapRenderer.textIcon(carContext, Nav.arrow(type)))
         if (exit > 0 && (type == Guidance.ROUNDABOUT_ENTER)) m.setRoundaboutExitNumber(exit)
-        return Step.Builder(text).setManeuver(m.build()).build()
+        val sb = Step.Builder(text).setManeuver(m.build())
+        // Serit yonlendirmesi: host seritleri bu resimle gosterir; yonler gosterge paneli icin
+        if (lanes.isNotEmpty()) try {
+            lanes.forEach { l ->
+                val lb = androidx.car.app.navigation.model.Lane.Builder()
+                l.indications.ifEmpty { listOf("straight") }.forEach { ind -> lb.addDirection(androidx.car.app.navigation.model.LaneDirection.create(laneShape(ind), l.valid)) }
+                sb.addLane(lb.build())
+            }
+            sb.setLanesImage(lanesImage(lanes))
+        } catch (e: Exception) { }
+        return sb.build()
+    }
+
+    /** Serit resmi: uygun seritler beyaz, digerleri gri; yan yana. */
+    private fun lanesImage(lanes: List<Guidance.Lane>): androidx.car.app.model.CarIcon {
+        val cell = 72; val h = 96
+        val bmp = android.graphics.Bitmap.createBitmap(cell * lanes.size, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.textAlign = android.graphics.Paint.Align.CENTER; p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        lanes.forEachIndexed { i, l ->
+            val g = Nav.laneGlyph(l)
+            p.textSize = if (g.length > 1) 34f else 60f
+            p.color = if (l.valid) 0xFFFFFFFF.toInt() else 0xFF777777.toInt()
+            c.drawText(g, cell * i + cell / 2f, h / 2f - (p.descent() + p.ascent()) / 2, p)
+        }
+        return androidx.car.app.model.CarIcon.Builder(androidx.core.graphics.drawable.IconCompat.createWithBitmap(bmp)).build()
     }
 
     private fun updateTrip() {
@@ -102,7 +128,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
         if (b.type < 0) return
         try {
             nm?.updateTrip(Trip.Builder()
-                .addStep(step(b.type, b.text, b.roundaboutExit), e)
+                .addStep(step(b.type, b.text, b.roundaboutExit, b.lanes), e)
                 .addDestination(Destination.Builder().setName("Varış").build(), e)
                 .build())
         } catch (ex: Exception) { }
@@ -119,7 +145,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
             b == null -> t.setNavigationInfo(MessageInfo.Builder(Nav.status ?: "Yol tarifi hazırlanıyor…").build())
             b.type < 0 -> t.setNavigationInfo(RoutingInfo.Builder().setLoading(true).build())
             else -> {
-                val ri = RoutingInfo.Builder().setCurrentStep(step(b.type, b.text, b.roundaboutExit), distance(b.distM))
+                val ri = RoutingInfo.Builder().setCurrentStep(step(b.type, b.text, b.roundaboutExit, b.lanes), distance(b.distM))
                 if (b.thenType > 0 && b.thenText != null) ri.setNextStep(step(b.thenType, b.thenText, 0))
                 t.setNavigationInfo(ri.build())
                 estimate()?.let { t.setDestinationTravelEstimate(it) }
@@ -134,6 +160,18 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
             m < 1000 -> Distance.create(if (m >= 200) Math.round(m / 50.0) * 50.0 else Math.round(m / 10.0) * 10.0, Distance.UNIT_METERS)
             m < 10_000 -> Distance.create(Math.round(m / 100.0) / 10.0, Distance.UNIT_KILOMETERS_P1)
             else -> Distance.create(Math.round(m / 1000.0).toDouble(), Distance.UNIT_KILOMETERS)
+        }
+
+        fun laneShape(ind: String): Int = when (ind) {
+            "sharp left" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_SHARP_LEFT
+            "left" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_NORMAL_LEFT
+            "slight left" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_SLIGHT_LEFT
+            "slight right" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_SLIGHT_RIGHT
+            "right" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_NORMAL_RIGHT
+            "sharp right" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_SHARP_RIGHT
+            "uturn" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_U_TURN_LEFT
+            "straight" -> androidx.car.app.navigation.model.LaneDirection.SHAPE_STRAIGHT
+            else -> androidx.car.app.navigation.model.LaneDirection.SHAPE_UNKNOWN
         }
 
         /** Valhalla manevra turu -> Android Auto manevra turu (Turkiye: sagdan trafik, donel kavsak saat yonu tersine). */

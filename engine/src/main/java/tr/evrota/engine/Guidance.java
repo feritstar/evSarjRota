@@ -43,8 +43,17 @@ public final class Guidance {
         /** Son bacagin varisi mi (ara durak varisi degil). */
         public final boolean finalArrival;
 
+        /** Serit bilgisi (soldan saga); yoksa bos. */
+        public final List<Lane> lanes;
+
         public Maneuver(int type, String street, String toward, String exitNo, int roundaboutExit,
                         double km, double lengthKm, double lat, double lon, int leg, boolean finalArrival) {
+            this(type, street, toward, exitNo, roundaboutExit, km, lengthKm, lat, lon, leg, finalArrival, Collections.emptyList());
+        }
+
+        public Maneuver(int type, String street, String toward, String exitNo, int roundaboutExit,
+                        double km, double lengthKm, double lat, double lon, int leg, boolean finalArrival, List<Lane> lanes) {
+            this.lanes = lanes == null ? Collections.emptyList() : Collections.unmodifiableList(new ArrayList<>(lanes));
             this.type = type; this.street = street == null ? "" : street; this.toward = toward == null ? "" : toward;
             this.exitNo = exitNo == null ? "" : exitNo; this.roundaboutExit = roundaboutExit;
             this.km = km; this.lengthKm = lengthKm; this.lat = lat; this.lon = lon; this.leg = leg; this.finalArrival = finalArrival;
@@ -54,8 +63,41 @@ public final class Guidance {
         public boolean isStart() { return type == START || type == START_RIGHT || type == START_LEFT; }
         /** Sesli anons gerektirmeyen manevralar (ad degisimi, kavsaktan cikis, yola cikis / bacak baslangici). */
         public boolean silent() {
-            return type == BECOMES || type == ROUNDABOUT_EXIT || type == 0 || isStart();
+            // "Duz devam" yalnizca serit bilgisi anlamliysa soylenir (yoksa her kavsakta gereksiz konusur)
+            return type == BECOMES || type == ROUNDABOUT_EXIT || type == 0 || isStart() || (type == CONTINUE && !lanesUseful(lanes));
         }
+    }
+
+    /** Bir serit: oklari ("left", "straight", "slight right" ...) ve bu manevra icin uygun olup olmadigi. */
+    public static final class Lane {
+        public final List<String> indications;
+        public final boolean valid;
+        public Lane(List<String> indications, boolean valid) {
+            this.indications = Collections.unmodifiableList(new ArrayList<>(indications)); this.valid = valid;
+        }
+    }
+
+    /** Serit bilgisi anlamli mi: en az iki serit ve en az biri uygun degil (hepsi uygunsa soylemeye gerek yok). */
+    public static boolean lanesUseful(List<Lane> l) {
+        if (l.size() < 2) return false;
+        boolean any = false, none = false;
+        for (Lane x : l) { if (x.valid) any = true; else none = true; }
+        return any && none;
+    }
+
+    private static final String[] NUM = {"", "tek", "iki", "üç", "dört", "beş", "altı"};
+
+    /** "Sağdaki iki şeridi kullanın", "Sol şeride geçin", "Ortadaki şeritleri kullanın"; anlamsizsa bos. */
+    public static String lanePhrase(List<Lane> l) {
+        if (!lanesUseful(l)) return "";
+        int n = l.size(), first = -1, last = -1, count = 0;
+        for (int i = 0; i < n; i++) if (l.get(i).valid) { if (first < 0) first = i; last = i; count++; }
+        boolean contiguous = last - first + 1 == count;
+        if (!contiguous) return "Uygun şeritleri kullanın";
+        String side = last == n - 1 ? "sağ" : first == 0 ? "sol" : "orta";
+        if (count == 1) return side.equals("orta") ? "Ortadaki şeride geçin" : cap(side) + " şeride geçin";
+        String c = count < NUM.length ? NUM[count] : String.valueOf(count);
+        return side.equals("orta") ? "Ortadaki şeritleri kullanın" : cap(side) + "daki " + c + " şeridi kullanın";
     }
 
     /** Yol cizgisi [enlem, boylam]. */
@@ -131,6 +173,120 @@ public final class Guidance {
         }
         Map<String, Object> sum = MiniJson.obj(trip.get("summary"));
         return new Guidance(all, out, sum == null ? 0 : MiniJson.num(sum, "time", 0) / 60.0);
+    }
+
+    /** Yanit bicimine gore: OSRM bicimi ("routes") ya da Valhalla'nin kendi bicimi ("trip"). */
+    public static Guidance parse(String json) {
+        Map<String, Object> root = MiniJson.obj(MiniJson.parse(json));
+        return root.containsKey("routes") ? fromOsrm(root) : fromValhalla(json, 0);
+    }
+
+    /** Valhalla'nin OSRM bicimli yaniti: manevralar tur + yon (modifier), seritler kavsak bilgisinde. */
+    static Guidance fromOsrm(Map<String, Object> root) {
+        List<Object> routes = MiniJson.arr(root.get("routes"));
+        if (routes.isEmpty()) throw new IllegalArgumentException("Rota yok");
+        Map<String, Object> route = MiniJson.obj(routes.get(0));
+        List<double[]> all = new ArrayList<>();
+        List<Object[]> raw = new ArrayList<>(); // [step, globalIndex, leg, isLastStepOfLeg]
+        List<Object> legs = MiniJson.arr(route.get("legs"));
+        String prevMode = "driving";
+        for (int li = 0; li < legs.size(); li++) {
+            List<Object> steps = MiniJson.arr(MiniJson.obj(legs.get(li)).get("steps"));
+            for (int si = 0; si < steps.size(); si++) {
+                Map<String, Object> st = MiniJson.obj(steps.get(si));
+                List<double[]> sp = RouteBuilder.decodePolyline6(MiniJson.str(st, "geometry", ""));
+                int idx = all.size();
+                if (!all.isEmpty() && !sp.isEmpty()) {
+                    double[] a = all.get(all.size() - 1), b = sp.get(0);
+                    if (Math.abs(a[0] - b[0]) < 1e-7 && Math.abs(a[1] - b[1]) < 1e-7) { sp.remove(0); idx -= 1; }
+                }
+                all.addAll(sp);
+                String mode = MiniJson.str(st, "mode", "driving");
+                raw.add(new Object[]{st, Math.max(0, idx), li, mode, prevMode});
+                prevMode = mode;
+            }
+        }
+        if (all.size() < 2) throw new IllegalArgumentException("Rota geometrisi bos");
+        double[] cum = cumulative(all);
+        List<Maneuver> out = new ArrayList<>();
+        int lastLeg = legs.size() - 1;
+        for (Object[] r : raw) {
+            @SuppressWarnings("unchecked") Map<String, Object> st = (Map<String, Object>) r[0];
+            int gi = Math.min((Integer) r[1], all.size() - 1);
+            int leg = (Integer) r[2];
+            String mode = (String) r[3], prev = (String) r[4];
+            Map<String, Object> m = MiniJson.obj(st.get("maneuver"));
+            String type = MiniJson.str(m, "type", "");
+            String mod = MiniJson.str(m, "modifier", "");
+            int t = osrmType(type, mod);
+            if (mode.equals("ferry") && !prev.equals("ferry")) t = FERRY_ENTER;
+            else if (!mode.equals("ferry") && prev.equals("ferry")) t = FERRY_EXIT;
+            String name = MiniJson.str(st, "name", "");
+            if (name.matches("[0-9 .\\-/]+")) name = "";
+            if (name.isEmpty()) { String ref = MiniJson.str(st, "ref", ""); if (!ref.matches("[0-9 .\\-/]*")) name = ref; }
+            String toward = firstPart(MiniJson.str(st, "destinations", ""));
+            String exitNo = firstPart(MiniJson.str(st, "exits", ""));
+            int rx = (int) MiniJson.num(m, "exit", 0);
+            List<Lane> lanes = new ArrayList<>();
+            Object ints = st.get("intersections");
+            if (ints != null) {
+                List<Object> il = MiniJson.arr(ints);
+                if (!il.isEmpty()) {
+                    Object lo = MiniJson.obj(il.get(0)).get("lanes");
+                    if (lo != null) for (Object x : MiniJson.arr(lo)) {
+                        Map<String, Object> lm = MiniJson.obj(x);
+                        List<String> ind = new ArrayList<>();
+                        Object io = lm.get("indications");
+                        if (io != null) for (Object y : MiniJson.arr(io)) ind.add(String.valueOf(y));
+                        lanes.add(new Lane(ind, Boolean.TRUE.equals(lm.get("valid"))));
+                    }
+                }
+            }
+            double[] p = all.get(gi);
+            boolean arrival = t == DESTINATION || t == DESTINATION_LEFT || t == DESTINATION_RIGHT;
+            out.add(new Maneuver(t, name, toward, exitNo, rx, cum[gi], MiniJson.num(st, "distance", 0) / 1000.0, p[0], p[1], leg,
+                arrival && leg == lastLeg, lanes));
+        }
+        return new Guidance(all, out, MiniJson.num(route, "duration", 0) / 60.0);
+    }
+
+    private static String firstPart(String s) {
+        if (s == null || s.isEmpty()) return "";
+        String[] parts = s.split("[,;]");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < parts.length && i < 2; i++) { String x = parts[i].trim(); if (x.isEmpty()) continue; if (b.length() > 0) b.append(" / "); b.append(x); }
+        return b.toString();
+    }
+
+    /** OSRM manevra turu + yonu -> Valhalla tur sabitleri (cumleler ve simgeler bunlarla kurulur). */
+    static int osrmType(String type, String mod) {
+        switch (type) {
+            case "depart": return mod.equals("right") ? START_RIGHT : mod.equals("left") ? START_LEFT : START;
+            case "arrive": return mod.contains("right") ? DESTINATION_RIGHT : mod.contains("left") ? DESTINATION_LEFT : DESTINATION;
+            case "new name": return BECOMES;
+            case "merge": return mod.contains("right") ? MERGE_RIGHT : mod.contains("left") ? MERGE_LEFT : MERGE;
+            case "on ramp": return mod.contains("right") ? RAMP_RIGHT : mod.contains("left") ? RAMP_LEFT : RAMP_STRAIGHT;
+            case "off ramp": return mod.contains("left") ? EXIT_LEFT : EXIT_RIGHT;
+            case "fork": return mod.contains("right") ? STAY_RIGHT : mod.contains("left") ? STAY_LEFT : STAY_STRAIGHT;
+            case "roundabout": case "rotary": return ROUNDABOUT_ENTER;
+            case "exit roundabout": case "exit rotary": return ROUNDABOUT_EXIT;
+            case "notification": case "use lane": return mod.isEmpty() || mod.equals("straight") ? STAY_STRAIGHT : turn(mod);
+            case "continue": return mod.isEmpty() || mod.equals("straight") ? CONTINUE : turn(mod);
+            default: return turn(mod); // turn, end of road, roundabout turn
+        }
+    }
+
+    private static int turn(String mod) {
+        switch (mod) {
+            case "uturn": return UTURN_LEFT;
+            case "sharp right": return SHARP_RIGHT;
+            case "right": return RIGHT;
+            case "slight right": return SLIGHT_RIGHT;
+            case "sharp left": return SHARP_LEFT;
+            case "left": return LEFT;
+            case "slight left": return SLIGHT_LEFT;
+            default: return CONTINUE;
+        }
     }
 
     private static String firstText(Object arr) {
@@ -252,7 +408,8 @@ public final class Guidance {
         if (useHighways != null) opts.add(String.format(Locale.US, "\"use_highways\":%.1f", useHighways));
         if (useFerry != null) opts.add(String.format(Locale.US, "\"use_ferry\":%.1f", useFerry));
         if (!opts.isEmpty()) b.append(",\"costing_options\":{\"auto\":{").append(String.join(",", opts)).append("}}");
-        b.append(",\"units\":\"kilometers\",\"directions_type\":\"maneuvers\",\"language\":\"tr-TR\"}");
+        // OSRM bicimi: serit bilgisi (intersections.lanes) yalniz bu bicimde geliyor
+        b.append(",\"units\":\"kilometers\",\"format\":\"osrm\",\"language\":\"tr-TR\"}");
         return b.toString();
     }
 }

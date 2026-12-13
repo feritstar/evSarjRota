@@ -108,7 +108,7 @@ public final class Navigator {
             st.speak.add(Guidance.distPhrase(d) + ", " + Guidance.lower(Guidance.phrase(m)) + ".");
         } else if (!saidMid[next] && d <= midD && d > nearD + 60) {
             saidMid[next] = saidFar[next] = true;
-            st.speak.add(Guidance.distPhrase(d) + ", " + Guidance.lower(Guidance.phrase(m)) + ".");
+            st.speak.add(Guidance.distPhrase(d) + ", " + Guidance.lower(Guidance.phrase(m)) + "." + lanes(m));
         } else if (!saidNear[next] && d <= nearD) {
             saidNear[next] = saidMid[next] = saidFar[next] = true;
             String s = Guidance.phrase(m);
@@ -120,9 +120,14 @@ public final class Navigator {
                     saidMid[after] = saidFar[after] = true; // ayrica orta mesafe anonsu yapilmaz
                 }
             }
-            st.speak.add(s + ".");
+            st.speak.add(s + "." + lanes(m));
         }
         return st;
+    }
+
+    private static String lanes(Guidance.Maneuver m) {
+        String l = Guidance.lanePhrase(m.lanes);
+        return l.isEmpty() ? "" : " " + l + ".";
     }
 
     private String straight(double d, Guidance.Maneuver m) {

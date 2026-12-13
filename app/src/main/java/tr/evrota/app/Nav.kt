@@ -33,7 +33,9 @@ object Nav {
     /** Ekrandaki tarif seridi. */
     data class Banner(val type: Int, val dist: String, val text: String, val then: String?, val remaining: String?,
                       val distM: Double = Double.NaN, val remainingKm: Double = Double.NaN, val remainingMin: Double = Double.NaN,
-                      val roundaboutExit: Int = 0, val thenType: Int = 0, val thenText: String? = null)
+                      val roundaboutExit: Int = 0, val thenType: Int = 0, val thenText: String? = null,
+                      /** Anlamli serit bilgisi (yoksa bos): soldan saga. */
+                      val lanes: List<Guidance.Lane> = emptyList())
 
     /** Arac ekraninda cizilecek tarif cizgisi [enlem, boylam] (yoksa null). */
     fun polyline(): List<DoubleArray>? = navigator?.guidance()?.pts
@@ -151,7 +153,8 @@ object Nav {
                     Banner(m.type, Guidance.distShort(st.distToNextM), Guidance.phrase(m),
                         near?.let { "Ardından " + Guidance.action(it).replaceFirstChar { c -> c.lowercase(Locale.forLanguageTag("tr")) } },
                         st.remainingKm.takeIf { !it.isNaN() }?.let { String.format(TR, "%.0f km · %s", it, mins(st.remainingMin)) },
-                        st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) })
+                        st.distToNextM, st.remainingKm, st.remainingMin, m.roundaboutExit, near?.type ?: 0, near?.let { Guidance.phrase(it) },
+                        if (Guidance.lanesUseful(m.lanes) && st.distToNextM < 2000) m.lanes else emptyList())
                 }
             }
         }
@@ -168,7 +171,7 @@ object Nav {
             if (RouteRepository.avoidHighways) 0.0 else null, if (RouteRepository.avoidFerries) 0.0 else null)
         worker.execute {
             try {
-                val g = Guidance.fromValhalla(RouteRepository.httpPost(RouteRepository.VALHALLA, body), 0)
+                val g = Guidance.parse(RouteRepository.httpPost(RouteRepository.VALHALLA, body))
                 main.post {
                     if (enabled) { navigator = Navigator(g); targetsSig = s; status = null }
                     fetching = false
@@ -179,6 +182,14 @@ object Nav {
                     status = "Yol tarifi alınamadı (${e.message ?: "bağlantı"}); 30 sn sonra yeniden denenecek"
                 }
             }
+        }
+    }
+
+    /** Serit oku: serit birden fazla yone gidiyorsa oklar yan yana ("↑↱"). */
+    fun laneGlyph(l: Guidance.Lane): String = l.indications.ifEmpty { listOf("straight") }.joinToString("") {
+        when (it) {
+            "sharp left" -> "↙"; "left" -> "↰"; "slight left" -> "↖"; "slight right" -> "↗"; "right" -> "↱"
+            "sharp right" -> "↘"; "uturn" -> "↶"; else -> "↑"
         }
     }
 
@@ -239,6 +250,16 @@ fun NavBanner() {
             val sub = listOfNotNull(b.then, b.remaining).joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f))
+            // Seritler: uygun olanlar parlak, digerleri soluk
+            if (b.lanes.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
+                b.lanes.forEach { l ->
+                    Text(Nav.laneGlyph(l), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        modifier = Modifier.background(
+                            if (l.valid) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
+                            androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (l.valid) 1f else 0.35f))
+                }
+            }
         }
     }
 }

@@ -30,7 +30,7 @@ public class NavSim {
         for (Object[] r : R) {
             String name = (String) r[0]; double v = (Double) r[1]; double[][] wps = (double[][]) r[2];
             Guidance g;
-            try { g = Guidance.fromValhalla(post(Guidance.request(Arrays.asList(wps), Double.NaN, null, null, null)), 0); }
+            try { g = Guidance.parse(post(Guidance.request(Arrays.asList(wps), Double.NaN, null, null, null))); }
             catch (Exception e) { System.out.println("\n### " + name + "\nHATA: " + e); problems++; continue; }
             System.out.printf(Locale.US, "%n### %s  (%.1f km, %d manevra, %.0f km/h)%n", name, g.totalKm, g.maneuvers.size(), v);
             Navigator nav = new Navigator(g);
@@ -56,6 +56,8 @@ public class NavSim {
                 // Onceki manevraya 250 m'den yakinsa "ardından ..." ile birlikte soylenmistir
                 if (!near.contains(i) && gap >= 250) { missing++; System.out.printf(Locale.US, "  ! manevra yakindan gorulmedi: km %.2f (oncekine %.0f m) %s%n", m.km, gap, Guidance.phrase(m)); }
             }
+            long withLanes = g.maneuvers.stream().filter(x -> !x.silent() && Guidance.lanesUseful(x.lanes)).count();
+            System.out.println("  -> serit bilgili sesli manevra: " + withLanes);
             System.out.println("  -> " + lines + " anons, " + spoken + " sesli manevra, rota disi=" + off + ", varis=" + arrived);
             if (off || !arrived || missing > 0) problems++;
             // Rotadan cikis: ortada 300 m yana sapma

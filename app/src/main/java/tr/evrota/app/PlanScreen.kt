@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,14 +75,15 @@ fun PlanScreen(state: AppState) {
 
     destSuggest?.let { s -> DestSuggestDialog(state, s) { destSuggest = null; startPlan() } }
 
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    // Alcak yatay ekran (telefon yatay): iki sutun; solda nereden-nereye, sagda ayarlar ve planla dugmesi
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val wideLand = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenHeightDp < 500
+    val leftPart: @Composable () -> Unit = {
             ModeSwitch(state)
             TripCard(state)
 
+    }
+    val rightPart: @Composable () -> Unit = {
             // Arac, kalkis, ucretli yol, mevsim, guvenlik: tek dokunusluk cipler
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoChip(R.drawable.ic_electric_car, L("{0} {1} kWh", v.model, kwh(state.vehicle.usableKwh)),
@@ -99,10 +101,10 @@ fun PlanScreen(state: AppState) {
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { seasonDialog = true }
                 if (!state.freeMode) InfoChip(
                     when (state.planPriority) { 0 -> R.drawable.ic_bolt_round; 2 -> R.drawable.ic_toll; else -> R.drawable.ic_tune },
-                    when (state.planPriority) { 0 -> L("En hızlı"); 2 -> L("En ucuz"); else -> L("Dengeli") },
+                    when (state.planPriority) { 0 -> L("Öncelik: en hızlı"); 2 -> L("Öncelik: en ucuz"); else -> L("Öncelik: dengeli") },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface
                 ) { state.planPriority = (state.planPriority + 1) % 3; state.result = null }
-                InfoChip(R.drawable.ic_shield, when (state.currentPreset()) { 0 -> L("Güvenli"); 1 -> L("Dengeli"); 2 -> L("Hızlı"); else -> L("Özel ayar") },
+                InfoChip(R.drawable.ic_shield, when (state.currentPreset()) { 0 -> L("Hazır ayar: Güvenli"); 1 -> L("Hazır ayar: Dengeli"); 2 -> L("Hazır ayar: Hızlı"); else -> L("Hazır ayar: Özel") },
                     MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface) { state.screen = Screen.SETTINGS }
             }
 
@@ -123,8 +125,8 @@ fun PlanScreen(state: AppState) {
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (!state.freeMode) ChargeRuleNote(state)
-        }
-
+    }
+    val bottomBar: @Composable () -> Unit = {
         // Sabit alt cubuk: hata + planla
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -148,6 +150,24 @@ fun PlanScreen(state: AppState) {
                 }
             }
         }
+    }
+    if (wideLand) Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) { leftPart() }
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) { rightPart() }
+            bottomBar()
+        }
+    } else Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            leftPart()
+            rightPart()
+        }
+        bottomBar()
     }
 
     if (seasonDialog) AlertDialog(

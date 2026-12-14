@@ -809,3 +809,10 @@ Böyle kalsın	Keep as is
  Yedek istasyon şartı açık: o çalışmazsa sonraki hızlı istasyon yaklaşık {0} km ({1}).	 Backup station rule is on: if it is out of service, the next fast charger is about {0} km away ({1}).
 Varış {0}	Arrive {0}
 şarj gerekir	charge needed
+Öncelik: en hızlı	Priority: fastest
+Öncelik: en ucuz	Priority: cheapest
+Öncelik: dengeli	Priority: balanced
+Hazır ayar: Güvenli	Preset: Safe
+Hazır ayar: Dengeli	Preset: Balanced
+Hazır ayar: Hızlı	Preset: Fast
+Hazır ayar: Özel	Preset: Custom

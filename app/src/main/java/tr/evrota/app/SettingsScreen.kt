@@ -397,6 +397,7 @@ private fun LanguagePicker() {
 @androidx.compose.runtime.Composable
 private fun VoiceTest() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val st0 = AppState.get(ctx)
     var result by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
     val holder = androidx.compose.runtime.remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { holder[0]?.shutdown() } }
@@ -409,10 +410,12 @@ private fun VoiceTest() {
             var t: android.speech.tts.TextToSpeech? = null
             t = android.speech.tts.TextToSpeech(ctx, android.speech.tts.TextToSpeech.OnInitListener init@{ st ->
                 val tt = t ?: return@init
-                if (st != android.speech.tts.TextToSpeech.SUCCESS) { result = L("Ses motoru başlatılamadı. Telefon Ayarları → Erişilebilirlik → Metin okuma (TTS) çıkışı: Google Konuşma Hizmetleri’ni seç."); return@init }
+                if (st != android.speech.tts.TextToSpeech.SUCCESS) { result = L("Ses motoru başlatılamadı. Telefon Ayarları → Erişilebilirlik → Metin okuma (TTS) çıkışı: Google Konuşma Hizmetleri’ni seç.")
+                    st0.ttsDismissed = false; st0.ttsProblem = TtsCheck.Problem(null, true); return@init }
                 val r = tt.setLanguage(tr.evrota.engine.I18n.locale())
                 if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
                     result = L("Ses motorunda bu dilin ses paketi yok ({0}). Telefon Ayarları → Metin okuma çıkışı → dil paketini indir.", tt.defaultEngine ?: "?")
+                    st0.ttsDismissed = false; st0.ttsProblem = TtsCheck.Problem(tt.defaultEngine, false)
                     return@init
                 }
                 tt.setAudioAttributes(android.media.AudioAttributes.Builder()

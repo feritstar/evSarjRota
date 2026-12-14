@@ -178,6 +178,7 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
     ChargeDialog(state)
     GoToHost(state)
     SocketReportDialog(state)
+    TtsProblemHost(state)
 
     // Ayarlar sayfasindan cikarken, degisiklik olduysa tek seferlik bilgi seridi
     val snackbar = remember { SnackbarHostState() }

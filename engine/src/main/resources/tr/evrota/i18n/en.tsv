@@ -848,3 +848,12 @@ Ses motorunda bu dilin ses paketi yok ({0}). Telefon Ayarları → Metin okuma �
 Ses motoru hazır ama medya sesi kapalı: ses tuşuyla medya sesini aç.	Speech engine ready but media volume is off: turn up media volume.
 Okundu. Duymadıysan medya sesini artır; Bluetooth/araç bağlıysa ses oradan çıkar.	Spoken. If you didn't hear it, raise media volume; with Bluetooth/car connected, audio plays there.
 Sesli komutu dene	Test voice guidance
+ses motoru	speech engine
+Sesli komutlar çalışmayacak	Voice guidance won't work
+Telefonda çalışan bir metin okuma (ses) motoru bulunamadı. Yol tarifi ekranda görünür ama sesli komut duyulmaz.	No working text-to-speech engine was found on the phone. Directions are shown on screen but voice guidance won't be heard.
+Telefonun ses motoru ({0}) bu dilde konuşamıyor: ses paketi yüklü değil. Yol tarifi ekranda görünür ama sesli komut duyulmaz.	The phone's speech engine ({0}) can't speak this language: the voice data isn't installed. Directions are shown on screen but voice guidance won't be heard.
+Ses paketini indir	Download voice data
+Google ses motorunu seç	Choose Google speech engine
+Google ses motorunu yükle	Install Google speech engine
+İndirip uygulamaya dönünce bu pencere kendiliğinden kapanır. Google ses motoru Türkçeyi destekler; Samsung motorunda Türkçe paketi olmayabilir.	After downloading, return to the app and this window closes by itself. Google's speech engine supports most languages; other engines may lack this one.
+Daha sonra	Later

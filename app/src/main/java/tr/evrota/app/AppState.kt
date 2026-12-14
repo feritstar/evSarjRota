@@ -391,6 +391,10 @@ class AppState(context: Context) {
     var offerAlerts: Boolean by boolPref("offerAlerts", true)
     /** Adim adim sesli yol tarifi (deneme). Kapaliyken yol tarifi icin Google Haritalar vb. kullanilir. */
     var voiceGuidance: Boolean by boolPref("voiceGuidance", true)
+    /** Ses motoru sorunu (dil paketi yok / motor yok): acilir pencere. Oturumluk. */
+    var ttsProblem by mutableStateOf<TtsCheck.Problem?>(null)
+    /** Kullanici "Daha sonra" dedi: bu oturumda tekrar gosterilmez (one donuste sorun surerse de). */
+    var ttsDismissed by mutableStateOf(false)
     /** Haritada arac simgesi: 0 mavi ok, 1 sari ok, 2 yaris arabasi, 3 otomobil (renk: carIconColor, CAR_COLORS sirasi). */
     var carIconStyle: Int by intPref("carIconStyle", 0)
     var carIconColor: Int by intPref("carIconColor", 0)

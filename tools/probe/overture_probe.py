@@ -5,9 +5,16 @@ rel = sys.argv[1]
 print("release", rel, flush=True)
 con = duckdb.connect()
 con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
+src_path = f"s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*"
+cols = [r[0] for r in con.execute(f"DESCRIBE SELECT * FROM read_parquet('{src_path}', hive_partitioning=1)").fetchall()]
+print("sutunlar", cols, flush=True)
+if "basic_category" in cols: catx = "basic_category"
+elif "categories" in cols: catx = "categories.primary"
+elif "taxonomy" in cols: catx = "taxonomy.primary"
+else: catx = "NULL"
 t0 = time.time()
 con.execute(f"""
-CREATE TABLE tr AS SELECT id, names.primary AS name, categories.primary AS cat, confidence,
+CREATE TABLE tr AS SELECT id, names.primary AS name, CAST({catx} AS VARCHAR) AS cat, confidence,
   (bbox.xmin+bbox.xmax)/2 AS lon, (bbox.ymin+bbox.ymax)/2 AS lat,
   addresses[1].freeform AS addr, addresses[1].locality AS loc, addresses[1].country AS cc,
   sources[1].dataset AS src

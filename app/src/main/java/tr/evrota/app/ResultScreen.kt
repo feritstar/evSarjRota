@@ -125,10 +125,12 @@ fun ResultScreen(state: AppState) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (r.feasible) {
-                    item { EnergyCard(state, r) }
+                    // Yatay telefonda duraklar once (grafik ekrani kaplamasin), grafik sonda
+                    if (!wideLand) item { EnergyCard(state, r) }
                     item { Timeline(state, r, clockAt) }
                     itemsIndexed(r.stops) { i, s -> StopCard(i + 1, s, context, state, clockAt(s.routeKm), i == r.stops.size - 1, r.paramsUsed.maxChargePct) }
                     item { Arrival(state, r, clockAt(state.planRoute.totalKm())) }
+                    if (wideLand) item { EnergyCard(state, r) }
                 }
                 if (r.warnings.isNotEmpty()) item { WarningsCard(r.warnings) }
             }

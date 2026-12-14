@@ -4,6 +4,10 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.50'de yenilenenler
+
+- Telefonun ses motoru uygulama dilinde konuşamıyorsa (ses paketi yok) ya da ses motoru yoksa açılışta açılır pencere: "Ses paketini indir" (motorun indirme ekranı), "Google ses motorunu seç / yükle", "Daha sonra". Paket indirilip uygulamaya dönülünce pencere kendiliğinden kapanır. "Sesli komutu dene" de sorun bulursa aynı pencereyi açar.
+
 ## 0.49'da yenilenenler
 
 - Telefon yatayda plan sonucu iki sütun: solda süre, km, durak, çipler ve "Yola çık / Yoldayım"; sağda Duraklar/Harita. Duraklar ilk bakışta görünür (yatayda batarya grafiği listenin sonuna iner). Plan ve sonuç ekranları yatayda ekranın tamamını kullanır.

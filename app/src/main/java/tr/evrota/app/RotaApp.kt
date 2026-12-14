@@ -12,6 +12,7 @@ class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         applyLanguage(this)
+        NavTrace.init(this)
     }
 
     companion object {

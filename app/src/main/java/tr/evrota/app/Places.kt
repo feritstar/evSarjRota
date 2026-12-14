@@ -101,6 +101,28 @@ object Geocoder {
         }
     }
 
+    /** Nominatim ters arama: haritadan secilen noktaya ad (yoksa null). Saniyede en fazla bir istek. */
+    fun reverse(lat: Double, lon: Double): Place? {
+        val wait = 1100 - (System.currentTimeMillis() - lastNominatimMs)
+        if (wait > 0) Thread.sleep(wait)
+        lastNominatimMs = System.currentTimeMillis()
+        val url = String.format(Locale.US, "https://nominatim.openstreetmap.org/reverse?lat=%.6f&lon=%.6f&format=jsonv2&zoom=18&accept-language=tr&addressdetails=1", lat, lon)
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 6000; c.readTimeout = 8000
+        c.setRequestProperty("User-Agent", "Rota2Go/0.47 (hobi projesi; github.com/feritstar/evSarjRota)")
+        return try {
+            if (c.responseCode != 200) return null
+            val o = JSONObject(c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val a = o.optJSONObject("address")
+            val road = listOf(a?.optString("road").orEmpty(), a?.optString("house_number").orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
+            val name = o.optString("name").ifBlank { road }.ifBlank { o.optString("display_name").substringBefore(",") }
+            if (name.isBlank()) return null
+            val detail = listOf("suburb", "town", "county", "city", "province")
+                .mapNotNull { a?.optString(it)?.takeIf { v -> v.isNotBlank() && v != name } }.distinct().take(2).joinToString(", ")
+            Place(name, detail, lat, lon)
+        } catch (e: Exception) { null } finally { c.disconnect() }
+    }
+
     fun parse(text: String): List<Place> {
         val feats = JSONObject(text).optJSONArray("features") ?: return emptyList()
         val out = mutableListOf<Place>()

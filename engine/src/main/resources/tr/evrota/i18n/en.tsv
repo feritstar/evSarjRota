@@ -816,3 +816,25 @@ Hazır ayar: Güvenli	Preset: Safe
 Hazır ayar: Dengeli	Preset: Balanced
 Hazır ayar: Hızlı	Preset: Fast
 Hazır ayar: Özel	Preset: Custom
+Yol tarifi kaydını paylaş	Share navigation log
+Paylaşılan konum	Shared location
+Yolculuk sürerken yeni hedef ayarlanamaz; önce yolculuğu bitir.	Can't set a new destination during a trip; finish the trip first.
+Paylaşılan konum alınıyor…	Getting shared location…
+Paylaşılan bağlantıda konum bulunamadı.	No location found in the shared link.
+Varış: {0} (paylaşılan konum)	Destination: {0} (shared location)
+Sonuç bulunamadı. Firma ise Google Haritalar'dan ‘Paylaş → Rota2Go’ ya da ‘Haritadan seç’i dene.	No results. For a business, try ‘Share → Rota2Go’ from Google Maps or ‘Pick on map’.
+Bağlantıda konum bulunamadı.	No location found in the link.
+Bağlantıdaki / yazılan konum	Location in link / typed
+Google Haritalar bağlantısı ya da koordinat	Google Maps link or coordinates
+Haritadan seç	Pick on map
+Haritayı kaydırıp noktayı seç	Pan the map and pick the point
+Listede yoksa ‘Adres / yer adı olarak ara’ya dokun. Firma bulunamazsa: Google Haritalar'da bul, ‘Paylaş → Rota2Go’ ya da bağlantıyı buraya yapıştır; veya ‘Haritadan seç’.	If it's not listed, tap ‘Search as address / place name’. Business not found? Find it in Google Maps and use ‘Share → Rota2Go’, paste the link here, or ‘Pick on map’.
+Aradığın yer listede yoksa	If your place isn't listed
+Haritayı kaydır, işareti gideceğin yere getir	Pan the map to put the marker on your destination
+Haritadan seçilen nokta	Point picked on map
+Adı bulunuyor…	Finding name…
+Bu noktayı seç	Pick this point
+Yol tarifi kaydı	Navigation log
+Her yolculukta konumlar, alınan tarif, rotadan çıkma anları ve anonslar telefona kaydedilir (son 5 yolculuk). Yalnızca telefonda kalır. Yanlış yönlendirme olursa son kaydı paylaş: aynı sürüş bilgisayarda yeniden oynatılıp neden bulunur. Kayıtta konumların olduğunu unutma.	On every trip, positions, the received route, off-route moments and announcements are saved on the phone (last 5 trips). It stays on the phone. If guidance goes wrong, share the latest log: the drive is replayed on a computer to find the cause. Remember the log contains your locations.
+Son yolculuğun kaydını paylaş ({0} kayıt var)	Share latest trip log ({0} logs)
+Henüz kayıt yok	No logs yet

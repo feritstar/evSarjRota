@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(i: android.content.Intent?) {
         if (i?.getBooleanExtra(TripService.EXTRA_OPEN_RECOVERY, false) == true && Journey.missed != null)
             appState?.screen = Screen.RECOVERY
+        // Google Haritalar vb. "Paylas" ya da geo: baglantisi -> varis noktasi
+        else appState?.let { if (SharedPlace.handle(this, it, i)) i?.action = null }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

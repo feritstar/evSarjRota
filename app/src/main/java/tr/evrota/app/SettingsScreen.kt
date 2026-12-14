@@ -71,6 +71,16 @@ fun SettingsScreen(state: AppState) {
             }
         }
 
+        // Yol tarifi kaydi: yanlis yonlendirmeyi incelemek icin son yolculugun kaydini paylas
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(L("Yol tarifi kaydı"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            InfoButton(L("Yol tarifi kaydı"), L("Her yolculukta konumlar, alınan tarif, rotadan çıkma anları ve anonslar telefona kaydedilir (son 5 yolculuk). Yalnızca telefonda kalır. Yanlış yönlendirme olursa son kaydı paylaş: aynı sürüş bilgisayarda yeniden oynatılıp neden bulunur. Kayıtta konumların olduğunu unutma."))
+        }
+        val traceCtx = androidx.compose.ui.platform.LocalContext.current
+        val traceCount = remember { NavTrace.files().size }
+        OutlinedButton(enabled = traceCount > 0, onClick = { NavTrace.share(traceCtx) }) {
+            Text(if (traceCount > 0) L("Son yolculuğun kaydını paylaş ({0} kayıt var)", traceCount) else L("Henüz kayıt yok"))
+        }
         SectionTitle(L("Hazır ayar"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val cur = state.currentPreset()

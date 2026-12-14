@@ -14,6 +14,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -146,6 +149,7 @@ fun TripCard(state: AppState) {
         PlaceSearchDialog(
             title = title,
             allowGps = e == "origin",
+            bias = searchBias(context, state),
             recent = state.recentPlaces,
             onDismiss = { editing = null },
             onGps = {
@@ -199,6 +203,7 @@ private fun PlaceRow(icon: Int, label: String, value: String, dragHandle: Modifi
 fun PlaceSearchDialog(
     title: String,
     allowGps: Boolean,
+    bias: Pair<Double, Double>? = null,
     recent: List<Place>,
     onDismiss: () -> Unit,
     onGps: () -> Unit,
@@ -224,7 +229,8 @@ fun PlaceSearchDialog(
         delay(700)
         loading = true
         try {
-            results = withContext(Dispatchers.IO) { Geocoder.search(query) }
+            // Konuma yakin sonuclar once (sehir ici firma/yer aramasi)
+            results = withContext(Dispatchers.IO) { Geocoder.search(query, bias?.first, bias?.second) }
         } catch (e: Exception) {
             results = emptyList()
         } finally {
@@ -240,12 +246,26 @@ fun PlaceSearchDialog(
             try {
                 val r = withContext(Dispatchers.IO) { Geocoder.searchAddress(query) }
                 results = r
-                if (r.isEmpty() && local.isEmpty()) error = L("Sonuç bulunamadı. İl/ilçe adıyla deneyebilirsin.")
+                if (r.isEmpty() && local.isEmpty()) error = L("Sonuç bulunamadı. Firma ise Google Haritalar'dan ‘Paylaş → Rota2Go’ ya da ‘Haritadan seç’i dene.")
             } catch (e: Exception) {
                 error = L("Adres araması yapılamadı ({0}).", e.message ?: e.javaClass.simpleName)
             } finally { loading = false }
         }
     }
+    var picking by remember { mutableStateOf(false) }
+    var linkBusy by remember { mutableStateOf(false) }
+    // Yapistirilan baglanti/koordinat (Google Haritalar baglantisi, geo:, "39.9, 32.8")
+    val isLink = remember(query) { query.contains("http") || query.startsWith("geo:") ||
+        Regex("""-?\d{1,2}\.\d{3,},\s*-?\d{1,3}\.\d{3,}""").containsMatchIn(query) }
+    fun pickLink() {
+        linkBusy = true; error = null
+        scope.launch {
+            val p = withContext(Dispatchers.IO) { try { SharedPlace.resolve(query) } catch (e: Exception) { null } }
+            linkBusy = false
+            if (p != null) onPick(p) else error = L("Bağlantıda konum bulunamadı.")
+        }
+    }
+    if (picking) MapPickDialog(bias, onDismiss = { picking = false }) { p -> picking = false; onPick(p) }
     val merged = (local + results.filter { r -> local.none { l -> l.name.equals(r.name, true) &&
         tr.evrota.engine.Geo.distKm(l.lat, l.lon, r.lat, r.lon) < 3 } }).take(12)
 
@@ -268,18 +288,22 @@ fun PlaceSearchDialog(
                 if (query.trim().length >= 3) TextButton(onClick = { searchAddress() }) { Text(L("Adres / yer adı olarak ara")) }
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tone.danger) }
+                if (linkBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    if (isLink) item { PlaceItem(L("Bağlantıdaki / yazılan konum"), L("Google Haritalar bağlantısı ya da koordinat")) { pickLink() } }
                     if (allowGps && query.isBlank()) {
                         item { PlaceItem(L("Mevcut konum"), L("GPS ile, planlarken alınır"), onGps) }
                     }
+                    if (query.isBlank()) item { PlaceItem(L("Haritadan seç"), L("Haritayı kaydırıp noktayı seç")) { picking = true } }
                     if (query.isBlank() && recent.isNotEmpty()) {
                         item { Text(L("Son kullanılanlar"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp)) }
                         items(recent) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
                     }
                     items(merged) { p -> PlaceItem(p.name, p.detail) { onPick(p) } }
                     if (query.trim().length >= 2 && merged.isEmpty() && !loading && error == null)
-                        item { Text(L("Listede yoksa ‘Adres / yer adı olarak ara’ya dokun."), style = MaterialTheme.typography.bodySmall,
+                        item { Text(L("Listede yoksa ‘Adres / yer adı olarak ara’ya dokun. Firma bulunamazsa: Google Haritalar'da bul, ‘Paylaş → Rota2Go’ ya da bağlantıyı buraya yapıştır; veya ‘Haritadan seç’."), style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(top = 8.dp)) }
+                    if (query.trim().length >= 2 && !isLink) item { PlaceItem(L("Haritadan seç"), L("Aradığın yer listede yoksa")) { picking = true } }
                 }
                 Text(L("Arama: yerel OSM dizini, Photon, Nominatim · © OpenStreetMap katkıcıları"), style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text(L("Vazgeç")) }
@@ -295,4 +319,63 @@ private fun PlaceItem(name: String, detail: String, onClick: () -> Unit) {
         if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall)
     }
     HorizontalDivider()
+}
+
+
+/** Arama yakinligi: arac konumu, son bilinen konum ya da kalkis noktasi. */
+fun searchBias(context: android.content.Context, state: AppState): Pair<Double, Double>? {
+    val cl = Journey.carLat; val co = Journey.carLon
+    if (cl != null && co != null) return cl to co
+    if (hasLocationPermission(context)) try {
+        val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+        @Suppress("MissingPermission")
+        val l = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        if (l != null) return l.latitude to l.longitude
+    } catch (e: Exception) { }
+    return state.origin?.let { it.lat to it.lon }
+}
+
+/** Haritadan nokta secimi: harita ortasindaki isaret secilir; ad ters aramayla bulunur. */
+@Composable
+fun MapPickDialog(bias: Pair<Double, Double>?, onDismiss: () -> Unit, onPick: (Place) -> Unit) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val ref = remember { arrayOfNulls<org.osmdroid.views.MapView>(1) }
+    var busy by remember { mutableStateOf(false) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxWidth(0.97f).fillMaxHeight(0.9f), shape = MaterialTheme.shapes.large) {
+            Column {
+                Text(L("Haritayı kaydır, işareti gideceğin yere getir"), style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(14.dp))
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    androidx.compose.ui.viewinterop.AndroidView(modifier = Modifier.fillMaxSize(), factory = { ctx ->
+                        org.osmdroid.views.MapView(ctx).apply {
+                            setTileSource(org.osmdroid.tileprovider.tilesource.TileSourceFactory.MAPNIK)
+                            tilesScaleFactor = mapTileScale(ctx)
+                            setMultiTouchControls(true)
+                            zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
+                            controller.setZoom(if (bias != null) 16.0 else 6.0)
+                            controller.setCenter(org.osmdroid.util.GeoPoint(bias?.first ?: 39.0, bias?.second ?: 35.0))
+                            ref[0] = this
+                        }
+                    })
+                    // Ortadaki isaret (ucu tam merkezde)
+                    Ico(R.drawable.ic_place, size = 40.dp, tint = Tone.danger, modifier = Modifier.padding(bottom = 40.dp))
+                }
+                Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TextButton(onClick = onDismiss) { Text(L("Vazgeç")) }
+                    Spacer(Modifier.weight(1f))
+                    Button(enabled = !busy, onClick = {
+                        val c = ref[0]?.mapCenter ?: return@Button
+                        busy = true
+                        scope.launch {
+                            val p = withContext(Dispatchers.IO) { Geocoder.reverse(c.latitude, c.longitude) }
+                            busy = false
+                            onPick(p ?: Place(L("Haritadan seçilen nokta"), SharedPlace.coordText(c.latitude, c.longitude), c.latitude, c.longitude))
+                        }
+                    }) { Text(if (busy) L("Adı bulunuyor…") else L("Bu noktayı seç")) }
+                }
+            }
+        }
+    }
 }

@@ -86,9 +86,11 @@ object Nav {
         useTolls = if (state.route.id.contains("-free")) 0.0 else null
         navigator = null; targetsSig = ""; banner = null; status = L("Yol tarifi hazırlanıyor…")
         lastFetchMs = 0; failMs = 0; rerouteSaid = false
+        NavTrace.start(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "")
     }
 
     fun stop() {
+        if (enabled) NavTrace.stop()
         detour = null
         enabled = false; navigator = null; banner = null; status = null; targetsSig = ""
         limits = tr.evrota.engine.SpeedLimits.EMPTY; speedLimit = 0
@@ -141,7 +143,8 @@ object Nav {
     fun onCoarseFix(lat: Double, lon: Double, accuracyM: Double = Double.NaN) {
         if (!enabled || fetching) return
         // Tarif varken GPS yoksa (bina ici, tunel): ag konumu da tarife uygulanir; yanlis anons olmasin diye sessiz
-        if (navigator != null) { onFix(lat, lon, if (accuracyM.isNaN()) 100.0 else accuracyM, Double.NaN, Double.NaN); return }
+        if (navigator != null) { onFix(lat, lon, if (accuracyM.isNaN()) 100.0 else accuracyM, Double.NaN, Double.NaN, coarse = true); return }
+        NavTrace.fix(lat, lon, accuracyM, Double.NaN, Double.NaN, true, null)
         val now = System.currentTimeMillis()
         if (now - lastFetchMs < 5_000 || now - failMs < 30_000) return
         val t = targets()
@@ -149,7 +152,7 @@ object Nav {
     }
 
     /** Konum guncellemesi: soylenecek cumleler. */
-    fun onFix(lat: Double, lon: Double, accuracyM: Double, speedKmh: Double, bearing: Double): List<String> {
+    fun onFix(lat: Double, lon: Double, accuracyM: Double, speedKmh: Double, bearing: Double, coarse: Boolean = false): List<String> {
         if (!enabled) return emptyList()
         val say = ArrayList<String>()
         val now = System.currentTimeMillis()
@@ -161,13 +164,17 @@ object Nav {
         val needFetch = nav == null || s != targetsSig || off
         if (needFetch && !fetching && t.isNotEmpty() && now - lastFetchMs > (if (nav == null) 5_000 else 15_000) && now - failMs > 30_000) {
             if (off && !rerouteSaid) { say += L("Rota yeniden hesaplanıyor."); rerouteSaid = true }
+            NavTrace.event("why", when { nav == null -> "first"; off -> "offroute"; else -> "targets" })
             fetch(lat, lon, bearing, t, s)
         }
+        var st: Navigator.State? = null
         if (nav != null) {
-            val st = apply(nav, lat, lon, accuracyM, speedKmh)
+            st = apply(nav, lat, lon, accuracyM, speedKmh)
             if (!st.offRoute) rerouteSaid = false
             if (!(needFetch && s != targetsSig)) say += st.speak  // hedef degistiyse eski tarif konusmaz
         }
+        NavTrace.fix(lat, lon, accuracyM, speedKmh, bearing, coarse, st)
+        if (!coarse) NavTrace.speak(say)
         return if (voiceOn) say else emptyList()
     }
 
@@ -200,11 +207,13 @@ object Nav {
         fetching = true
         lastFetchMs = System.currentTimeMillis()
         val pts = listOf(doubleArrayOf(lat, lon)) + t
+        NavTrace.request(pts, bearing, if (detour != null) "detour" else "")
         val body = Guidance.request(pts, bearing, useTolls,
             if (RouteRepository.avoidHighways) 0.0 else null, if (RouteRepository.avoidFerries) 0.0 else null)
         worker.execute {
             try {
                 val g = Guidance.parse(RouteRepository.httpPost(RouteRepository.VALHALLA, body))
+                NavTrace.route(g)
                 main.post {
                     if (enabled) {
                         val n = Navigator(g)
@@ -222,6 +231,7 @@ object Nav {
                     main.post { if (enabled && navigator?.guidance() === g) limits = sl }
                 } catch (e: Exception) { }
             } catch (e: Exception) {
+                NavTrace.event("fail", e.message ?: e.javaClass.simpleName)
                 main.post {
                     failMs = System.currentTimeMillis(); fetching = false
                     failed = true

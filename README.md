@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.47'de yenilenenler
+
+- **Google Haritalar'dan paylaş → Rota2Go:** Google Haritalar'da (ya da konum paylaşan başka bir uygulamada) bulunan yer paylaşılınca varış noktası olur, kalkış "Konumum" olur ve plan ekranı açılır. geo: bağlantıları da açılır. Arama firmayı bulamadığında pratik yol.
+- **Yer arama penceresi:** Google Haritalar bağlantısı ya da koordinat yapıştırılabilir; "Haritadan seç" ile haritayı kaydırıp nokta seçilir (adı otomatik bulunur); aramada sonuçlar bulunduğun yere yakın olanlardan başlar.
+- **Yol tarifi kaydı:** Her yolculukta konumlar, alınan tarif, rotadan çıkma anları ve anonslar telefona kaydedilir (son 5 yolculuk, yalnızca telefonda). Ayarlar → Sesli uyarılar → "Son yolculuğun kaydını paylaş". Yanlış yönlendirme incelemesi için.
+
 ## 0.46'da yenilenenler
 
 - Telefon yatayda plan ekranı iki sütun: solda nereden-nereye, sağda araç/mevsim/ayar çipleri, yola çıkış şarjı ve "Rotayı planla". Form artık kesilmiyor.

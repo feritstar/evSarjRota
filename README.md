@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.48'de yenilenenler
+
+- **Sesli komut teşhisi:** Ayarlar → Sesli uyarılar → "Sesli komutu dene": örnek bir cümle okunur; ses motoru, dil paketi ve medya sesi kontrol edilip sorun varsa ne yapılacağı yazılır.
+- Yolculuk başında ses motoru başlatılamazsa, dil paketi yoksa ya da medya sesi kapalıysa üst çubukta ve bildirimde uyarı.
+- Yol tarifi kaydına ses olayları eklendi (ses motoru durumu, medya sesi, okunamayan anonslar, sesli komut açık/kapalı).
+
 ## 0.47'de yenilenenler
 
 - **Google Haritalar'dan paylaş → Rota2Go:** Google Haritalar'da (ya da konum paylaşan başka bir uygulamada) bulunan yer paylaşılınca varış noktası olur, kalkış "Konumum" olur ve plan ekranı açılır. geo: bağlantıları da açılır. Arama firmayı bulamadığında pratik yol.

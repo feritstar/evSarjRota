@@ -1,0 +1,19 @@
+name: Overture olcum (elle)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/probe/overture_probe.py", ".github/workflows/overture.yml"]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install duckdb==1.1.3
+      - name: Son surum
+        id: rel
+        run: |
+          REL=$(aws s3 ls s3://overturemaps-us-west-2/release/ --no-sign-request | awk '{print $2}' | tr -d / | sort | tail -1)
+          echo "rel=$REL" >> $GITHUB_OUTPUT; echo $REL
+      - run: python tools/probe/overture_probe.py ${{ steps.rel.outputs.rel }}

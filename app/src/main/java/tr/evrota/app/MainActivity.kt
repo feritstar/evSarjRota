@@ -298,7 +298,11 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                 // Harita ekranlarinda (FREE, DRIVE) tarif seridi haritanin ustune biner; digerlerinde satir olarak
                 if (state.screen == Screen.FREE_SOC || state.screen == Screen.ONROAD) NavBanner()
                 // Genis ekran (tablet, yatay): harita disindaki ekranlar ortada en cok 720 dp; satirlar ekran boyu uzamaz
-                val fullWidth = state.screen == Screen.FREE || state.screen == Screen.DRIVE || state.screen == Screen.FINDER
+                val cfgW = androidx.compose.ui.platform.LocalConfiguration.current
+                val lowLand = cfgW.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfgW.screenHeightDp < 500
+                // Telefon yatayda iki sutunlu ekranlar (plan, sonuc) tum genisligi kullanir
+                val fullWidth = state.screen == Screen.FREE || state.screen == Screen.DRIVE || state.screen == Screen.FINDER ||
+                    (lowLand && (state.screen == Screen.RESULT || state.screen == Screen.PLAN))
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                 Box(if (fullWidth) Modifier.fillMaxSize() else Modifier.fillMaxHeight().widthIn(max = 720.dp).fillMaxWidth()) {
                 when (state.screen) {

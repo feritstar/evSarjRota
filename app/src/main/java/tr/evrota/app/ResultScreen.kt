@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -84,8 +87,10 @@ fun ResultScreen(state: AppState) {
     val tl = remember(r) { NightRisk.timeline(state.planRoute, r, r.paramsUsed.avgSpeedKmh) }
     val clockAt: (Double) -> Long? = { km -> info?.let { it.departureMs + (tl.minutesAt(km) * 60000).toLong() } }
 
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // Alcak yatay ekran (telefon yatay): solda ozet ve dugmeler, sagda duraklar/harita; ikisi de gorunur
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val wideLand = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenHeightDp < 500
+    val header: @Composable () -> Unit = {
             Summary(state, r)
             Chips(state, r, info) { sheet = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +104,8 @@ fun ResultScreen(state: AppState) {
                     Text(L("  Yoldayım"))
                 }
             }
-        }
+    }
+    val body: @Composable () -> Unit = {
         TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
             Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text(L("Duraklar")) })
             Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text(L("Harita")) })
@@ -128,7 +134,14 @@ fun ResultScreen(state: AppState) {
             }
         }
     }
-
+    if (wideLand) Row(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(0.42f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) { header() }
+        Column(Modifier.weight(0.58f).fillMaxHeight()) { body() }
+    } else Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { header() }
+        body()
+    }
     when (sheet) {
         Sheet.TOLL -> DetailSheet(L("Ücretli yol"), R.drawable.ic_toll, { sheet = null }) {
             Text(state.tripInfo?.alternativeText ?: L("Ücretli yol bilgisi yok."), style = MaterialTheme.typography.bodyMedium)

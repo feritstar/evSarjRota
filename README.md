@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.46'da yenilenenler
+
+- Telefon yatayda plan ekranı iki sütun: solda nereden-nereye, sağda araç/mevsim/ayar çipleri, yola çıkış şarjı ve "Rotayı planla". Form artık kesilmiyor.
+- Plan ekranında iki ayrı "Dengeli" çipi ayırt edildi: "Öncelik: dengeli / en hızlı / en ucuz" (süre-maliyet tercihi) ve "Hazır ayar: Güvenli / Dengeli / Hızlı / Özel" (şarj payları).
+
 ## 0.45'te yenilenenler
 
 - Tablet ve geniş ekran: harita dışındaki ekranlar (plan, sonuç, ana sayfa, ayarlar…) ortada en çok 720 dp genişlikte; satırlar ekran boyu uzamaz. Harita ekranları tam genişlik.

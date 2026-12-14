@@ -87,6 +87,7 @@ object Nav {
         navigator = null; targetsSig = ""; banner = null; status = L("Yol tarifi hazırlanıyor…")
         lastFetchMs = 0; failMs = 0; rerouteSaid = false
         NavTrace.start(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: "")
+        NavTrace.event("voice", if (voiceOn) "on" else "off")
     }
 
     fun stop() {

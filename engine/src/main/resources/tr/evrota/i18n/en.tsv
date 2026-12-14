@@ -838,3 +838,13 @@ Yol tarifi kaydı	Navigation log
 Her yolculukta konumlar, alınan tarif, rotadan çıkma anları ve anonslar telefona kaydedilir (son 5 yolculuk). Yalnızca telefonda kalır. Yanlış yönlendirme olursa son kaydı paylaş: aynı sürüş bilgisayarda yeniden oynatılıp neden bulunur. Kayıtta konumların olduğunu unutma.	On every trip, positions, the received route, off-route moments and announcements are saved on the phone (last 5 trips). It stays on the phone. If guidance goes wrong, share the latest log: the drive is replayed on a computer to find the cause. Remember the log contains your locations.
 Son yolculuğun kaydını paylaş ({0} kayıt var)	Share latest trip log ({0} logs)
 Henüz kayıt yok	No logs yet
+Medya sesi kapalı: sesli komutlar duyulmaz. Ses tuşuyla medya sesini aç.	Media volume is off: voice guidance won't be heard. Turn up media volume.
+Sesli komut çalışmıyor: ses motoru başlatılamadı. Ayarlar → Sesli uyarılar → ‘Sesli komutu dene’.	Voice guidance isn't working: speech engine failed to start. Settings → Voice alerts → ‘Test voice guidance’.
+Sesli komut çalışmıyor: telefonda bu dil için ses paketi yok. Ayarlar → Sesli uyarılar → ‘Sesli komutu dene’.	Voice guidance isn't working: no voice data for this language on the phone. Settings → Voice alerts → ‘Test voice guidance’.
+Deneniyor…	Testing…
+Ses motoru başlatılamadı. Telefon Ayarları → Erişilebilirlik → Metin okuma (TTS) çıkışı: Google Konuşma Hizmetleri’ni seç.	Speech engine failed to start. Phone Settings → Accessibility → Text-to-speech output: choose Speech Services by Google.
+Ses motorunda bu dilin ses paketi yok ({0}). Telefon Ayarları → Metin okuma çıkışı → dil paketini indir.	The speech engine has no voice data for this language ({0}). Phone Settings → Text-to-speech output → download the language.
+300 metre sonra sağa dönün.	In 300 meters, turn right.
+Ses motoru hazır ama medya sesi kapalı: ses tuşuyla medya sesini aç.	Speech engine ready but media volume is off: turn up media volume.
+Okundu. Duymadıysan medya sesini artır; Bluetooth/araç bağlıysa ses oradan çıkar.	Spoken. If you didn't hear it, raise media volume; with Bluetooth/car connected, audio plays there.
+Sesli komutu dene	Test voice guidance

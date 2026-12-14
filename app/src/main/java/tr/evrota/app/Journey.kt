@@ -422,6 +422,11 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
             enableVibration(true)
         })
         tts = TextToSpeech(this, this)
+        // Medya sesi kapaliysa sesli komut duyulmaz: yolculuk basinda uyar
+        val am = getSystemService(AudioManager::class.java)
+        val vol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        NavTrace.event("volume", "music=$vol/${am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)} ringer=${am.ringerMode}")
+        if (vol == 0) Journey.message = L("Medya sesi kapalı: sesli komutlar duyulmaz. Ses tuşuyla medya sesini aç.")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -660,9 +665,15 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         val t = tts ?: return
+        if (status != TextToSpeech.SUCCESS) {
+            NavTrace.event("tts", "init_fail $status")
+            Journey.message = L("Sesli komut çalışmıyor: ses motoru başlatılamadı. Ayarlar → Sesli uyarılar → ‘Sesli komutu dene’.")
+        }
         if (status == TextToSpeech.SUCCESS) {
             val r = t.setLanguage(tr.evrota.engine.I18n.locale())
             ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+            NavTrace.event("tts", "lang=$r engine=${t.defaultEngine} ready=$ttsReady")
+            if (!ttsReady) Journey.message = L("Sesli komut çalışmıyor: telefonda bu dil için ses paketi yok. Ayarlar → Sesli uyarılar → ‘Sesli komutu dene’.")
             t.setAudioAttributes(navAttrs())
             t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
@@ -679,7 +690,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
 
     private fun speak(text: String) {
         val t = tts
-        if (t == null || !ttsReady) { pending += text; return }
+        if (t == null || !ttsReady) { pending += text; NavTrace.event("tts_pending", text); return }
         // Diger sesler (muzik, Google Maps) kisa sure kisilir
         val am = getSystemService(AudioManager::class.java)
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(navAttrs()).build()

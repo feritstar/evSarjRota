@@ -59,6 +59,7 @@ fun SettingsScreen(state: AppState) {
         SectionTitle(L("Sesli uyarılar"))
         SwitchSetting(L("Sesli yol tarifi komutları"), state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },
             help = L("Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca \"300 metre sonra sağa dönün\" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil)."))
+        VoiceTest()
         SwitchSetting(L("Yolda daha iyi istasyon önerisi"), state.offerAlerts, { state.offerAlerts = it; Journey.offersOn = it },
             help = L("Planlı yolculukta, planda olmayan bir istasyon kalan yolu en az 10 dk kısaltıyor ya da en az 150 TL ucuzlatıyorsa 5 km kala sesli öneri. Durak başına en fazla bir öneri; güvenlik kuralları değişmez."))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -389,4 +390,40 @@ private fun LanguagePicker() {
             dismissButton = { TextButton(onClick = { pending = null }) { Text(L("Vazgeç")) } }
         )
     }
+}
+
+
+/** Sesli komut denemesi: yolculuktaki ayarlarla ornek bir cumle okur; ses motoru, dil paketi ve medya sesini kontrol eder. */
+@androidx.compose.runtime.Composable
+private fun VoiceTest() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var result by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val holder = androidx.compose.runtime.remember { arrayOfNulls<android.speech.tts.TextToSpeech>(1) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { holder[0]?.shutdown() } }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = {
+            val am = ctx.getSystemService(android.media.AudioManager::class.java)
+            val vol = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+            holder[0]?.shutdown()
+            result = L("Deneniyor…")
+            var t: android.speech.tts.TextToSpeech? = null
+            t = android.speech.tts.TextToSpeech(ctx, android.speech.tts.TextToSpeech.OnInitListener init@{ st ->
+                val tt = t ?: return@init
+                if (st != android.speech.tts.TextToSpeech.SUCCESS) { result = L("Ses motoru başlatılamadı. Telefon Ayarları → Erişilebilirlik → Metin okuma (TTS) çıkışı: Google Konuşma Hizmetleri’ni seç."); return@init }
+                val r = tt.setLanguage(tr.evrota.engine.I18n.locale())
+                if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                    result = L("Ses motorunda bu dilin ses paketi yok ({0}). Telefon Ayarları → Metin okuma çıkışı → dil paketini indir.", tt.defaultEngine ?: "?")
+                    return@init
+                }
+                tt.setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                tt.speak(L("300 metre sonra sağa dönün."), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "r2g-test")
+                result = if (vol == 0) L("Ses motoru hazır ama medya sesi kapalı: ses tuşuyla medya sesini aç.")
+                    else L("Okundu. Duymadıysan medya sesini artır; Bluetooth/araç bağlıysa ses oradan çıkar.")
+            })
+            holder[0] = t
+        }) { Text(L("Sesli komutu dene")) }
+    }
+    result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }

@@ -16,6 +16,7 @@ public class NavSim {
 
     public static void main(String[] a) throws Exception {
         Object[][] R = {
+            {"Ankara Bağlıca → Kahramankazan (çevreyolu)", 90.0, new double[][]{ll(39.9070, 32.5850), ll(40.2070, 32.6830)}},
             {"Ankara Kızılay → Esenboğa", 70.0, new double[][]{ll(39.9208, 32.8541), ll(40.1244, 32.9992)}},
             {"Ankara Kazan → Kızılay", 80.0, new double[][]{ll(40.2317, 32.6833), ll(39.9208, 32.8541)}},
             {"İstanbul Kadıköy → Beşiktaş", 45.0, new double[][]{ll(40.9909, 29.0303), ll(41.0422, 29.0083)}},

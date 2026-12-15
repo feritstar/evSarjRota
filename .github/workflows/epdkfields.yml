@@ -1,0 +1,11 @@
+name: EPDK alanlari (elle)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/probe/epdk_fields.py", ".github/workflows/epdkfields.yml"]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/probe/epdk_fields.py

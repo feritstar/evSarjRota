@@ -1,6 +1,7 @@
 import json, urllib.request, collections
-req = urllib.request.Request("https://apigateway.epdk.gov.tr/sarjIstasyonlari", headers={"User-Agent": "EVRota-data/1.0"})
-d = json.load(urllib.request.urlopen(req, timeout=180))
+import sys; sys.path.insert(0, "tools/epdk")
+import fetch_epdk
+d = fetch_epdk.fetch()
 items = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
 print("ust anahtarlar", list(d.keys()) if isinstance(d, dict) else "liste", "kayit", len(items))
 def walk(o, p, acc):

@@ -1,18 +1,17 @@
-import json, urllib.request, collections
-import sys; sys.path.insert(0, "tools/epdk")
+import json, sys, collections
+sys.path.insert(0, "tools/epdk")
 import fetch_epdk
 d = fetch_epdk.fetch()
-items = d if isinstance(d, list) else next((v for v in d.values() if isinstance(v, list)), [])
-print("ust anahtarlar", list(d.keys()) if isinstance(d, dict) else "liste", "kayit", len(items))
-def walk(o, p, acc):
-    if isinstance(o, dict):
-        for k, v in o.items(): walk(v, p + "." + k, acc)
-    elif isinstance(o, list):
-        for v in o[:50]: walk(v, p + "[]", acc)
-    else:
-        acc[p].add(str(o)[:40])
-acc = collections.defaultdict(set)
-for it in items[:400]: walk(it, "", acc)
-for k in sorted(acc):
-    vals = list(acc[k])
-    print(f"{k:60s} {len(vals):4d} ornek: {vals[:6]}")
+print("columnNames", d.get("columnNames"))
+data = d.get("data")
+print("data tipi", type(data).__name__, "uzunluk", len(data) if hasattr(data, "__len__") else "-")
+rows = data if isinstance(data, list) else []
+if rows:
+    print("ilk kayit:", json.dumps(rows[0], ensure_ascii=False)[:3000])
+    keys = collections.Counter()
+    for r in rows[:2000]:
+        if isinstance(r, dict): keys.update(r.keys())
+    print("anahtarlar", keys.most_common())
+    s = json.dumps(rows[:3000], ensure_ascii=False).lower()
+    for w in ["musait", "müsait", "durum", "status", "dolu", "arizali", "arızalı", "available", "occup"]:
+        print(w, s.count(w))

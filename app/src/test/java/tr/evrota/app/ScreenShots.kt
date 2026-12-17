@@ -67,9 +67,11 @@ abstract class ScreenShotsBase(private val size: String) {
     }
     @Test fun settings() { val s = prepare(); s.screen = Screen.SETTINGS; shoot("5-ayarlar", s) }
     // 0.51: uc gorunum. Gece yukaridaki tum ekranlarda; Yol Defteri ve Otoyol plan, sonuc ve ayarlarda.
-    @Test fun planDefter() { val s = prepare(1); s.screen = Screen.PLAN; shoot("1-plan-defter", s) }
-    @Test fun resultDefter() { val s = prepare(1); s.screen = Screen.RESULT; shoot("2-sonuc-defter", s) }
-    @Test fun settingsDefter() { val s = prepare(1); s.screen = Screen.SETTINGS; shoot("5-ayarlar-defter", s) }
+    @Test fun planDefter() { val s = prepare(5); s.screen = Screen.PLAN; shoot("1-plan-defter", s) }
+    @Test fun resultDefter() { val s = prepare(5); s.screen = Screen.RESULT; shoot("2-sonuc-defter", s) }
+    @Test fun settingsDefter() { val s = prepare(5); s.screen = Screen.SETTINGS; shoot("5-ayarlar-defter", s) }
+    @Test fun planGece() { val s = prepare(4); s.screen = Screen.PLAN; shoot("1-plan-gece", s) }
+    @Test fun resultGece() { val s = prepare(4); s.screen = Screen.RESULT; shoot("2-sonuc-gece", s) }
     @Test fun planOtoyol() { val s = prepare(3); s.screen = Screen.PLAN; shoot("1-plan-otoyol", s) }
     @Test fun resultOtoyol() { val s = prepare(3); s.screen = Screen.RESULT; shoot("2-sonuc-otoyol", s) }
     @Test fun settingsOtoyol() { val s = prepare(3); s.screen = Screen.SETTINGS; shoot("5-ayarlar-otoyol", s) }

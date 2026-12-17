@@ -36,22 +36,67 @@ val LocalDark = staticCompositionLocalOf { false }
  *  GECE   koyu grafit, camgobegi vurgu, Space Grotesk + Inter
  *  DEFTER acik kagit, koyu yesil vurgu, IBM Plex Sans + Plex Mono (sayilar)
  *  OTOYOL koyu otoyol yesili, sari ana eylem, Barlow Condensed + Barlow
- * themeMode: 0 otomatik (sistem koyuysa Gece, aciksa Yol Defteri), 1 Yol Defteri, 2 Gece, 3 Otoyol.
- * 1 ve 2 eski "Acik/Koyu" degerleriyle ayni yerde: kullanici secimi tasima gerektirmeden korunur.
+ * 0.52: eski Sistem/Acik/Koyu temalari (Volt paleti, sistem yazi tipi) geri geldi, uc yeni gorunum yanlarinda.
+ * themeMode: 0 Sistem (Acik/Koyu), 1 Acik, 2 Koyu, 3 Otoyol, 4 Gece Surusu, 5 Yol Defteri.
  */
-enum class Look(val dark: Boolean, val corner: Float) { GECE(true, 1.2f), DEFTER(false, 0.4f), OTOYOL(true, 0.55f) }
+enum class Look(val dark: Boolean, val corner: Float) {
+    ACIK(false, 1f), KOYU(true, 1f), GECE(true, 1.2f), DEFTER(false, 0.4f), OTOYOL(true, 0.55f)
+}
 
 /** Etkin gorunum. Snapshot durumu: composable olmayan yardimcilar (rc) da okuyabilsin, okuyanlar yeniden cizilsin. */
-object LookState { var look by mutableStateOf(Look.GECE) }
+object LookState { var look by mutableStateOf(Look.KOYU) }
 
 fun lookFor(mode: Int, systemDark: Boolean): Look = when (mode) {
-    1 -> Look.DEFTER; 2 -> Look.GECE; 3 -> Look.OTOYOL
-    else -> if (systemDark) Look.GECE else Look.DEFTER
+    1 -> Look.ACIK; 2 -> Look.KOYU; 3 -> Look.OTOYOL; 4 -> Look.GECE; 5 -> Look.DEFTER
+    else -> if (systemDark) Look.KOYU else Look.ACIK
 }
 
 /** Temaya gore kose yaricapi: Gece yuvarlak, Defter keskin, Otoyol tabela gibi az yuvarlak. */
 fun rc(base: Int): RoundedCornerShape = RoundedCornerShape(cornerDp(base))
 fun cornerDp(base: Int): Dp = (base * LookState.look.corner).coerceAtLeast(2f).dp
+
+private val KoyuColors = darkColorScheme(
+    primary = Color(0xFF3BE8C8), onPrimary = Color(0xFF00201B),
+    primaryContainer = Color(0xFF0F3F3B), onPrimaryContainer = Color(0xFFA6F7E6),
+    secondary = Color(0xFF7CE6A6), onSecondary = Color(0xFF00210F),
+    secondaryContainer = Color(0xFF16403A), onSecondaryContainer = Color(0xFFA6F7E6),
+    tertiary = Color(0xFF7CC8FF), onTertiary = Color(0xFF001E30),
+    tertiaryContainer = Color(0xFF10344C), onTertiaryContainer = Color(0xFFCBE6FF),
+    background = Color(0xFF0A1219), onBackground = Color(0xFFE4ECF1),
+    surface = Color(0xFF0A1219), onSurface = Color(0xFFE4ECF1),
+    surfaceVariant = Color(0xFF1C2A35), onSurfaceVariant = Color(0xFF9DB0BD),
+    surfaceTint = Color(0xFF3BE8C8),
+    surfaceDim = Color(0xFF0A1219), surfaceBright = Color(0xFF26353F),
+    surfaceContainerLowest = Color(0xFF070D12), surfaceContainerLow = Color(0xFF0F1922),
+    surfaceContainer = Color(0xFF13202A), surfaceContainerHigh = Color(0xFF192833),
+    surfaceContainerHighest = Color(0xFF20303C),
+    outline = Color(0xFF465A68), outlineVariant = Color(0xFF263744),
+    inverseSurface = Color(0xFFE4ECF1), inverseOnSurface = Color(0xFF13202A), inversePrimary = Color(0xFF00796B),
+    error = Color(0xFFFF8A80), onError = Color(0xFF3B0A0A),
+    errorContainer = Color(0xFF3F1D22), onErrorContainer = Color(0xFFFFDAD6),
+    scrim = Color(0xFF000000),
+)
+private val AcikColors = lightColorScheme(
+    primary = Color(0xFF00796B), onPrimary = Color.White,
+    primaryContainer = Color(0xFFC4F2E8), onPrimaryContainer = Color(0xFF00201B),
+    secondary = Color(0xFF1E7D4E), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFD3F2E9), onSecondaryContainer = Color(0xFF00382F),
+    tertiary = Color(0xFF1565A8), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFD6E9FB), onTertiaryContainer = Color(0xFF00213A),
+    background = Color(0xFFF4F8FA), onBackground = Color(0xFF0E1A22),
+    surface = Color(0xFFF4F8FA), onSurface = Color(0xFF0E1A22),
+    surfaceVariant = Color(0xFFE2EBEF), onSurfaceVariant = Color(0xFF4A5C67),
+    surfaceTint = Color(0xFF00796B),
+    surfaceDim = Color(0xFFDCE4E8), surfaceBright = Color(0xFFFFFFFF),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF9FCFD),
+    surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFEDF3F6),
+    surfaceContainerHighest = Color(0xFFE5EDF1),
+    outline = Color(0xFF8FA1AC), outlineVariant = Color(0xFFD3DEE4),
+    inverseSurface = Color(0xFF1E2C35), inverseOnSurface = Color(0xFFEAF1F5), inversePrimary = Color(0xFF3BE8C8),
+    error = Color(0xFFC62828), onError = Color.White,
+    errorContainer = Color(0xFFFFEBEE), onErrorContainer = Color(0xFF410002),
+    scrim = Color(0xFF000000),
+)
 
 private val GeceColors = darkColorScheme(
     primary = Color(0xFF2FD8F0), onPrimary = Color(0xFF00201B),
@@ -155,12 +200,15 @@ private fun typography(display: FontFamily, body: FontFamily, titleSpacing: Floa
         labelLarge = b.labelLarge.t(), labelMedium = b.labelMedium.t(), labelSmall = b.labelSmall.t(),
     )
 }
+private val SistemType = Typography()
 private val GeceType = typography(SpaceGrotesk, Inter)
 private val DefterType = typography(PlexSans, PlexSans)
 private val OtoyolType = typography(BarlowCondensed, Barlow, titleSpacing = 0.02f)
 
 /** Sayi fontu: saat, km, yuzde gibi degerler. Yol Defteri'nde esaralikli, digerlerinde baslik fontu. */
-val NumFont: FontFamily get() = when (LookState.look) { Look.GECE -> SpaceGrotesk; Look.DEFTER -> PlexMono; Look.OTOYOL -> BarlowCondensed }
+val NumFont: FontFamily get() = when (LookState.look) {
+    Look.ACIK, Look.KOYU -> FontFamily.Default; Look.GECE -> SpaceGrotesk; Look.DEFTER -> PlexMono; Look.OTOYOL -> BarlowCondensed
+}
 
 private fun shapes(): Shapes = Shapes(
     extraSmall = rc(6), small = rc(10), medium = rc(14), large = rc(18), extraLarge = rc(26),
@@ -170,8 +218,8 @@ private fun shapes(): Shapes = Shapes(
 fun Rota2GoTheme(mode: Int, content: @Composable () -> Unit) {
     val look = lookFor(mode, isSystemInDarkTheme())
     if (LookState.look != look) LookState.look = look
-    val colors = when (look) { Look.GECE -> GeceColors; Look.DEFTER -> DefterColors; Look.OTOYOL -> OtoyolColors }
-    val type = when (look) { Look.GECE -> GeceType; Look.DEFTER -> DefterType; Look.OTOYOL -> OtoyolType }
+    val colors = when (look) { Look.ACIK -> AcikColors; Look.KOYU -> KoyuColors; Look.GECE -> GeceColors; Look.DEFTER -> DefterColors; Look.OTOYOL -> OtoyolColors }
+    val type = when (look) { Look.ACIK, Look.KOYU -> SistemType; Look.GECE -> GeceType; Look.DEFTER -> DefterType; Look.OTOYOL -> OtoyolType }
     // Durum ve gezinme cubugu temayla ayni renkte; acik temada koyu simgeler.
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
@@ -190,11 +238,11 @@ fun Rota2GoTheme(mode: Int, content: @Composable () -> Unit) {
 
 /** Marka renkleri. Adlar tarihsel: "cyan" ana eylem rengi, "green" batarya/enerji rengi. */
 object Brand {
-    val cyan: Color get() = when (LookState.look) { Look.GECE -> Color(0xFF2FD8F0); Look.DEFTER -> Color(0xFF0F5C4A); Look.OTOYOL -> Color(0xFFFFD23F) }
-    val green: Color get() = when (LookState.look) { Look.GECE -> Color(0xFF4BEB8F); Look.DEFTER -> Color(0xFF1E7D4E); Look.OTOYOL -> Color(0xFF8FF0B8) }
-    val onBrand: Color get() = when (LookState.look) { Look.GECE -> Color(0xFF00201B); Look.DEFTER -> Color.White; Look.OTOYOL -> Color(0xFF14110A) }
-    /** Gece'de turkuazdan yesile gecis; Defter ve Otoyol'da duz renk (tabela ve kagit dili gecis kaldirmaz). */
-    val gradient: Brush get() = if (LookState.look == Look.GECE) Brush.horizontalGradient(listOf(cyan, green)) else Brush.horizontalGradient(listOf(cyan, cyan))
+    val cyan: Color get() = when (LookState.look) { Look.ACIK -> Color(0xFF0891B2); Look.KOYU, Look.GECE -> Color(0xFF2FD8F0); Look.DEFTER -> Color(0xFF0F5C4A); Look.OTOYOL -> Color(0xFFFFD23F) }
+    val green: Color get() = when (LookState.look) { Look.ACIK -> Color(0xFF059669); Look.KOYU, Look.GECE -> Color(0xFF4BEB8F); Look.DEFTER -> Color(0xFF1E7D4E); Look.OTOYOL -> Color(0xFF8FF0B8) }
+    val onBrand: Color get() = when (LookState.look) { Look.ACIK -> Color.White; Look.KOYU, Look.GECE -> Color(0xFF00201B); Look.DEFTER -> Color.White; Look.OTOYOL -> Color(0xFF14110A) }
+    /** Acik, Koyu ve Gece'de turkuazdan yesile gecis; Defter ve Otoyol'da duz renk (tabela ve kagit dili gecis kaldirmaz). */
+    val gradient: Brush get() = if (LookState.look != Look.DEFTER && LookState.look != Look.OTOYOL) Brush.horizontalGradient(listOf(cyan, green)) else Brush.horizontalGradient(listOf(cyan, cyan))
 }
 
 /** Anlam tasiyan renkler: acik ve koyu temada okunabilir ciftler. */

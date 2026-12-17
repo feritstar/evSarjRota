@@ -431,16 +431,24 @@ private fun VoiceTest() {
     result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
-/** Gorunum secici: uc tema kucuk onizlemeyle, altta "Otomatik" (sistem gunduz/gece). themeMode: 2 Gece, 1 Defter, 3 Otoyol, 0 otomatik. */
+/**
+ * Gorunum secici. Ustte klasik temalar (Sistem/Acik/Koyu), altta uc yeni gorunum kucuk onizlemeyle.
+ * themeMode: 0 Sistem, 1 Acik, 2 Koyu, 4 Gece Surusu, 5 Yol Defteri, 3 Otoyol.
+ */
 @Composable
 private fun LookPicker(state: AppState) {
     class Opt(val mode: Int, val name: String, val bg: Color, val card: Color, val acc: Color, val text: Color)
     val opts = listOf(
-        Opt(2, L("Gece"), Color(0xFF0D1114), Color(0xFF1F272D), Color(0xFF2FD8F0), Color(0xFFEEF3F5)),
-        Opt(1, L("Yol Defteri"), Color(0xFFF3EFE6), Color(0xFFFFFDF8), Color(0xFF0F5C4A), Color(0xFF1C1F1D)),
+        Opt(4, L("Gece Sürüşü"), Color(0xFF0D1114), Color(0xFF1F272D), Color(0xFF2FD8F0), Color(0xFFEEF3F5)),
+        Opt(5, L("Yol Defteri"), Color(0xFFF3EFE6), Color(0xFFFFFDF8), Color(0xFF0F5C4A), Color(0xFF1C1F1D)),
         Opt(3, L("Otoyol"), Color(0xFF0B2E22), Color(0xFF17563F), Color(0xFFFFD23F), Color(0xFFFFFFFF)),
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(L("Sistem"), L("Açık"), L("Koyu")).forEachIndexed { i, label ->
+                FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             opts.forEach { o ->
                 val sel = state.themeMode == o.mode
@@ -458,7 +466,5 @@ private fun LookPicker(state: AppState) {
                 }
             }
         }
-        FilterChip(selected = state.themeMode == 0, onClick = { state.themeMode = 0 },
-            label = { Text(L("Otomatik (telefonun açık/koyu ayarına göre)")) })
     }
 }

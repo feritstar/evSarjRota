@@ -441,7 +441,7 @@ private fun VoiceTest() {
 private fun LookPicker(state: AppState) {
     class Opt(val mode: Int, val name: String, val bg: Color, val card: Color, val acc: Color, val text: Color)
     val opts = listOf(
-        Opt(4, L("Gece Sürüşü"), Color(0xFF0D1114), Color(0xFF1F272D), Color(0xFF2FD8F0), Color(0xFFEEF3F5)),
+        Opt(4, L("Gece Sürüşü"), Color(0xFF030405), Color(0xFF181D21), Color(0xFF2FD8F0), Color(0xFFEEF3F5)),
         Opt(5, L("Yol Defteri"), Color(0xFFF3EFE6), Color(0xFFFFFDF8), Color(0xFF0F5C4A), Color(0xFF1C1F1D)),
         Opt(3, L("Otoyol"), Color(0xFF0B2E22), Color(0xFF17563F), Color(0xFFFFD23F), Color(0xFFFFFFFF)),
     )

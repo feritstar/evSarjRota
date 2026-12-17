@@ -79,22 +79,23 @@ private val AcikColors = lightColorScheme(
 )
 
 private val GeceColors = darkColorScheme(
+    // 0.54: eski Koyu'dan belirgin ayrilsin diye neredeyse siyah zemin, kartlar ince cizgiyle ayrilir.
     primary = Color(0xFF2FD8F0), onPrimary = Color(0xFF00201B),
-    primaryContainer = Color(0xFF0E3A42), onPrimaryContainer = Color(0xFFB4F2FA),
+    primaryContainer = Color(0xFF0B3138), onPrimaryContainer = Color(0xFFB4F2FA),
     secondary = Color(0xFF4BEB8F), onSecondary = Color(0xFF00210F),
-    secondaryContainer = Color(0xFF143A26), onSecondaryContainer = Color(0xFFB6F5CF),
+    secondaryContainer = Color(0xFF103220), onSecondaryContainer = Color(0xFFB6F5CF),
     tertiary = Color(0xFF7DB3FF), onTertiary = Color(0xFF001E30),
-    tertiaryContainer = Color(0xFF14263F), onTertiaryContainer = Color(0xFFCFE2FF),
-    background = Color(0xFF0D1114), onBackground = Color(0xFFEEF3F5),
-    surface = Color(0xFF0D1114), onSurface = Color(0xFFEEF3F5),
-    surfaceVariant = Color(0xFF222B32), onSurfaceVariant = Color(0xFF9AAAB3),
+    tertiaryContainer = Color(0xFF102036), onTertiaryContainer = Color(0xFFCFE2FF),
+    background = Color(0xFF030405), onBackground = Color(0xFFF2F6F7),
+    surface = Color(0xFF030405), onSurface = Color(0xFFF2F6F7),
+    surfaceVariant = Color(0xFF181D21), onSurfaceVariant = Color(0xFF9AAAB3),
     surfaceTint = Color(0xFF2FD8F0),
-    surfaceDim = Color(0xFF0D1114), surfaceBright = Color(0xFF2A343B),
-    surfaceContainerLowest = Color(0xFF080B0D), surfaceContainerLow = Color(0xFF11171B),
-    surfaceContainer = Color(0xFF161C21), surfaceContainerHigh = Color(0xFF1C242A),
-    surfaceContainerHighest = Color(0xFF222B32),
-    outline = Color(0xFF4A5862), outlineVariant = Color(0xFF2C373F),
-    inverseSurface = Color(0xFFEEF3F5), inverseOnSurface = Color(0xFF161C21), inversePrimary = Color(0xFF00788A),
+    surfaceDim = Color(0xFF030405), surfaceBright = Color(0xFF22292E),
+    surfaceContainerLowest = Color(0xFF000000), surfaceContainerLow = Color(0xFF080A0C),
+    surfaceContainer = Color(0xFF0D1013), surfaceContainerHigh = Color(0xFF13171A),
+    surfaceContainerHighest = Color(0xFF181D21),
+    outline = Color(0xFF465259), outlineVariant = Color(0xFF232A30),
+    inverseSurface = Color(0xFFF2F6F7), inverseOnSurface = Color(0xFF0D1013), inversePrimary = Color(0xFF00788A),
     error = Color(0xFFFF8A80), onError = Color(0xFF3B0A0A),
     errorContainer = Color(0xFF3F1D22), onErrorContainer = Color(0xFFFFDAD6),
     scrim = Color(0xFF000000),
@@ -221,8 +222,8 @@ object Brand {
     val cyan: Color get() = when (LookState.look) { Look.ACIK -> Color(0xFF0891B2); Look.GECE -> Color(0xFF2FD8F0); Look.DEFTER -> Color(0xFF0F5C4A); Look.OTOYOL -> Color(0xFFFFD23F) }
     val green: Color get() = when (LookState.look) { Look.ACIK -> Color(0xFF059669); Look.GECE -> Color(0xFF4BEB8F); Look.DEFTER -> Color(0xFF1E7D4E); Look.OTOYOL -> Color(0xFF8FF0B8) }
     val onBrand: Color get() = when (LookState.look) { Look.ACIK -> Color.White; Look.GECE -> Color(0xFF00201B); Look.DEFTER -> Color.White; Look.OTOYOL -> Color(0xFF14110A) }
-    /** Acik ve Gece'de turkuazdan yesile gecis; Defter ve Otoyol'da duz renk (tabela ve kagit dili gecis kaldirmaz). */
-    val gradient: Brush get() = if (LookState.look != Look.DEFTER && LookState.look != Look.OTOYOL) Brush.horizontalGradient(listOf(cyan, green)) else Brush.horizontalGradient(listOf(cyan, cyan))
+    /** Yalnizca Acik'ta turkuazdan yesile gecis; Gece Surusu, Defter ve Otoyol'da duz renk. */
+    val gradient: Brush get() = if (LookState.look == Look.ACIK) Brush.horizontalGradient(listOf(cyan, green)) else Brush.horizontalGradient(listOf(cyan, cyan))
 }
 
 /** Anlam tasiyan renkler: acik ve koyu temada okunabilir ciftler. */

@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.52'de yenilenenler
+
+- **Klasik temalar geri geldi:** Sistem, Açık ve Koyu seçenekleri 0.50'deki görünümleriyle yeniden seçilebilir.
+- **Üç yeni görünüm yanlarında:** Ayarlar › Görünüm'de klasik temaların altında, küçük önizlemeleriyle duruyor: Gece Sürüşü, Yol Defteri ve Otoyol.
+- 0.51'de "Gece" seçildiyse uygulama Koyu'ya, "Yol Defteri" seçildiyse Açık'a döner. Yeni görünümü yeniden seçmek gerekir.
+
 ## 0.51'de yenilenenler
 
 - **Üç görünüm:** Ayarlar › Görünüm'den seçilir.

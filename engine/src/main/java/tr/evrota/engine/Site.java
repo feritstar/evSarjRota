@@ -54,9 +54,12 @@ public final class Site {
 
     public enum Side { SAME, OPPOSITE, OFF }
 
-    /** SAME: gidilen yon tarafinda (sag), OPPOSITE: karsi tarafta (sol), OFF: yoldan uzak (taraf onemsiz). */
+    /**
+     * SAME: gidilen yon tarafinda (sag), OPPOSITE: karsi tarafta (sol), OFF: yoldan uzak ya da yolun ustunde (belirsiz).
+     * Gercek Valhalla rotalarinda adinda yon yazan 92 istasyonun 86'si (%93) hesapla uyustu (tools/probe/SideProbe).
+     */
     public Side side() {
-        if (lateralKm > SIDE_KM) return Side.OFF;
+        if (lateralKm > SIDE_KM || sideSign == 0) return Side.OFF;
         return sideSign < 0 ? Side.OPPOSITE : Side.SAME;
     }
 

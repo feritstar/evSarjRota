@@ -53,7 +53,7 @@ fun DriveScreen(state: AppState) {
     fun dist(s: PlanResult.Stop): Double = maxOf(0.0, Journey.planOffsetKm + s.routeKm - (now ?: Journey.planOffsetKm))
     val stopPins = rest.map { s ->
         MapPin(s.site.lat, s.site.lon, s.site.stations.size, 0xFF2E9E6A.toInt(), prettyName(s.site.name), dist(s), s.site.maxKw(),
-            siteDetailHtml(s.site))
+            siteDetailHtml(s.site), site = s.site)
     }
     // 0.55: duraklarin yaninda rota koridorundaki diger istasyonlar (gri-mavi); duraklar kumede once gelir
     val driveRoute = Journey.ctxRoute ?: state.route

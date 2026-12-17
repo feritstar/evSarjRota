@@ -168,7 +168,8 @@ public final class Route {
             }
         }
         double lat0 = Geo.distKm(lat, lon, bestLat, bestLon);
-        return new Projection(bestKm, lat0, lat0 < 0.005 ? 0 : (bestCross > 0 ? -1 : 1));
+        // 20 m icindekiler yolun ustunde sayilir: taraf belirsiz (sehir ici, koordinat hatasi)
+        return new Projection(bestKm, lat0, lat0 < 0.02 ? 0 : (bestCross > 0 ? -1 : 1));
     }
 
     /** Verilen km'deki rakim (m). */

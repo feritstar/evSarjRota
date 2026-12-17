@@ -192,7 +192,8 @@ fun FreeDriveScreen(state: AppState) {
         Box(mod) {
             LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
                 Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh)
+                if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
+                onGo = { p -> Nav.detourTo(p.lat, p.lon) })
             NavBanner(overlay = true)
             freeHud()
         }
@@ -206,7 +207,8 @@ fun FreeDriveScreen(state: AppState) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
                     Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh)
+                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
+                onGo = { p -> Nav.detourTo(p.lat, p.lon) })
                 NavBanner(overlay = true)
                 freeHud()
             }
@@ -239,6 +241,7 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
             Text(listOfNotNull(
                 L("{0} kW", num(s.maxKw())),
                 if (s.stations.size > 1) L("{0} ist.", s.stations.size) else null,
+                when (s.side()) { tr.evrota.engine.Site.Side.SAME -> L("yönünde"); tr.evrota.engine.Site.Side.OPPOSITE -> L("karşı yön"); else -> null },
                 placeLabel(s)
             ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Isletmeciler ve soket ayrintisi (AC/DC)

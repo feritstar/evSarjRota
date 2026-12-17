@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,14 +106,15 @@ fun corridorPins(along: List<FreeDrive.Ahead>, lastSafe: Site?): List<MapPin> {
             s.stations.any { it.id in safeIds } -> ORANGE
             else -> GREEN
         }
-        MapPin(s.lat, s.lon, s.stations.size, color, prettyName(s.name), a.distKm, s.maxKw(), siteDetailHtml(s))
+        MapPin(s.lat, s.lon, s.stations.size, color, prettyName(s.name), a.distKm, s.maxKw(), siteDetailHtml(s),
+            hollow = s.side() == Site.Side.OPPOSITE, site = s)
     }
 }
 
 /** Planli surus/plan haritasi: duraklar disindaki koridor istasyonlari (bos daire: duraklarin dolu yesilinden ayrilsin). */
 fun corridorPinsFrom(sites: List<Site>, fromKm: Double, skip: Set<String>): List<MapPin> =
     sites.filter { it.routeKm >= fromKm - 0.3 && it.stations.none { st -> st.id in skip } }.map { s ->
-        MapPin(s.lat, s.lon, s.stations.size, SLATE, prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s), hollow = true)
+        MapPin(s.lat, s.lon, s.stations.size, SLATE, prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s), hollow = true, site = s)
     }
 
 /** Koridor listesindeki satir: rota km'si, ad, konum turu, isletmeci ve soket ayrintisi. */
@@ -132,6 +137,7 @@ fun CorridorRow(s: Site, km: Double, isStop: Boolean, onClick: () -> Unit) {
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (isStop) Text(L("Durak"), style = MaterialTheme.typography.labelSmall, color = Tone.success, fontWeight = FontWeight.Bold)
             }
+            SideTag(s)
             val where = listOfNotNull(placeLabel(s), if (s.lateralKm > 0.3) String.format(TR, L("rotadan %.1f km"), s.lateralKm) else null)
             if (where.isNotEmpty()) Text(where.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             s.stations.take(4).forEach { st ->
@@ -151,4 +157,82 @@ fun CorridorHeader(count: Int, stations: Int) {
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.clip(RoundedCornerShape(4.dp)).padding(vertical = 2.dp)
     )
+}
+
+/** Gidis yonu etiketi: yolun bizim tarafindaki (sag) ya da karsi tarafindaki (sol) istasyon. Uzaktakilerde yok. */
+fun sideText(s: Site): String? = when (s.side()) {
+    Site.Side.SAME -> L("Gittiğin yönde")
+    Site.Side.OPPOSITE -> L("Karşı yönde · otoyolda geçilemeyebilir")
+    else -> null
+}
+
+@Composable
+fun SideTag(s: Site) {
+    val t = sideText(s) ?: return
+    val same = s.side() == Site.Side.SAME
+    Text(t, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+        color = if (same) Tone.success else Tone.warn,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (same) Tone.okBg else Tone.warnBg)
+            .padding(horizontal = 8.dp, vertical = 2.dp))
+}
+
+/**
+ * Haritada dokunulan nokta(lar)in karti: tek noktada ayrinti (yon, konum turu, isletmeci ve soketler) ve "Git",
+ * birden fazla noktada liste (dokununca o nokta secilir). osmdroid balonunun yerini alir.
+ */
+@Composable
+fun PinCard(pins: List<MapPin>, modifier: Modifier, onClose: () -> Unit, onPick: (MapPin) -> Unit, onGo: ((MapPin) -> Unit)?) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    androidx.compose.material3.Surface(
+        modifier.widthIn(max = 480.dp).fillMaxWidth(), shape = rc(16), tonalElevation = 3.dp, shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val one = pins.singleOrNull()
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (one != null) {
+                        Text(one.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(String.format(TR, L("%.0f km · en çok %.0f kW · %d istasyon"), one.distKm, one.kw, one.count),
+                            style = MaterialTheme.typography.labelMedium, color = muted)
+                    } else {
+                        Text(L("{0} nokta · {1} istasyon", pins.size, pins.sumOf { it.count }), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(L("Ayrıntı için birine dokun"), style = MaterialTheme.typography.labelMedium, color = muted)
+                    }
+                }
+                androidx.compose.material3.IconButton(onClick = onClose) {
+                    Text("✕", style = MaterialTheme.typography.titleMedium, color = muted)
+                }
+            }
+            if (one != null) {
+                val s = one.site
+                if (s != null) {
+                    SideTag(s)
+                    val where = listOfNotNull(placeLabel(s), if (s.lateralKm > 0.3) String.format(TR, L("rotadan %.1f km"), s.lateralKm) else null)
+                    if (where.isNotEmpty()) Text(where.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted)
+                    s.stations.forEach { st ->
+                        Column {
+                            Text(opName(st.operator) + (if (st.hotel) L(" (otel)") else ""), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(socketSummary(st), style = MaterialTheme.typography.bodySmall, color = muted)
+                        }
+                    }
+                }
+                if (onGo != null) GradientButton(L("Git"), { onGo(one) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_navigate, height = 44.dp)
+            } else {
+                pins.sortedBy { it.distKm }.forEach { p ->
+                    Row(Modifier.fillMaxWidth().clip(rc(10)).clickable { onPick(p) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(String.format(TR, L("%.0f km"), p.distKm), style = MaterialTheme.typography.labelLarge, fontFamily = NumFont,
+                            modifier = Modifier.width(56.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(p.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(L("{0} kW", num(p.kw)), L("{0} ist.", p.count), p.site?.let { sideText(it) }).joinToString(" · "),
+                                style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

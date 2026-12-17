@@ -280,8 +280,15 @@ public class Scenarios {
             int oppDefault = 0;
             for (PlanResult.Stop s : res.stops) if (s.site.side() == Site.Side.OPPOSITE) oppDefault++;
             if (oppDefault > 0) out("  ! Varsayılan planda karşı yakada %d durak", oppDefault);
-            check(resMin.feasible && (resMin.stops.size() == res.stops.size()
-                    || (opp.length() > 0 && res.stops.size() == resMin.stops.size() + 1)),
+            if (resMin.feasible && resMin.stops.size() < res.stops.size()) {
+                StringBuilder ms = new StringBuilder();
+                for (PlanResult.Stop s : resMin.stops) ms.append(String.format(" km%.0f %s (%s);", s.routeKm, s.site.name, s.site.side()));
+                out("  En az duraklı çözüm: %s, durak:%s", PlanResult.hm(resMin.totalMin), ms);
+            }
+            // Bir fazla durak kabul: en az duraklisi karsi yakayi kullaniyor ya da daha uzun suruyor (karsi yaka
+            // tesisinden kacinilinca kalan en az durakli secenek yavas istasyonlara dusebilir)
+            boolean oneMoreOk = res.stops.size() == resMin.stops.size() + 1 && (opp.length() > 0 || resMin.totalMin > res.totalMin);
+            check(resMin.feasible && (resMin.stops.size() == res.stops.size() || oneMoreOk),
                 String.format("varsayılan %d durak, mümkün en az %d", res.stops.size(), resMin.stops.size()));
             if (sc.departMs > 0) {
                 PlanParams nbz = u.copy(); nbz.busyAware = false;

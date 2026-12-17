@@ -25,8 +25,11 @@ import tr.evrota.engine.Route
 
 /** OpenStreetMap haritasi: rota cizgisi ve sarj duraklari. */
 @Composable
-fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
+fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, pins: List<MapPin> = emptyList(),
+             focus: DoubleArray? = null, onFocused: () -> Unit = {}) {
     val dark = LocalDark.current
+    val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
+    val lastDraw = androidx.compose.runtime.remember { longArrayOf(0L) }
     AndroidView(
         // Harita gorunumu kendi alaninin disina cizebiliyor (sekme cubugunu orter); kirpiyoruz.
         modifier = modifier.clipToBounds(),
@@ -40,6 +43,15 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 controller.setZoom(7.0)
                 controller.setCenter(GeoPoint(38.3, 31.2))
+                // Koridor istasyonlari: yakinlastirinca/kaydirinca kumeler yeniden
+                addMapListener(object : org.osmdroid.events.MapListener {
+                    override fun onScroll(event: org.osmdroid.events.ScrollEvent?): Boolean {
+                        val t = System.currentTimeMillis()
+                        if (t - lastDraw[0] > 250) { lastDraw[0] = t; drawPinClusters(this@apply, holder[0]) }
+                        return false
+                    }
+                    override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { drawPinClusters(this@apply, holder[0]); return false }
+                })
                 // Koyu temada harita karolari: renkler ters cevrilip ton 180 derece dondurulur (su mavi, park yesil kalir)
                 if (dark) overlayManager.tilesOverlay.setColorFilter(darkTileFilter())
             }
@@ -75,9 +87,25 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier) {
                 map.overlays.add(m)
             }
 
+            // Koridor istasyonlari duraklarin altinda (durak simgeleri ustte kalsin)
+            holder[0] = pins
+            drawPinClusters(map, pins)
+            val stopMarkers = map.overlays.filter { it is Marker && it.id != "st" }
+            map.overlays.removeAll(stopMarkers); map.overlays.addAll(stopMarkers)
             map.post {
                 if (map.width > 0 && map.height > 0) {
-                    map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points), false, 60)
+                    if (focus != null) {
+                        map.controller.setZoom(14.0)
+                        map.controller.setCenter(GeoPoint(focus[0], focus[1]))
+                        onFocused()
+                    } else if (map.tag !== route) {
+                        // Rotaya sigdirma yalniz rota degisince: kullanicinin yakinlastirmasi bozulmasin
+                        map.tag = route
+                        map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points), false, 60)
+                    }
+                    drawPinClusters(map, holder[0])
+                    val sm = map.overlays.filter { it is Marker && it.id != "st" }
+                    map.overlays.removeAll(sm); map.overlays.addAll(sm)
                 }
             }
             map.invalidate()
@@ -129,7 +157,9 @@ internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, si
 }
 
 /** Canli haritadaki istasyon / durak isareti. */
-data class MapPin(val lat: Double, val lon: Double, val count: Int, val color: Int, val title: String, val distKm: Double, val kw: Double)
+data class MapPin(val lat: Double, val lon: Double, val count: Int, val color: Int, val title: String, val distKm: Double, val kw: Double,
+                  /** Balonda gosterilen ayrinti (isletmeci, AC/DC soketler, konum turu); satirlar <br> ile. */
+                  val detail: String? = null)
 
 fun aheadPins(ahead: List<tr.evrota.engine.FreeDrive.Ahead>): List<MapPin> = ahead.map { a ->
     MapPin(a.site.lat, a.site.lon, a.site.stations.size,
@@ -146,7 +176,13 @@ private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
     val proj = map.projection
     val minPx = 36 * map.context.resources.displayMetrics.density
     val clusters = ArrayList<Pair<android.graphics.Point, MutableList<MapPin>>>()
-    for (a in pins) {   // mesafe sirasinda: kumenin merkezi en yakin isaret
+    // Yalniz gorunen alan (+ yarim ekran pay): rota boyunca yuzlerce istasyon olabilir
+    val visible = if (map.width > 0 && map.height > 0) {
+        val bb = map.boundingBox
+        val dLa = (bb.latNorth - bb.latSouth) * 0.5; val dLo = (bb.lonEast - bb.lonWest) * 0.5
+        pins.filter { it.lat <= bb.latNorth + dLa && it.lat >= bb.latSouth - dLa && it.lon <= bb.lonEast + dLo && it.lon >= bb.lonWest - dLo }
+    } else pins
+    for (a in visible.take(600)) {   // mesafe sirasinda: kumenin merkezi en yakin isaret
         val pt = proj.toPixels(GeoPoint(a.lat, a.lon), null)
         val c = clusters.firstOrNull { Math.hypot((it.first.x - pt.x).toDouble(), (it.first.y - pt.y).toDouble()) < minPx }
         if (c != null) c.second.add(a) else clusters.add(pt to mutableListOf(a))
@@ -159,7 +195,7 @@ private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
         m.position = GeoPoint(a.lat, a.lon)
         if (list.size == 1) {
             m.title = a.title + if (n > 1) L(" ({0} istasyon)", n) else ""
-            m.snippet = String.format(TR, L("%.0f km · %.0f kW"), a.distKm, a.kw)
+            m.snippet = String.format(TR, L("%.0f km · %.0f kW"), a.distKm, a.kw) + (a.detail?.let { L("<br>") + it } ?: "")
         } else {
             m.title = L("{0} nokta · {1} istasyon", list.size, n)
             m.snippet = list.take(4).joinToString(L("<br>")) { String.format(TR, L("%.0f km · %s"), it.distKm, it.title) } +
@@ -252,6 +288,7 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
     val dark = LocalDark.current
     // Yakinlastirma degisince kumeler yeniden hesaplansin diye son liste burada tutulur
     val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
+    val lastDraw = androidx.compose.runtime.remember { longArrayOf(0L) }
     val navOn = navLine != null || navMode
     // Elle gezinince takip 20 sn durur; "konumum" dugmesi hemen araca doner
     var movedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
@@ -271,7 +308,12 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 setMultiTouchControls(true)
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 addMapListener(object : org.osmdroid.events.MapListener {
-                    override fun onScroll(event: org.osmdroid.events.ScrollEvent?) = false
+                    // Kaydirinca yeni gorunen alanin istasyonlari (en fazla saniyede 4 kez)
+                    override fun onScroll(event: org.osmdroid.events.ScrollEvent?): Boolean {
+                        val t = System.currentTimeMillis()
+                        if (t - lastDraw[0] > 250) { lastDraw[0] = t; drawPinClusters(this@apply, holder[0]) }
+                        return false
+                    }
                     override fun onZoom(event: org.osmdroid.events.ZoomEvent?): Boolean { drawPinClusters(this@apply, holder[0]); return false }
                 })
                 addOnFirstLayoutListener { _, _, _, _, _ -> drawPinClusters(this, holder[0]) }
@@ -317,7 +359,7 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                     if (kotlin.math.abs(map.zoomLevelDouble - z) >= 0.4) map.controller.zoomTo(z, 900L)
                 }
             }
-            holder[0] = pins.take(8)
+            holder[0] = pins
             drawPinClusters(map, holder[0])
             map.overlays.removeAll { it is Marker && it.id == "car" }
             if (carLat != null && carLon != null) {

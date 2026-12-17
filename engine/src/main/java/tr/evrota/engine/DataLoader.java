@@ -69,6 +69,18 @@ public final class DataLoader {
                     MiniJson.num(m, "lat", 0), MiniJson.num(m, "lon", 0),
                     MiniJson.str(m, "src", ""), MiniJson.str(m, "retrieved", ""),
                     MiniJson.bool(m, "restArea"), MiniJson.bool(m, "hotel"), kwEst, MiniJson.str(m, "note", null)));
+            Station st = out.get(out.size() - 1);
+            st.acSockets = (int) MiniJson.num(m, "ac", 0);
+            st.acKw = MiniJson.num(m, "acKw", Double.NaN);
+            Object dk = m.get("dcKws");
+            if (dk instanceof List) {
+                List<Object> l = MiniJson.arr(dk);
+                double[] a = new double[l.size()];
+                for (int i = 0; i < a.length; i++) a[i] = ((Number) l.get(i)).doubleValue();
+                java.util.Arrays.sort(a);
+                for (int i = 0; i < a.length / 2; i++) { double t = a[i]; a[i] = a[a.length - 1 - i]; a[a.length - 1 - i] = t; }
+                st.dcKws = a;
+            }
         }
         return out;
     }

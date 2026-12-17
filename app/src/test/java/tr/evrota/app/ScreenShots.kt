@@ -70,6 +70,8 @@ abstract class ScreenShotsBase(private val size: String) {
     @Test fun planDefter() { val s = prepare(5); s.screen = Screen.PLAN; shoot("1-plan-defter", s) }
     @Test fun resultDefter() { val s = prepare(5); s.screen = Screen.RESULT; shoot("2-sonuc-defter", s) }
     @Test fun settingsDefter() { val s = prepare(5); s.screen = Screen.SETTINGS; shoot("5-ayarlar-defter", s) }
+    // 0.55: rota koridorundaki tum istasyonlar
+    @Test fun resultStations() { val s = prepare(); s.screen = Screen.RESULT; s.resultTab = 2; shoot("2c-istasyonlar", s) }
     @Test fun planAcik() { val s = prepare(1); s.screen = Screen.PLAN; shoot("1-plan-acik", s) }
     @Test fun resultAcik() { val s = prepare(1); s.screen = Screen.RESULT; shoot("2-sonuc-acik", s) }
     @Test fun planOtoyol() { val s = prepare(3); s.screen = Screen.PLAN; shoot("1-plan-otoyol", s) }

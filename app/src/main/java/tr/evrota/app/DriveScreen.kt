@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,9 +51,15 @@ fun DriveScreen(state: AppState) {
     val first = m?.nextStop() ?: 0
     val rest: List<PlanResult.Stop> = if (first < 0) emptyList() else r.stops.drop(first)
     fun dist(s: PlanResult.Stop): Double = maxOf(0.0, Journey.planOffsetKm + s.routeKm - (now ?: Journey.planOffsetKm))
-    val pins = rest.map { s ->
-        MapPin(s.site.lat, s.site.lon, s.site.stations.size, 0xFF2E9E6A.toInt(), prettyName(s.site.name), dist(s), s.site.maxKw())
+    val stopPins = rest.map { s ->
+        MapPin(s.site.lat, s.site.lon, s.site.stations.size, 0xFF2E9E6A.toInt(), prettyName(s.site.name), dist(s), s.site.maxKw(),
+            siteDetailHtml(s.site))
     }
+    // 0.55: duraklarin yaninda rota koridorundaki diger istasyonlar (gri-mavi); duraklar kumede once gelir
+    val driveRoute = Journey.ctxRoute ?: state.route
+    val corridor = remember(driveRoute, state.stations) { CorridorCache.of(driveRoute, state.stations) }
+    val stopIds = remember(r) { r.stops.flatMap { it.site.stations.map { st -> st.id } }.toSet() }
+    val pins = stopPins + corridorPinsFrom(corridor, now ?: Journey.planOffsetKm, stopIds)
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val map: @Composable (Modifier) -> Unit = { mod ->

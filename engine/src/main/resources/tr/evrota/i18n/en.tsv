@@ -862,3 +862,15 @@ Yol Defteri	Road Book
 Otoyol	Highway
 Otomatik (telefonun açık/koyu ayarına göre)	Automatic (follows the phone's light/dark setting)
 Gece Sürüşü	Night Drive
+Önerilen	Suggested
+Tümü ({0})	All ({0})
+bilinmeyen işletmeci	unknown operator
+~{0}	~{0}
+{0}×{1} kW	{0}×{1} kW
+AC {0} soket	AC {0} sockets
+AC {0}×{1} kW	AC {0}×{1} kW
+Rotadan %.1f km	%.1f km off route
++{0} istasyon daha	+{0} more stations
+Durak	Stop
+rotadan %.1f km	%.1f km off route
+Rotaya {0} km'den yakın {1} nokta · {2} istasyon	{1} sites · {2} stations within {0} km of the route

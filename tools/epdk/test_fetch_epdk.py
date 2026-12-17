@@ -43,6 +43,17 @@ class Tests(unittest.TestCase):
         self.assertEqual("ZES", s["operator"])
         self.assertNotIn("Ahmet", json.dumps(st, ensure_ascii=False))
 
+    def test_ac_and_dc_power_detail(self):
+        s = f.build(feed([rec("ŞRJ/9")]), "2026-12-17")[0][0]
+        self.assertEqual([180, 120], s["dcKws"])  # farkli gucler, buyukten kucuge
+        self.assertEqual(1, s["ac"])
+        self.assertEqual(22, s["acKw"])
+        same = f.build(feed([rec("ŞRJ/10", sockets=[
+            {"soketTuru": "CCS2", "soketTipi": "DC", "soketGucu": 60},
+            {"soketTuru": "CCS2", "soketTipi": "DC", "soketGucu": 60}])]), "2026-12-17")[0][0]
+        self.assertNotIn("dcKws", same)            # ayni guc: tekrar yazilmaz
+        self.assertNotIn("ac", same)
+
     def test_filters(self):
         recs = [
             rec("1"),

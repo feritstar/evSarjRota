@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -69,7 +70,11 @@ fun FreeSocCard(compact: Boolean, onEnter: () -> Unit) {
 }
 
 /** Ust cubuktan sarj penceresi istegi. */
-object FreeUi { var socRequest by mutableStateOf(false) }
+object FreeUi {
+    var socRequest by mutableStateOf(false)
+    /** Listede: false = onerilen (tercihlere uyan) istasyonlar, true = rota boyunca hepsi (5 km koridor). */
+    var listAll by mutableStateOf(false)
+}
 
 /** Sarj girme penceresi; istasyonda durunca (askSoc) kendiliginden acilir. */
 @Composable
@@ -143,8 +148,17 @@ fun FreeDriveScreen(state: AppState) {
         }
     }
     val rows: LazyListScope.() -> Unit = {
-        if (ahead.isEmpty()) item { Text(L("Önünde istasyon görünmüyor."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(ahead, key = { it.site.id }) { a -> AheadRow(a) {
+        item {
+            // Onerilen (planlama tercihleri) ya da rota boyunca tumu (5 km koridor, haritadakilerle ayni)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(selected = !FreeUi.listAll, onClick = { FreeUi.listAll = false }, label = { Text(L("Önerilen"), maxLines = 1) })
+                FilterChip(selected = FreeUi.listAll, onClick = { FreeUi.listAll = true },
+                    label = { Text(L("Tümü ({0})", Journey.freeAlong.size), maxLines = 1) })
+            }
+        }
+        val list = if (FreeUi.listAll) Journey.freeAlong else ahead
+        if (list.isEmpty()) item { Text(L("Önünde istasyon görünmüyor."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(list, key = { (if (FreeUi.listAll) "a-" else "o-") + it.site.id }) { a -> AheadRow(a) {
             Nav.detourTo(a.site.lat, a.site.lon)
         } }
     }
@@ -176,7 +190,7 @@ fun FreeDriveScreen(state: AppState) {
     val freeMap: @Composable (Modifier) -> Unit = { mod ->
         // Tarif seridi haritanin ustune biner (harita kuculmez)
         Box(mod) {
-            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
+            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
                 Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
                 if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh)
             NavBanner(overlay = true)
@@ -190,7 +204,7 @@ fun FreeDriveScreen(state: AppState) {
         // Dikey: ustte harita, altta sabit liste
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                LiveDriveMap(state.route, Journey.carLat, Journey.carLon, aheadPins(ahead), Modifier.fillMaxSize(),
+                LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
                     Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
                     if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh)
                 NavBanner(overlay = true)
@@ -224,8 +238,12 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(
                 L("{0} kW", num(s.maxKw())),
-                if (s.stations.size > 1) L("{0} ist.", s.stations.size) else null
+                if (s.stations.size > 1) L("{0} ist.", s.stations.size) else null,
+                placeLabel(s)
             ).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Isletmeciler ve soket ayrintisi (AC/DC)
+            Text(s.stations.map { opName(it.operator) }.distinct().joinToString(", ") + " · " + socketSummary(s.stations[0]),
+                style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Fiyat varis satirinda: dar panelde kesilmesin
             Row {
                 Text(if (a.lastSafe) L("Son · varış {0}", pct(a.arriveSocPct)) else if (a.reachable) L("varış {0}", pct(a.arriveSocPct)) else L("şarj yetmez"),

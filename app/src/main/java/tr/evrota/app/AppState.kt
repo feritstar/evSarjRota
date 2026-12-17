@@ -508,6 +508,8 @@ class AppState(context: Context) {
     var result: PlanResult? by mutableStateOf(null)
     /** Sonuc ekraninda acik sekme: 0 = Duraklar, 1 = Harita. */
     var resultTab by mutableStateOf(0)
+    /** Plan haritasinda odaklanilacak nokta (Istasyonlar listesinden secilen); kullanilinca null. */
+    var mapFocus by mutableStateOf<DoubleArray?>(null)
     var resultRouteSource by mutableStateOf(RouteSource.EMBEDDED)
     /** Aktif planin rotasi (yolda guncellemede kalan yol) ve tam rotadaki baslangic km'si. */
     var planRoute: Route by mutableStateOf(AppData.route)

@@ -126,7 +126,7 @@ def station(rec: dict, retrieved: str) -> dict | None:
         return None
     if not (TURKEY[0] <= lat <= TURKEY[1] and TURKEY[2] <= lon <= TURKEY[3]):
         return None
-    dc = []
+    dc, ac = [], []
     for s in rec.get("soketler") or []:
         if not isinstance(s, dict):
             continue
@@ -134,6 +134,8 @@ def station(rec: dict, retrieved: str) -> dict | None:
         kw = num(s.get("soketGucu"))
         if kind == "DC" and kw is not None and kw >= MIN_DC_KW:
             dc.append((std, kw))
+        elif kind == "AC":
+            ac.append(kw)
     if not dc:
         return None
     name = clean(rec.get("sarjIstasyonuAdi"))
@@ -151,6 +153,15 @@ def station(rec: dict, retrieved: str) -> dict | None:
         "src": "EPDK",
         "retrieved": retrieved,
     }
+    # Gosterim ayrintisi (planlama kullanmaz): farkli guclu DC soketler ve AC soketleri
+    kws = sorted((round(k) for _, k in dc), reverse=True)
+    if len(set(kws)) > 1:
+        out["dcKws"] = kws
+    if ac:
+        out["ac"] = len(ac)
+        ack = [k for k in ac if k is not None and 0 < k <= 50]
+        if ack:
+            out["acKw"] = round(max(ack))
     if rest:
         out["restArea"] = True
     if hotel:
@@ -177,7 +188,7 @@ def write_outputs(stations: list[dict], stats: dict, out_dir: Path, now: dt.date
     body = {
         "schema": 1,
         "source": "EPDK Serbest Erişim Platformu (" + URL + ")",
-        "note": "Halka açık, en az bir DC soketi olan istasyonlar. kw = en yüksek DC soket gücü, sockets = DC soket sayısı. Anlık doluluk/arıza/fiyat içermez.",
+        "note": "Halka açık, en az bir DC soketi olan istasyonlar. kw = en yüksek DC soket gücü, sockets = DC soket sayısı, dcKws = farklı güçteyse DC soket güçleri, ac/acKw = aynı istasyondaki AC soket sayısı ve en yüksek AC gücü. Anlık doluluk/arıza/fiyat içermez.",
         "generatedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(stations),
         "stations": stations,

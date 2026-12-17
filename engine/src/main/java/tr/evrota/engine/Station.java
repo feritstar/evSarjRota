@@ -26,6 +26,11 @@ public final class Station {
     public boolean nearServices, nearFuel, nearTown, poiChecked;
     /** Liste fiyati TL/kWh (Prices doldurur; bilinmiyorsa NaN), diger kaynagin farkli degeri, tablo adi. */
     public double priceTlKwh = Double.NaN, priceOther = Double.NaN;
+    /** AC soketleri (EPDK; 0.55 oncesi veride yok: 0 ve NaN). Planlama kullanmaz, yalniz gosterim. */
+    public int acSockets = 0;
+    public double acKw = Double.NaN;
+    /** DC soket gucleri buyukten kucuge (veride yoksa null: hepsi kw kabul edilir). */
+    public double[] dcKws;
     public String priceName;
 
     public Station(String id, String name, String operator, double kw, int sockets, String connectors,

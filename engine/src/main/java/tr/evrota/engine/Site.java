@@ -170,7 +170,7 @@ public final class Site {
         List<Station> pool = new ArrayList<>();
         final java.util.Map<Station, Route.Projection> proj = new java.util.HashMap<>();
         for (Station s : all) {
-            if (!s.isCcs() || s.kw < f.minKw) continue;
+            if ((f.ccsOnly && !s.isCcs()) || s.kw < f.minKw) continue;
             if (!f.operators.isEmpty() && !f.operators.contains(s.operator)) continue;
             if (!f.excludeOperators.isEmpty() && s.operator != null && (f.excludeOperators.contains(Prices.norm(s.operator))
                     || (s.priceName != null && f.excludeOperators.contains(Prices.norm(s.priceName))))) continue;
@@ -285,7 +285,27 @@ public final class Site {
         return q - detourKm * 2;
     }
 
+    /** Haritada ve listede gosterilen rota koridoru: rotaya en fazla bu kadar uzak (km) tum istasyonlar. */
+    public static final double CORRIDOR_KM = 5;
+
+    /**
+     * Gosterim koridoru: rotaya lateralKm icindeki TUM halka acik DC istasyonlar (CHAdeMO dahil, guc ve
+     * isletmeci filtresi yok, seyreltme yok). Planlama bunu kullanmaz; kullanicinin yol boyunca ne oldugunu gormesi icin.
+     */
+    public static List<Site> corridor(Route route, Collection<Station> all, double lateralKm) {
+        Filter f = new Filter();
+        f.ccsOnly = false;
+        f.minKw = 0;
+        f.maxLateralKm = lateralKm;
+        f.thinWindowKm = 0;
+        f.keepPerWindow = 0;
+        f.minSockets = 1;
+        return build(route, all, f);
+    }
+
     public static final class Filter {
+        /** false: CHAdeMO'lu istasyonlar da (yalniz gosterim koridoru). */
+        public boolean ccsOnly = true;
         public double minKw = 50;
         public double clusterRadiusKm = 0.35;
         public double maxLateralKm = 10;

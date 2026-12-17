@@ -148,6 +148,29 @@ public final class FreeDrive {
         return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
     }
 
+    /**
+     * Gosterim koridorundaki (Site.corridor) istasyonlarin hepsi, yakindan uzaga; gecilenler haric.
+     * Rota uzerindeyken mesafe rota km farki, rotaya girilmeden/disindayken kus ucusu x ROAD_FACTOR (yaklasik).
+     */
+    public List<Ahead> along(List<Site> display) {
+        List<Ahead> out = new ArrayList<>();
+        boolean approx = (offRoute || Double.isNaN(km)) && !Double.isNaN(carLat);
+        double from = Double.isNaN(km) ? 0 : km, soc = socNow(), per = perKmPct();
+        for (Site s : display) {
+            if (approx) {
+                double d = Geo.distKm(carLat, carLon, s.lat, s.lon) * ROAD_FACTOR;
+                double a = soc - d * per;
+                out.add(new Ahead(s, d, a, a >= p.reserveAtStationPct, false, true));
+            } else {
+                if (s.routeKm < from - 0.3) continue;
+                double a = siteArrive(s);
+                out.add(new Ahead(s, s.routeKm - from, a, a >= p.reserveAtStationPct, false));
+            }
+        }
+        if (approx) out.sort((x, y) -> Double.compare(x.distKm, y.distKm));
+        return out;
+    }
+
     /** Ilerideki istasyonlar (en fazla max), yakindan uzaga. */
     public List<Ahead> ahead(int max) {
         // Rota disinda (ya da rotaya hic girilmediyse): aracin konumuna en yakin istasyonlar, yaklasik yol mesafesiyle

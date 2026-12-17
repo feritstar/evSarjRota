@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -107,12 +108,32 @@ fun ResultScreen(state: AppState) {
     }
     val body: @Composable () -> Unit = {
         TabRow(selectedTabIndex = tab, modifier = Modifier.zIndex(1f)) {
-            Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text(L("Duraklar")) })
-            Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text(L("Harita")) })
+            Tab(selected = tab == 0, onClick = { state.resultTab = 0 }, text = { Text(L("Duraklar"), maxLines = 1) })
+            Tab(selected = tab == 1, onClick = { state.resultTab = 1 }, text = { Text(L("Harita"), maxLines = 1) })
+            Tab(selected = tab == 2, onClick = { state.resultTab = 2 }, text = { Text(L("İstasyonlar"), maxLines = 1) })
         }
-        if (tab == 1) {
+        // 0.55: rotaya 5 km'den yakin tum istasyonlar (haritada ve "Istasyonlar" sekmesinde)
+        val corridor = remember(state.planRoute, state.stations) { CorridorCache.of(state.planRoute, state.stations) }
+        val stopIds = remember(r) { r.stops.flatMap { it.site.stations.map { st -> st.id } }.toSet() }
+        if (tab == 2) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item { CorridorHeader(corridor.size, corridor.sumOf { it.stations.size }) }
+                items(corridor, key = { it.id }) { site ->
+                    CorridorRow(site, site.routeKm, site.stations.any { it.id in stopIds }) {
+                        state.mapFocus = doubleArrayOf(site.lat, site.lon)
+                        state.resultTab = 1
+                    }
+                }
+            }
+        } else if (tab == 1) {
             Box(Modifier.fillMaxSize()) {
-                RouteMap(state.planRoute, r, modifier = Modifier.fillMaxSize())
+                RouteMap(state.planRoute, r, modifier = Modifier.fillMaxSize(),
+                    pins = remember(corridor, stopIds) { corridorPinsFrom(corridor, 0.0, stopIds) },
+                    focus = state.mapFocus, onFocused = { state.mapFocus = null })
                 ExtendedFloatingActionButton(
                     onClick = { state.resultTab = 0 },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
@@ -429,9 +450,9 @@ private fun StationRow(st: Station, context: Context, state: AppState, onBroken:
     state.priceVersion
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(prettyName(st.operator) + (if (st.hotel) L(" (otel)") else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(opName(st.operator) + (if (st.hotel) L(" (otel)") else ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                (if (st.kwEstimated) L("~{0} kW?", num(st.kw)) else L("{0} kW", num(st.kw))) + L(" · {0} soket", st.sockets),
+                socketSummary(st),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(

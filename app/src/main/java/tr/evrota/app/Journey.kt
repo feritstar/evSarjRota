@@ -67,6 +67,10 @@ object Journey {
     var freeRangeKm by mutableStateOf<Double?>(null)
     var freeDestOk by mutableStateOf(false)
     var freeAhead by mutableStateOf<List<FreeDrive.Ahead>>(emptyList())
+    /** 0.55: rota koridorundaki tum istasyonlar (gecilenler haric) ve haritadaki renk icin son guvenli istasyon. */
+    var freeAlong by mutableStateOf<List<FreeDrive.Ahead>>(emptyList())
+    var freeLastSafe by mutableStateOf<Site?>(null)
+    internal var freeCorridor: List<Site> = emptyList()
     /** Aracin son konumu (serbest surus haritasi icin). */
     var carLat by mutableStateOf<Double?>(null)
     var carLon by mutableStateOf<Double?>(null)
@@ -241,6 +245,9 @@ object Journey {
         val sites = Site.build(state.route, state.stations, state.siteFilter())
         allSites = sites
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
+        freeCorridor = CorridorCache.of(state.route, state.stations)
+        freeAlong = free!!.along(freeCorridor)
+        freeLastSafe = free!!.lastSafe()
         startLog(state.lastTripPoints?.let { RouteRepository.tripName(it) } ?: L("Serbest sürüş"), state.startSoc.toDouble())
         freeActive = true
         Nav.start(state)
@@ -268,6 +275,8 @@ object Journey {
         freeRangeKm = f.rangeKm()
         freeDestOk = f.destinationReachable()
         freeAhead = f.ahead(12)
+        freeAlong = f.along(freeCorridor)
+        freeLastSafe = f.lastSafe()
         currentKm = f.km().takeIf { !it.isNaN() }
         offRoute = f.isOffRoute()
         if (!f.carLat().isNaN()) { carLat = f.carLat(); carLon = f.carLon(); lastFixMs = System.currentTimeMillis() }

@@ -341,7 +341,7 @@ private fun CarIconPicker(state: AppState) {
             val color = CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first
             val bmp = remember(i, color) { carIcon(ctx, i, color, 30.0, 40).asImageBitmap() }
             Column(
-                Modifier.weight(1f).clip(androidx.compose.foundation.shape.rc(12))
+                Modifier.weight(1f).clip(rc(12))
                     .background(if (state.carIconStyle == i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                     .clickable { state.carIconStyle = i }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally

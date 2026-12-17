@@ -99,7 +99,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             if (hits.isEmpty()) Text(L("Bulunamadı. Aşağıdan kendi aracını girebilirsin."), style = MaterialTheme.typography.labelMedium)
             hits.forEach { v ->
                 Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.rc(12))
+                    Modifier.fillMaxWidth().clip(rc(12))
                         .background(if (v.id == state.vehicleId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                         .clickable {
                             year = if (v.soldIn(year)) year else (v.yearTo.takeIf { it > 0 } ?: years.first())

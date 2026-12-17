@@ -4,6 +4,18 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.51'de yenilenenler
+
+- **Üç görünüm:** Ayarlar › Görünüm'den seçilir.
+  - **Gece:** koyu grafit zemin, camgöbeği vurgu; Space Grotesk ve Inter yazı tipleri.
+  - **Yol Defteri:** açık kâğıt zemin, koyu yeşil vurgu; IBM Plex Sans, sayılar Plex Mono.
+  - **Otoyol:** otoyol yeşili zemin, sarı ana düğme; Barlow Condensed ve Barlow.
+- **Otomatik seçenek:** telefon açık temadaysa Yol Defteri, koyu temadaysa Gece kullanılır.
+- **Önceki seçim korunur:** eski "Açık" seçimi Yol Defteri, "Koyu" seçimi Gece olarak devam eder.
+- **Köşeler temaya göre:** Gece yuvarlak, Yol Defteri keskin, Otoyol tabela gibi az yuvarlak.
+- **Durum çubuğu:** artık temayla aynı renkte; açık temada simgeler koyu.
+- Yazı tipleri uygulamanın içinde geliyor (OFL lisanslı, Türkçe karakterler dahil); internet gerektirmez.
+
 ## 0.50'de yenilenenler
 
 - Telefonun ses motoru uygulama dilinde konuşamıyorsa (ses paketi yok) ya da ses motoru yoksa açılışta açılır pencere: "Ses paketini indir" (motorun indirme ekranı), "Google ses motorunu seç / yükle", "Daha sonra". Paket indirilip uygulamaya dönülünce pencere kendiliğinden kapanır. "Sesli komutu dene" de sorun bulursa aynı pencereyi açar.

@@ -271,7 +271,18 @@ public class Scenarios {
             PlanParams mn = u.copy(); mn.extraStopPenaltyMin = 100000;
             PlanResult resMin = new Planner(r, sites, v).plan(mn);
             out("  Saf 'en az durak' çözümü: %d durak", resMin.feasible ? resMin.stops.size() : -1);
-            check(resMin.feasible && resMin.stops.size() == res.stops.size(), String.format("varsayılan %d durak, mümkün en az %d", res.stops.size(), resMin.stops.size()));
+            // 0.58: karsi yakadaki tesis (otoyolda gecilemez) ancak baska care yoksa durak olur; en az duraklisi onu
+            // kullaniyorsa bir fazla durak beklenen sonuctur
+            StringBuilder opp = new StringBuilder();
+            if (resMin.feasible) for (PlanResult.Stop s : resMin.stops)
+                if (s.site.side() == Site.Side.OPPOSITE) opp.append(String.format(" km%.0f %s;", s.routeKm, s.site.name));
+            if (opp.length() > 0) out("  En az duraklı çözüm karşı yakadaki tesisi kullanıyor:%s", opp);
+            int oppDefault = 0;
+            for (PlanResult.Stop s : res.stops) if (s.site.side() == Site.Side.OPPOSITE) oppDefault++;
+            if (oppDefault > 0) out("  ! Varsayılan planda karşı yakada %d durak", oppDefault);
+            check(resMin.feasible && (resMin.stops.size() == res.stops.size()
+                    || (opp.length() > 0 && res.stops.size() == resMin.stops.size() + 1)),
+                String.format("varsayılan %d durak, mümkün en az %d", res.stops.size(), resMin.stops.size()));
             if (sc.departMs > 0) {
                 PlanParams nbz = u.copy(); nbz.busyAware = false;
                 PlanResult blind = new Planner(r, sites, v).plan(nbz);

@@ -26,7 +26,7 @@ import tr.evrota.engine.Site
 abstract class ScreenShotsBase(private val size: String) {
     @get:Rule val rule = createComposeRule()
 
-    private fun prepare(mode: Int = 2): AppState {
+    private fun prepare(mode: Int = 4): AppState {
         I18n.setLang("tr")
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val state = AppState.get(ctx)
@@ -70,8 +70,8 @@ abstract class ScreenShotsBase(private val size: String) {
     @Test fun planDefter() { val s = prepare(5); s.screen = Screen.PLAN; shoot("1-plan-defter", s) }
     @Test fun resultDefter() { val s = prepare(5); s.screen = Screen.RESULT; shoot("2-sonuc-defter", s) }
     @Test fun settingsDefter() { val s = prepare(5); s.screen = Screen.SETTINGS; shoot("5-ayarlar-defter", s) }
-    @Test fun planGece() { val s = prepare(4); s.screen = Screen.PLAN; shoot("1-plan-gece", s) }
-    @Test fun resultGece() { val s = prepare(4); s.screen = Screen.RESULT; shoot("2-sonuc-gece", s) }
+    @Test fun planAcik() { val s = prepare(1); s.screen = Screen.PLAN; shoot("1-plan-acik", s) }
+    @Test fun resultAcik() { val s = prepare(1); s.screen = Screen.RESULT; shoot("2-sonuc-acik", s) }
     @Test fun planOtoyol() { val s = prepare(3); s.screen = Screen.PLAN; shoot("1-plan-otoyol", s) }
     @Test fun resultOtoyol() { val s = prepare(3); s.screen = Screen.RESULT; shoot("2-sonuc-otoyol", s) }
     @Test fun settingsOtoyol() { val s = prepare(3); s.screen = Screen.SETTINGS; shoot("5-ayarlar-otoyol", s) }

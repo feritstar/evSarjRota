@@ -432,8 +432,8 @@ private fun VoiceTest() {
 }
 
 /**
- * Gorunum secici. Ustte klasik temalar (Sistem/Acik/Koyu), altta uc yeni gorunum kucuk onizlemeyle.
- * themeMode: 0 Sistem, 1 Acik, 2 Koyu, 4 Gece Surusu, 5 Yol Defteri, 3 Otoyol.
+ * Gorunum secici. Ustte Sistem ve Acik, altta uc gorunum kucuk onizlemeyle.
+ * themeMode: 0 Sistem, 1 Acik, 4 Gece Surusu (eski 2 de), 5 Yol Defteri, 3 Otoyol.
  */
 @Composable
 private fun LookPicker(state: AppState) {
@@ -445,13 +445,13 @@ private fun LookPicker(state: AppState) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(L("Sistem"), L("Açık"), L("Koyu")).forEachIndexed { i, label ->
+            listOf(L("Sistem"), L("Açık")).forEachIndexed { i, label ->
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             opts.forEach { o ->
-                val sel = state.themeMode == o.mode
+                val sel = state.themeMode == o.mode || (o.mode == 4 && state.themeMode == 2)
                 Column(
                     Modifier.weight(1f).clip(rc(14))
                         .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, rc(14))

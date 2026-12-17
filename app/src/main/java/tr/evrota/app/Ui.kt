@@ -81,7 +81,7 @@ fun InfoChip(@DrawableRes res: Int, text: String, bg: Color, fg: Color, maxLines
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(bg)
+        modifier = Modifier.clip(rc(10)).background(bg)
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
             .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
@@ -98,7 +98,7 @@ fun SocBar(from: Double, to: Double, modifier: Modifier = Modifier) {
     val add = Brand.gradient
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(pct(from), style = MaterialTheme.typography.labelLarge, color = energyColor(from))
-        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(track)) {
+        Box(Modifier.weight(1f).height(10.dp).clip(rc(5)).background(track)) {
             Row(Modifier.fillMaxHeight()) {
                 val f = (from / 100).coerceIn(0.0, 1.0).toFloat()
                 val t = ((to - from) / 100).coerceIn(0.0, 1.0).toFloat()
@@ -172,8 +172,8 @@ fun SectionTitle(text: String) {
 @Composable
 fun SoftCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Surface(
-        modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick) else it },
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth().let { if (onClick != null) it.clip(rc(16)).clickable(onClick = onClick) else it },
+        shape = rc(16),
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) { Box(Modifier.padding(14.dp)) { content() } }
 }
@@ -236,8 +236,8 @@ fun EnergySlider(value: Float, onValueChange: (Float) -> Unit, range: ClosedFloa
         track = { st ->
             val span = st.valueRange.endInclusive - st.valueRange.start
             val f = if (span <= 0f) 0f else ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(trackBg)) {
-                if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(brush))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(rc(4)).background(trackBg)) {
+                if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(rc(4)).background(brush))
             }
         }
     )
@@ -250,14 +250,14 @@ fun BatteryGauge(p: Double, modifier: Modifier = Modifier) {
     val frame = MaterialTheme.colorScheme.outline
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.weight(1f).height(60.dp).clip(RoundedCornerShape(16.dp))
-                .border(2.dp, frame, RoundedCornerShape(16.dp)).padding(5.dp)
+            Modifier.weight(1f).height(60.dp).clip(rc(16))
+                .border(2.dp, frame, rc(16)).padding(5.dp)
         ) {
             Box(
-                Modifier.fillMaxHeight().fillMaxWidth((p / 100).toFloat().coerceIn(0.03f, 1f)).clip(RoundedCornerShape(11.dp))
+                Modifier.fillMaxHeight().fillMaxWidth((p / 100).toFloat().coerceIn(0.03f, 1f)).clip(rc(11))
                     .background(Brush.horizontalGradient(listOf(c.copy(alpha = 0.35f), c.copy(alpha = 0.85f))))
             )
-            Text(pct(p), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold,
+            Text(pct(p), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = NumFont,
                 color = MaterialTheme.colorScheme.onSurface)
         }
         Box(Modifier.padding(start = 3.dp).width(6.dp).height(24.dp)
@@ -312,7 +312,7 @@ fun EnergyChart(points: List<Pair<Double, Double>>, chargeKm: List<Double>, rese
 @Composable
 fun StatTile(@DrawableRes icon: Int, value: String, label: String, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
+        modifier.clip(rc(14)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Ico(icon, tint = MaterialTheme.colorScheme.primary, size = 20.dp)

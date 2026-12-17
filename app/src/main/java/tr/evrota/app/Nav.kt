@@ -283,8 +283,8 @@ fun NavBanner(overlay: Boolean = false) {
     // Harita ustunde: yuvarlak koseli yari saydam kart; durum metni (ör. "hazırlanıyor") yalnizca kucuk bir etiket
     val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
     val mod = if (overlay) Modifier.padding(8.dp).clickable { expanded = false }.then(if (b == null) Modifier else Modifier.fillMaxWidth())
-        .shadow(4.dp, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-        .background(bg.copy(alpha = 0.94f), androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+        .shadow(4.dp, androidx.compose.foundation.shape.rc(14))
+        .background(bg.copy(alpha = 0.94f), androidx.compose.foundation.shape.rc(14))
         .padding(horizontal = 12.dp, vertical = if (b == null) 4.dp else 6.dp)
     else Modifier.fillMaxWidth().background(bg).padding(horizontal = 12.dp, vertical = 6.dp)
     Row(
@@ -323,7 +323,7 @@ fun NavBanner(overlay: Boolean = false) {
                     Text(Nav.laneGlyph(l), fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         modifier = Modifier.background(
                             if (l.valid) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
-                            androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
+                            androidx.compose.foundation.shape.rc(6)).padding(horizontal = 6.dp),
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = if (l.valid) 1f else 0.35f))
                 }
             }
@@ -343,7 +343,7 @@ private fun CompactNavBanner(b: Nav.Banner, warn: Boolean, onTap: () -> Unit) {
     val near = !warn && !b.distM.isNaN() && b.distM <= 800
     val fg = if (warn) Tone.warn else MaterialTheme.colorScheme.onPrimaryContainer
     val bg = if (warn) Tone.warnBg else MaterialTheme.colorScheme.primaryContainer
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    val shape = androidx.compose.foundation.shape.rc(12)
     Row(
         Modifier.padding(6.dp).widthIn(max = 560.dp)
             .shadow(3.dp, shape).background(bg.copy(alpha = 0.92f), shape)
@@ -362,7 +362,7 @@ private fun CompactNavBanner(b: Nav.Banner, warn: Boolean, onTap: () -> Unit) {
                 Text(Nav.laneGlyph(l), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.background(
                         if (l.valid) fg.copy(alpha = 0.18f) else androidx.compose.ui.graphics.Color.Transparent,
-                        androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
+                        androidx.compose.foundation.shape.rc(4)).padding(horizontal = 3.dp),
                     color = fg.copy(alpha = if (l.valid) 1f else 0.35f))
             }
         }

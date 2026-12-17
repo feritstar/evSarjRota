@@ -99,7 +99,7 @@ fun ProfileScreen(state: AppState, onboarding: Boolean = false, onDone: () -> Un
             if (hits.isEmpty()) Text(L("Bulunamadı. Aşağıdan kendi aracını girebilirsin."), style = MaterialTheme.typography.labelMedium)
             hits.forEach { v ->
                 Row(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.rc(12))
                         .background(if (v.id == state.vehicleId) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                         .clickable {
                             year = if (v.soldIn(year)) year else (v.yearTo.takeIf { it > 0 } ?: years.first())
@@ -171,7 +171,7 @@ private fun Picker(label: String, selected: String, options: List<String>, onPic
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+            Modifier.fillMaxWidth().clip(rc(14)).background(MaterialTheme.colorScheme.surfaceContainer)
                 .clickable { open = true }.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -196,7 +196,7 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Brand.gradient), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).clip(rc(14)).background(Brand.gradient), contentAlignment = Alignment.Center) {
                     Ico(R.drawable.ic_electric_car, tint = Brand.onBrand, size = 26.dp)
                 }
                 Column(Modifier.weight(1f)) {
@@ -222,8 +222,8 @@ private fun VehicleCard(state: AppState, context: android.content.Context) {
                     Ico(if (s.name == "SUMMER") R.drawable.ic_sun else R.drawable.ic_thermo, size = 16.dp)
                     Text(s.label.substringBefore("/") + " " + temp(s.defaultTempC), style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.width(104.dp), maxLines = 1)
-                    Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                        Box(Modifier.fillMaxHeight().fillMaxWidth((km / maxR).toFloat().coerceIn(0.05f, 1f)).clip(RoundedCornerShape(5.dp)).background(Brand.gradient))
+                    Box(Modifier.weight(1f).height(10.dp).clip(rc(5)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth((km / maxR).toFloat().coerceIn(0.05f, 1f)).clip(rc(5)).background(Brand.gradient))
                     }
                     Text(L("{0} km", num(km)), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.width(64.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)

@@ -37,7 +37,7 @@ fun AboutScreen(state: AppState) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(painterResource(R.drawable.rota2go_logo), contentDescription = null, modifier = Modifier.size(96.dp))
-        Text(L("Rota2Go"), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+        Text(L("Rota2Go"), fontSize = 28.sp, fontWeight = FontWeight.SemiBold, fontFamily = MaterialTheme.typography.titleLarge.fontFamily)
         Text(L("Sürüm {0}", version), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(L("Elektrikli araçla uzun yolda şarj durağı planlayıcısı. Mola ver, şarj et, yola devam."),
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)

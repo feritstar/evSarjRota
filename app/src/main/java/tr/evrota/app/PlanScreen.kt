@@ -255,7 +255,7 @@ private fun ChargeRuleNote(state: AppState) {
         L(" Varış çevresinde hızlı şarj az: bu yolculukta varış en az %{0}.", d) else ""
     val extra = destNote + L(" Klima/ısıtma ayarın tüketime eklenir") + (if (state.busyAware) L("; bayram/tatil yoğunluğu hesaba katılır.") else ".")
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
+        Modifier.fillMaxWidth().clip(rc(14)).background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { state.screen = Screen.SETTINGS }.padding(12.dp),
         verticalAlignment = Alignment.Top
     ) {

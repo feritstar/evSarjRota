@@ -47,7 +47,7 @@ fun MapHud(modifier: Modifier, etaMin: Double?, destSoc: Double?) {
         if (destSoc != null && !destSoc.isNaN()) parts += if (destSoc < 0) L("şarj gerekir") else pct(destSoc)
         if (parts.isNotEmpty()) {
             val low = destSoc != null && destSoc < 10
-            val shape = RoundedCornerShape(10.dp)
+            val shape = rc(10)
             Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 color = if (low) Tone.warn else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.shadow(2.dp, shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), shape)

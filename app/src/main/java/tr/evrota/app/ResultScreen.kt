@@ -200,7 +200,7 @@ private fun Summary(state: AppState, r: PlanResult) {
             Text(L("Nedeni aşağıda."), style = MaterialTheme.typography.bodyMedium)
             return
         }
-        Text(dur(r.totalMin), fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
+        Text(dur(r.totalMin), fontSize = 34.sp, fontWeight = FontWeight.SemiBold, fontFamily = NumFont)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             IconText(R.drawable.ic_road, String.format(TR, L("%.0f km"), r.totalKm))
             IconText(R.drawable.ic_bolt, L("{0} durak", r.stops.size))
@@ -352,7 +352,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(rc(12)).background(Tone.okBg), contentAlignment = Alignment.Center) {
                     Ico(placeIcon(kind), tint = Tone.success, size = 22.dp)
                 }
                 Column(Modifier.weight(1f)) {
@@ -389,7 +389,7 @@ private fun StopCard(no: Int, s: PlanResult.Stop, context: Context, state: AppSt
             CrowdHint(state, s.site)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp),
+                    Modifier.weight(1f).clip(rc(8)).clickable { open = !open }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(L("{0} operatör · {1} soket", s.site.operators().size, s.site.dcSockets()), style = MaterialTheme.typography.bodyMedium,
@@ -438,7 +438,7 @@ private fun StationRow(st: Station, context: Context, state: AppState, onBroken:
                 if (st.priceTlKwh.isNaN()) L("Fiyat yok · ekle") else String.format(TR, L("%.2f TL/kWh"), st.priceTlKwh) +
                     (if (!st.priceOther.isNaN()) String.format(TR, L(" (başka kaynak %.2f)"), st.priceOther) else "") + L(" · düzelt"),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { edit = true }.padding(vertical = 2.dp)
+                modifier = Modifier.clip(rc(6)).clickable { edit = true }.padding(vertical = 2.dp)
             )
         }
         IconButton(onClick = { GoTo.request(state, st.lat, st.lon, st.name) }) { Ico(R.drawable.ic_navigate, desc = L("Git")) }
@@ -477,7 +477,7 @@ fun PriceDialog(state: AppState, name: String, current: Double, onDone: () -> Un
 private fun Arrival(state: AppState, r: PlanResult, at: Long?) {
     SoftCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Tone.infoBg), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(rc(10)).background(Tone.infoBg), contentAlignment = Alignment.Center) {
                 Ico(R.drawable.ic_flag, size = 20.dp)
             }
             Column(Modifier.weight(1f)) {

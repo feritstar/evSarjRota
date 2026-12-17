@@ -209,7 +209,7 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
     val price = s.priceTlKwh()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().clip(rc(12))
             .background(if (a.lastSafe) Tone.warnBg else MaterialTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onGo).padding(horizontal = 8.dp, vertical = 6.dp).alpha(if (a.reachable) 1f else 0.45f),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -235,7 +235,7 @@ private fun AheadRow(a: FreeDrive.Ahead, onGo: () -> Unit) {
                     color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(30.dp).clip(rc(10)).background(Tone.okBg), contentAlignment = Alignment.Center) {
             Ico(R.drawable.ic_navigate, size = 16.dp, tint = Tone.success)
         }
     }

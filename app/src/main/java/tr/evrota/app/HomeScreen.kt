@@ -114,7 +114,7 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
     SwipeToDismissBox(
         state = dismiss,
         enableDismissFromStartToEnd = false,
-        modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+        modifier = Modifier.clip(rc(16)),
         backgroundContent = {
             // Kirmizi zemin yalnizca kaydirirken gorunur (kartin kosesinden tasmaz)
             val swiping = dismiss.dismissDirection == SwipeToDismissBoxValue.EndToStart
@@ -128,12 +128,12 @@ private fun TripRow(state: AppState, t: TripRecord, onOpen: () -> Unit) {
         }
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = rc(16),
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { state.togglePin(t) })
         ) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Tone.okBg), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).clip(rc(14)).background(Tone.okBg), contentAlignment = Alignment.Center) {
                     Ico(if (t.pinned) R.drawable.ic_flag else R.drawable.ic_route, tint = Brand.green, size = 24.dp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -168,12 +168,12 @@ private fun VehicleHero(state: AppState) {
     val v = state.planVehicle
     val wh = tr.evrota.engine.EnergyModel.whPerKm(v, state.autoSeason.defaultTempC, state.climate(), 110.0, 95.0)
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = rc(20),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable { state.screen = Screen.PROFILE }
+        modifier = Modifier.fillMaxWidth().clip(rc(20)).clickable { state.screen = Screen.PROFILE }
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Brand.gradient), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(56.dp).clip(rc(16)).background(Brand.gradient), contentAlignment = Alignment.Center) {
                 Ico(R.drawable.ic_electric_car, tint = Brand.onBrand, size = 32.dp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

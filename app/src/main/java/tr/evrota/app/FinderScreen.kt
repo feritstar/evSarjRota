@@ -217,7 +217,7 @@ private fun FinderRow(state: AppState, it: FinderItem) {
     val context = LocalContext.current
     val forced = state.forcedStations.any { f -> f.first in it.stationIds }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().clip(rc(16))
             .background(if (forced) Tone.okBg else MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -280,7 +280,7 @@ fun DriveLogScreen(state: AppState) {
         if (logs.isEmpty()) item { Text(L("Henüz ölçüm yok."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(logs, key = { it.time }) { l ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
+                Modifier.fillMaxWidth().clip(rc(14)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {

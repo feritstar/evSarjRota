@@ -26,13 +26,13 @@ import tr.evrota.engine.Site
 abstract class ScreenShotsBase(private val size: String) {
     @get:Rule val rule = createComposeRule()
 
-    private fun prepare(dark: Boolean = true): AppState {
+    private fun prepare(mode: Int = 2): AppState {
         I18n.setLang("tr")
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val state = AppState.get(ctx)
         state.onboarded = true
         state.disclaimerSeen = true
-        state.themeMode = if (dark) 2 else 1
+        state.themeMode = mode
         state.origin = DefaultTrip.origin
         state.vias = emptyList()
         state.destination = DefaultTrip.destination
@@ -66,6 +66,13 @@ abstract class ScreenShotsBase(private val size: String) {
         try { shoot("4-serbest", s) } finally { Journey.end(ctx, s) }
     }
     @Test fun settings() { val s = prepare(); s.screen = Screen.SETTINGS; shoot("5-ayarlar", s) }
+    // 0.51: uc gorunum. Gece yukaridaki tum ekranlarda; Yol Defteri ve Otoyol plan, sonuc ve ayarlarda.
+    @Test fun planDefter() { val s = prepare(1); s.screen = Screen.PLAN; shoot("1-plan-defter", s) }
+    @Test fun resultDefter() { val s = prepare(1); s.screen = Screen.RESULT; shoot("2-sonuc-defter", s) }
+    @Test fun settingsDefter() { val s = prepare(1); s.screen = Screen.SETTINGS; shoot("5-ayarlar-defter", s) }
+    @Test fun planOtoyol() { val s = prepare(3); s.screen = Screen.PLAN; shoot("1-plan-otoyol", s) }
+    @Test fun resultOtoyol() { val s = prepare(3); s.screen = Screen.RESULT; shoot("2-sonuc-otoyol", s) }
+    @Test fun settingsOtoyol() { val s = prepare(3); s.screen = Screen.SETTINGS; shoot("5-ayarlar-otoyol", s) }
     @Test fun home() { val s = prepare(); s.screen = Screen.HOME; shoot("0-ana", s) }
 }
 

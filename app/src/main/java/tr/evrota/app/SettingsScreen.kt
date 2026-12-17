@@ -32,6 +32,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -47,11 +51,7 @@ fun SettingsScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         SectionTitle(L("Görünüm"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(L("Sistem"), L("Açık"), L("Koyu")).forEachIndexed { i, label ->
-                FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
-            }
-        }
+        LookPicker(state)
         CarIconPicker(state)
         SwitchSetting(L("Navigasyonda harita gidiş yönüne döner"), state.mapHeadingUp, { state.mapHeadingUp = it },
             help = L("Açık: gidiş yönü hep yukarıda, araç ekranın alt kısmında. Kapalı: kuzey yukarıda."))
@@ -341,7 +341,7 @@ private fun CarIconPicker(state: AppState) {
             val color = CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first
             val bmp = remember(i, color) { carIcon(ctx, i, color, 30.0, 40).asImageBitmap() }
             Column(
-                Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                Modifier.weight(1f).clip(androidx.compose.foundation.shape.rc(12))
                     .background(if (state.carIconStyle == i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                     .clickable { state.carIconStyle = i }.padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -429,4 +429,36 @@ private fun VoiceTest() {
         }) { Text(L("Sesli komutu dene")) }
     }
     result?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** Gorunum secici: uc tema kucuk onizlemeyle, altta "Otomatik" (sistem gunduz/gece). themeMode: 2 Gece, 1 Defter, 3 Otoyol, 0 otomatik. */
+@Composable
+private fun LookPicker(state: AppState) {
+    class Opt(val mode: Int, val name: String, val bg: Color, val card: Color, val acc: Color, val text: Color)
+    val opts = listOf(
+        Opt(2, L("Gece"), Color(0xFF0D1114), Color(0xFF1F272D), Color(0xFF2FD8F0), Color(0xFFEEF3F5)),
+        Opt(1, L("Yol Defteri"), Color(0xFFF3EFE6), Color(0xFFFFFDF8), Color(0xFF0F5C4A), Color(0xFF1C1F1D)),
+        Opt(3, L("Otoyol"), Color(0xFF0B2E22), Color(0xFF17563F), Color(0xFFFFD23F), Color(0xFFFFFFFF)),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            opts.forEach { o ->
+                val sel = state.themeMode == o.mode
+                Column(
+                    Modifier.weight(1f).clip(rc(14))
+                        .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, rc(14))
+                        .clickable { state.themeMode = o.mode }
+                        .background(o.bg).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(o.card))
+                    Box(Modifier.fillMaxWidth(0.6f).height(10.dp).clip(RoundedCornerShape(50)).background(o.card))
+                    Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(50)).background(o.acc))
+                    Text(o.name, color = o.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+        }
+        FilterChip(selected = state.themeMode == 0, onClick = { state.themeMode = 0 },
+            label = { Text(L("Otomatik (telefonun açık/koyu ayarına göre)")) })
+    }
 }

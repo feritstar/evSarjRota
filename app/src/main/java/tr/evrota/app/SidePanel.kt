@@ -38,9 +38,9 @@ fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel
     val muted = accent
     @Composable
     fun tiny(text: String?, desc: String, onClick: () -> Unit) {
-        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+        Box(Modifier.size(28.dp).clip(rc(8))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
-            .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(8.dp)).clickable(onClick = onClick),
+            .border(1.dp, accent.copy(alpha = 0.7f), rc(8)).clickable(onClick = onClick),
             contentAlignment = Alignment.Center) {
             if (text != null) Text(text, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = muted)
             else Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_pin), contentDescription = desc, tint = muted, modifier = Modifier.size(15.dp))

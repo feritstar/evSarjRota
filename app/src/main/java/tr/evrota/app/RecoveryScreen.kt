@@ -102,7 +102,7 @@ fun RecoveryScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Baslik
-        Surface(shape = RoundedCornerShape(18.dp), color = Tone.dangerBg, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = rc(18), color = Tone.dangerBg, modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ico(R.drawable.ic_report, tint = Tone.danger, size = 34.dp)
                 Column(Modifier.padding(start = 12.dp)) {
@@ -191,7 +191,7 @@ private fun Option(@DrawableRes icon: Int, fg: Color, bg: Color, title: String, 
     SoftCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(40.dp).clip(rc(12)).background(bg), contentAlignment = Alignment.Center) {
                     Ico(icon, tint = fg, size = 22.dp)
                 }
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,

@@ -33,7 +33,10 @@ public final class Route {
     public static final class Projection {
         public final double km;
         public final double lateralKm;
-        Projection(double km, double lateralKm) { this.km = km; this.lateralKm = lateralKm; }
+        /** Gidis yonune gore taraf: +1 sag, -1 sol, 0 cizginin uzerinde (0.57). */
+        public final int side;
+        Projection(double km, double lateralKm) { this(km, lateralKm, 0); }
+        Projection(double km, double lateralKm, int side) { this.km = km; this.lateralKm = lateralKm; this.side = side; }
     }
 
     public final String id;
@@ -143,7 +146,7 @@ public final class Route {
      * Segmentler yerel duzlemde karsilastirilir; gercek mesafe (haversine) yalnizca en yakin nokta icin hesaplanir.
      */
     public Projection project(double lat, double lon) {
-        double bestD2 = Double.MAX_VALUE, bestKm = 0, bestLat = lat, bestLon = lon;
+        double bestD2 = Double.MAX_VALUE, bestKm = 0, bestLat = lat, bestLon = lon, bestCross = 0;
         for (int i = 1; i < vertices.size(); i++) {
             Point a = vertices.get(i - 1), b = vertices.get(i);
             double c = segCos[i - 1];
@@ -160,9 +163,12 @@ public final class Route {
                 bestKm = vertexKm[i - 1] + t * (vertexKm[i] - vertexKm[i - 1]);
                 bestLat = qy;
                 bestLon = qx / c;
+                // x dogu, y kuzey: capraz carpim > 0 nokta gidis yonunun solunda
+                bestCross = dx * (py - ay) - dy * (px - ax);
             }
         }
-        return new Projection(bestKm, Geo.distKm(lat, lon, bestLat, bestLon));
+        double lat0 = Geo.distKm(lat, lon, bestLat, bestLon);
+        return new Projection(bestKm, lat0, lat0 < 0.005 ? 0 : (bestCross > 0 ? -1 : 1));
     }
 
     /** Verilen km'deki rakim (m). */

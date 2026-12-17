@@ -43,6 +43,23 @@ public final class Site {
 
     public double maxKw() { return stations.get(0).kw; }
 
+    /**
+     * 0.57: rotaya bu kadar yakin (km) istasyonlarda taraf anlamlidir: Turkiye'de sagdan gidilir, otoyolda
+     * soldaki tesise (karsi yon) cogu zaman gecilemez. Daha uzaktakiler zaten yoldan cikip gidilen yerlerdir.
+     */
+    public static final double SIDE_KM = 0.6;
+
+    /** Gidis yonune gore taraf: +1 sag, -1 sol, 0 cizgi uzerinde (build doldurur). */
+    public int sideSign = 0;
+
+    public enum Side { SAME, OPPOSITE, OFF }
+
+    /** SAME: gidilen yon tarafinda (sag), OPPOSITE: karsi tarafta (sol), OFF: yoldan uzak (taraf onemsiz). */
+    public Side side() {
+        if (lateralKm > SIDE_KM) return Side.OFF;
+        return sideSign < 0 ? Side.OPPOSITE : Side.SAME;
+    }
+
     /** Sitedeki en uygun bilinen DC liste fiyati (TL/kWh); hicbiri bilinmiyorsa NaN. */
     public double priceTlKwh() {
         // Tesla istasyonlari baska markalara her yerde acik olmayabilir: baska secenek varsa fiyat hesabina katilmaz
@@ -193,7 +210,11 @@ public final class Site {
                 List<Station> cl = clusters.get(c);
                 if (km - proj.get(cl.get(0)).km > f.clusterRadiusKm * 4 + 2) break;
                 for (Station o : cl) {
-                    if (Geo.distKm(s.lat, s.lon, o.lat, o.lon) <= f.clusterRadiusKm) { target = cl; break; }
+                    if (Geo.distKm(s.lat, s.lon, o.lat, o.lon) > f.clusterRadiusKm) continue;
+                    // Yolun iki yakasindaki tesisler (karsilikli dinlenme tesisleri) ayri site kalir
+                    Route.Projection ps = proj.get(s), po = proj.get(o);
+                    if (ps.lateralKm <= SIDE_KM && po.lateralKm <= SIDE_KM && ps.side != 0 && po.side != 0 && ps.side != po.side) continue;
+                    target = cl; break;
                 }
             }
             if (target == null) { target = new ArrayList<>(); clusters.add(target); }
@@ -214,7 +235,9 @@ public final class Site {
             Route.Projection p = route.project(la / c.size(), lo / c.size());
             if (p.lateralKm > f.maxLateralKm) continue;
             double lateral = p.lateralKm < 0.3 ? 0 : p.lateralKm;
-            sites.add(new Site("site-" + (n++), c, p.km, lateral, 2 * lateral * f.detourRoadFactor));
+            Site site = new Site("site-" + (n++), c, p.km, lateral, 2 * lateral * f.detourRoadFactor);
+            site.sideSign = p.side;
+            sites.add(site);
         }
         // 4) seyreltme: her pencerede en iyi birkac site
         if (f.thinWindowKm > 0 && f.keepPerWindow > 0) {

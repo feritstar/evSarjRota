@@ -1,0 +1,14 @@
+name: Istasyon tarafi dogrulamasi (elle)
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/probe/SideProbe.java", ".github/workflows/sideprobe.yml"]
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: |
+          mkdir -p /tmp/c && javac --release 11 -encoding UTF-8 -d /tmp/c $(find engine/src/main/java -name "*.java") tools/probe/SideProbe.java && cp -r engine/src/main/resources/* /tmp/c/ && java -Dfile.encoding=UTF-8 -cp /tmp/c SideProbe

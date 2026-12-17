@@ -39,7 +39,7 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
         }
         if (pins.isNotEmpty() && selKeys == null) PinLegend(
             Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp)
-                .clip(rc(10)).background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                .then(Modifier.clipToBounds()).background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), rc(10))
                 .padding(horizontal = 8.dp, vertical = 4.dp), free = false)
     }
 }

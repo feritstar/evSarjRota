@@ -106,10 +106,10 @@ fun corridorPins(along: List<FreeDrive.Ahead>, lastSafe: Site?): List<MapPin> {
     }
 }
 
-/** Planli surus/plan haritasi: duraklar disindaki koridor istasyonlari (gri-mavi, ulasilabilirlik bilinmez). */
+/** Planli surus/plan haritasi: duraklar disindaki koridor istasyonlari (bos daire: duraklarin dolu yesilinden ayrilsin). */
 fun corridorPinsFrom(sites: List<Site>, fromKm: Double, skip: Set<String>): List<MapPin> =
     sites.filter { it.routeKm >= fromKm - 0.3 && it.stations.none { st -> st.id in skip } }.map { s ->
-        MapPin(s.lat, s.lon, s.stations.size, SLATE, prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s))
+        MapPin(s.lat, s.lon, s.stations.size, SLATE, prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s), hollow = true)
     }
 
 /** Koridor listesindeki satir: rota km'si, ad, konum turu, isletmeci ve soket ayrintisi. */

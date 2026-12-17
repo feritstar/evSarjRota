@@ -57,7 +57,8 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
             }
         },
         update = { map ->
-            map.overlays.clear()
+            // Koridor isaretleri (id "st") korunur: drawPinClusters gunceller; acik balon bos kalmasin
+            map.overlays.removeAll { !(it is Marker && it.id == "st") }
             val points = route.vertices.map { GeoPoint(it.lat, it.lon) }
 
             val line = Polyline(map)
@@ -140,16 +141,17 @@ internal fun darkTileFilter(): android.graphics.ColorMatrixColorFilter {
 }
 
 /** Bir harita noktasi: istasyon (numarali) ya da arac. */
-internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, sizeDp: Int): android.graphics.drawable.BitmapDrawable {
+internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, sizeDp: Int, hollow: Boolean = false): android.graphics.drawable.BitmapDrawable {
     val d = ctx.resources.displayMetrics.density
     val px = (sizeDp * d).toInt()
     val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
     val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    p.color = 0xFFFFFFFF.toInt(); c.drawCircle(px / 2f, px / 2f, px / 2f, p)
-    p.color = fill; c.drawCircle(px / 2f, px / 2f, px / 2f - 2.5f * d, p)
+    // Bos (hollow): acik zemin, renkli halka, koyu yazi; dolu isaretlerden (duraklar) kolayca ayrilir
+    p.color = if (hollow) fill else 0xFFFFFFFF.toInt(); c.drawCircle(px / 2f, px / 2f, px / 2f, p)
+    p.color = if (hollow) 0xFFECEFF1.toInt() else fill; c.drawCircle(px / 2f, px / 2f, px / 2f - (if (hollow) 3f else 2.5f) * d, p)
     if (label != null) {
-        p.color = 0xFFFFFFFF.toInt(); p.textSize = px * 0.48f; p.textAlign = android.graphics.Paint.Align.CENTER
+        p.color = if (hollow) 0xFF37474F.toInt() else 0xFFFFFFFF.toInt(); p.textSize = px * 0.48f; p.textAlign = android.graphics.Paint.Align.CENTER
         p.typeface = android.graphics.Typeface.DEFAULT_BOLD
         c.drawText(label, px / 2f, px / 2f - (p.descent() + p.ascent()) / 2, p)
     }
@@ -159,7 +161,9 @@ internal fun dotIcon(ctx: android.content.Context, fill: Int, label: String?, si
 /** Canli haritadaki istasyon / durak isareti. */
 data class MapPin(val lat: Double, val lon: Double, val count: Int, val color: Int, val title: String, val distKm: Double, val kw: Double,
                   /** Balonda gosterilen ayrinti (isletmeci, AC/DC soketler, konum turu); satirlar <br> ile. */
-                  val detail: String? = null)
+                  val detail: String? = null,
+                  /** Bos daire: planli rotada durak olmayan koridor istasyonlari. */
+                  val hollow: Boolean = false)
 
 fun aheadPins(ahead: List<tr.evrota.engine.FreeDrive.Ahead>): List<MapPin> = ahead.map { a ->
     MapPin(a.site.lat, a.site.lon, a.site.stations.size,
@@ -171,8 +175,29 @@ fun aheadPins(ahead: List<tr.evrota.engine.FreeDrive.Ahead>): List<MapPin> = ahe
  * Isaretler: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir,
  * dairede toplam istasyon sayisi yazar (tek istasyonlu tek nokta = duz nokta).
  */
+/** Kumedeki rengin onceligi: son guvenli (turuncu) > durak/ulasilir (yesil) > diger > yetmez (gri) > koridor (bos). */
+private fun pinRank(p: MapPin): Int = when {
+    p.color == 0xFFE08A00.toInt() -> 0
+    p.hollow -> 4
+    p.color == 0xFF9E9E9E.toInt() -> 3
+    p.color == 0xFF2E9E6A.toInt() -> 1
+    else -> 2
+}
+
+/** Isaretin kimligi ve cizili simgesi: yeniden cizimde ayni nokta silinmeden guncellenir. */
+private class PinTag(val key: String, var icon: String)
+
+private val iconCache = object : LinkedHashMap<String, android.graphics.drawable.BitmapDrawable>(64, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, android.graphics.drawable.BitmapDrawable>?) = size > 120
+}
+
+/**
+ * Isaretler: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir, dairede istasyon sayisi yazar.
+ * 0.56: her cizimde isaretler silinip yeniden kurulmaz; ayni yerdeki isaret korunur ve yalniz yazisi/simgesi
+ * guncellenir. Yoksa dokunusla acilan balon (harita o noktaya kayarken ya da her konum guncellemesinde)
+ * silinen isarete bagli kalip bos gorunuyordu.
+ */
 private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
-    map.overlays.removeAll { it is Marker && it.id == "st" }
     val proj = map.projection
     val minPx = 36 * map.context.resources.displayMetrics.density
     val clusters = ArrayList<Pair<android.graphics.Point, MutableList<MapPin>>>()
@@ -182,33 +207,64 @@ private fun drawPinClusters(map: MapView, pins: List<MapPin>) {
         val dLa = (bb.latNorth - bb.latSouth) * 0.5; val dLo = (bb.lonEast - bb.lonWest) * 0.5
         pins.filter { it.lat <= bb.latNorth + dLa && it.lat >= bb.latSouth - dLa && it.lon <= bb.lonEast + dLo && it.lon >= bb.lonWest - dLo }
     } else pins
-    for (a in visible.take(600)) {   // mesafe sirasinda: kumenin merkezi en yakin isaret
+    for (a in visible.take(600)) {   // sira onemli: kumenin merkezi listede once gelen (yakin ya da durak)
         val pt = proj.toPixels(GeoPoint(a.lat, a.lon), null)
         val c = clusters.firstOrNull { Math.hypot((it.first.x - pt.x).toDouble(), (it.first.y - pt.y).toDouble()) < minPx }
         if (c != null) c.second.add(a) else clusters.add(pt to mutableListOf(a))
     }
+    val existing = HashMap<String, Marker>()
+    for (o in map.overlays) if (o is Marker && o.id == "st") (o.relatedObject as? PinTag)?.let { existing[it.key] = o }
+    val kept = HashSet<Marker>()
+    var changed = false
     for ((_, list) in clusters) {
         val a = list[0]
         val n = list.sumOf { it.count }
-        val m = Marker(map)
-        m.id = "st"
-        m.position = GeoPoint(a.lat, a.lon)
+        val key = String.format(java.util.Locale.ROOT, "%.5f,%.5f", a.lat, a.lon)
+        val title: String
+        val snippet: String
         if (list.size == 1) {
-            m.title = a.title + if (n > 1) L(" ({0} istasyon)", n) else ""
-            m.snippet = String.format(TR, L("%.0f km · %.0f kW"), a.distKm, a.kw) + (a.detail?.let { L("<br>") + it } ?: "")
+            title = a.title + if (n > 1) L(" ({0} istasyon)", n) else ""
+            snippet = String.format(TR, L("%.0f km · %.0f kW"), a.distKm, a.kw) + (a.detail?.let { L("<br>") + it } ?: "")
         } else {
-            m.title = L("{0} nokta · {1} istasyon", list.size, n)
-            m.snippet = list.take(4).joinToString(L("<br>")) { String.format(TR, L("%.0f km · %s"), it.distKm, it.title) } +
+            title = L("{0} nokta · {1} istasyon", list.size, n)
+            snippet = list.take(4).joinToString(L("<br>")) { String.format(TR, L("%.0f km · %s"), it.distKm, it.title) } +
                 (if (list.size > 4) L("<br>…") else "")
         }
-        val color = list.firstOrNull { it.color == 0xFFE08A00.toInt() }?.color ?: a.color
-        m.icon = dotIcon(map.context, color, if (n > 1) "${n}" else null, if (n > 1) (if (n > 99) 32 else 28) else 18)
-        m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-        // Arac isareti hep ustte kalsin
-        val carIdx = map.overlays.indexOfFirst { it is Marker && it.id == "car" }
-        if (carIdx >= 0) map.overlays.add(carIdx, m) else map.overlays.add(m)
+        val lead = list.minByOrNull { pinRank(it) } ?: a
+        val hollow = list.all { it.hollow }
+        val size = if (n > 99) 32 else if (n > 1) 28 else 24
+        val iconKey = "${lead.color}|$n|$hollow|$size"
+        var m = existing[key]
+        if (m == null) {
+            m = Marker(map)
+            m.id = "st"
+            m.position = GeoPoint(a.lat, a.lon)
+            m.relatedObject = PinTag(key, "")
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            // Arac isareti hep ustte kalsin
+            val carIdx = map.overlays.indexOfFirst { it is Marker && it.id == "car" }
+            if (carIdx >= 0) map.overlays.add(carIdx, m) else map.overlays.add(m)
+            changed = true
+        }
+        val tag = m.relatedObject as PinTag
+        if (tag.icon != iconKey) {
+            m.icon = iconCache.getOrPut(iconKey) { dotIcon(map.context, lead.color, "$n", size, hollow) }
+            tag.icon = iconKey
+            changed = true
+        }
+        if (m.title != title || m.snippet != snippet) {
+            m.title = title; m.snippet = snippet
+            if (m.isInfoWindowShown) m.showInfoWindow()   // acik balonun yazisi tazelensin
+        }
+        kept.add(m)
     }
-    map.invalidate()
+    val gone = map.overlays.filter { it is Marker && it.id == "st" && it !in kept }
+    if (gone.isNotEmpty()) {
+        gone.forEach { (it as Marker).let { mk -> if (mk.isInfoWindowShown) mk.closeInfoWindow() } }
+        map.overlays.removeAll(gone)
+        changed = true
+    }
+    if (changed) map.invalidate()
 }
 
 /** Arac simgesi secenekleri (Ayarlar > Gorunum). */

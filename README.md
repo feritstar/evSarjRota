@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.56'da yenilenenler
+
+- **Harita balonları:** Bir istasyona dokununca açılan balon artık boş gelmiyor ve ilk dokunuşta açılıyor. Eskiden harita her konum güncellemesinde ve dokununca kayarken noktaları silip yeniden çiziyordu; açık balon silinen noktaya bağlı kalıyordu. Artık noktalar korunuyor, yalnızca yazıları güncelleniyor.
+- **Sayılar:** Her noktada istasyon sayısı yazıyor (tek istasyonlu yerlerde 1).
+- **Planlı rota renkleri:** Durakların dolu yeşil noktaları ile diğer istasyonlar artık karışmıyor; diğer istasyonlar açık zeminli, renkli halkalı boş daire. Bir kümede durak varsa küme yeşil görünür.
+
 ## 0.55'te yenilenenler
 
 - **Rota boyunca bütün istasyonlar.** Rotaya 5 km'den yakın tüm halka açık DC istasyonlar başlangıçtan varışa kadar haritada görünür; görmek için yolda ilerlemek gerekmez. Bu listede planlamanın güç eşiği, işletmeci tercihi ve seyreltmesi uygulanmaz. Harita kaydırıldıkça yeni bölgenin istasyonları çizilir.

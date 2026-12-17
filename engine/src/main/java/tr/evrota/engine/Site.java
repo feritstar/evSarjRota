@@ -54,6 +54,9 @@ public final class Site {
 
     public enum Side { SAME, OPPOSITE, OFF }
 
+    /** Karsi yakadaki tesis icin planlama cezasi (dk esdegeri): yalnizca baska care yoksa durak olur. */
+    public static final double OPPOSITE_PENALTY_MIN = 60;
+
     /**
      * SAME: gidilen yon tarafinda (sag), OPPOSITE: karsi tarafta (sol), OFF: yoldan uzak ya da yolun ustunde (belirsiz).
      * Gercek Valhalla rotalarinda adinda yon yazan 92 istasyonun 86'si (%93) hesapla uyustu (tools/probe/SideProbe).
@@ -168,6 +171,8 @@ public final class Site {
         if (isRestArea()) p -= 2;              // mola icin uygun
         if (onlyHotels()) p += 10;             // misafir disina kapali olabilir
         if (anyKwEstimated()) p += 3;
+        // 0.58: yolun karsi yakasi (otoyolda cogu zaman gecilemez): baska secenek varsa secilmez
+        if (side() == Side.OPPOSITE) p += OPPOSITE_PENALTY_MIN;
         return p;
     }
 
@@ -308,6 +313,7 @@ public final class Site {
         if (isRestArea()) q += 3;
         if (onlyHotels()) q -= 20;
         if (anyKwEstimated()) q -= 5;
+        if (side() == Side.OPPOSITE) q -= 30;   // seyreltmede bizim yakadaki tesisler kalsin
         return q - detourKm * 2;
     }
 

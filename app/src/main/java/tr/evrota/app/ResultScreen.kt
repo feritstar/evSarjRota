@@ -133,7 +133,8 @@ fun ResultScreen(state: AppState) {
             Box(Modifier.fillMaxSize()) {
                 RouteMap(state.planRoute, r, modifier = Modifier.fillMaxSize(),
                     pins = remember(corridor, stopIds) { corridorPinsFrom(corridor, 0.0, stopIds) },
-                    focus = state.mapFocus, onFocused = { state.mapFocus = null })
+                    focus = state.mapFocus, onFocused = { state.mapFocus = null },
+                    onGo = { p -> goToStation(context, state, p) })
                 ExtendedFloatingActionButton(
                     onClick = { state.resultTab = 0 },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)

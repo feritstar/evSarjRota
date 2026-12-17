@@ -67,7 +67,8 @@ fun DriveScreen(state: AppState) {
         Box(mod) {
             LiveDriveMap(Journey.ctxRoute ?: state.route, Journey.carLat, Journey.carLon, pins, Modifier.fillMaxSize(),
                 Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh)
+                if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
+                onGo = { p -> goToStation(context, state, p) })
             NavBanner(overlay = true)
             // Varis saati: yol tarifinin kalan suresi (yoksa plandaki surus orani) + kalan duraklarin sarj suresi
             val offset = Journey.planOffsetKm

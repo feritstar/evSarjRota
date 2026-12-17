@@ -4,6 +4,19 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.58'de yenilenenler
+
+- **Planlayıcı yolun karşı yakasından kaçınıyor:** Rotaya 600 m'den yakın ve yolun solunda kalan istasyon (otoyolda çoğu zaman geçilemez) yalnızca başka seçenek yoksa durak olur; 60 dk eşdeğeri ceza alır. Karşılıklı tesislerde bizim yakamızdaki seçilir.
+- **Serbest sürüşte de aynısı:** Karşı yakadaki istasyonlar "son güvenli istasyon" sayılmaz ve sesli olarak önerilmez.
+- **Yöne göre renkler:**
+  - yeşil: gittiğin yönde
+  - mor: karşı yakada
+  - mavi: yoldan uzak ya da tarafı belirsiz
+  - turuncu: son güvenli
+  - gri: şarj yetmez
+  - Planlı rotada duraklar dolu daire, diğer istasyonlar aynı renklerde halka. Serbest sürüş listesinde ve plan haritasında renk göstergesi var.
+- **Yol tarifi simgesi:** İstasyon kartında ve kümedeki her satırda var. Yolculukta uygulama içi tarif açıksa istasyona sapma yapılır; tarif kapalıysa telefonun harita uygulaması açılır. Plan ekranından ise uygulamanın "buraya git" akışı başlar.
+
 ## 0.57'de yenilenenler
 
 - **İstasyon bilgi kartı:** Haritadaki bir noktaya dokununca osmdroid balonu yerine haritanın altında bir kart açılıyor. Kartta işletmeciler, DC/AC soketler, konum türü, gidiş yönü ve serbest sürüşte "Git" düğmesi var. Kümeye dokununca içindeki noktalar listeleniyor; birine dokununca ayrıntısı açılıyor. Kart, harita yeniden çizilse de açık kalıyor ve mesafesi güncelleniyor; balonun boş gelme sorunu böylece kökten kalktı.

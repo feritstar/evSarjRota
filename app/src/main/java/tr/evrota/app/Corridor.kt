@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package tr.evrota.app
 
 import androidx.compose.foundation.background
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.heightIn
@@ -91,10 +94,23 @@ fun siteDetailHtml(s: Site): String {
     return lines.joinToString(L("<br>"))
 }
 
-private const val GREEN = 0xFF2E9E6A.toInt()
-private const val GREY = 0xFF9E9E9E.toInt()
-private const val ORANGE = 0xFFE08A00.toInt()
-private const val SLATE = 0xFF5C7C8A.toInt()
+/*
+ * Isaret renkleri (0.58): gidis yonune gore belirgin ayrim.
+ *  yesil: gittigin yonde (ya da planin duragi), mor: karsi yakada, mavi: yoldan uzak / taraf belirsiz,
+ *  turuncu: son guvenli istasyon (serbest), gri: sarj yetmez (serbest).
+ * Planli rotada duraklar dolu daire, digerleri ayni renklerde bos (halka) daire.
+ */
+const val PIN_SAME = 0xFF2E9E6A.toInt()
+const val PIN_OPPOSITE = 0xFFB25BD9.toInt()
+const val PIN_OFF = 0xFF4F86C6.toInt()
+const val PIN_SAFE = 0xFFE08A00.toInt()
+const val PIN_SHORT = 0xFF9E9E9E.toInt()
+
+fun sideColor(s: Site): Int = when (s.side()) {
+    Site.Side.SAME -> PIN_SAME
+    Site.Side.OPPOSITE -> PIN_OPPOSITE
+    else -> PIN_OFF
+}
 
 /** Serbest surus: koridordaki istasyonlar, varisa gore renkli (yesil ulasilir, gri yetmez, turuncu son guvenli). */
 fun corridorPins(along: List<FreeDrive.Ahead>, lastSafe: Site?): List<MapPin> {
@@ -102,19 +118,18 @@ fun corridorPins(along: List<FreeDrive.Ahead>, lastSafe: Site?): List<MapPin> {
     return along.map { a ->
         val s = a.site
         val color = when {
-            !a.reachable -> GREY
-            s.stations.any { it.id in safeIds } -> ORANGE
-            else -> GREEN
+            !a.reachable -> PIN_SHORT
+            s.stations.any { it.id in safeIds } -> PIN_SAFE
+            else -> sideColor(s)
         }
-        MapPin(s.lat, s.lon, s.stations.size, color, prettyName(s.name), a.distKm, s.maxKw(), siteDetailHtml(s),
-            hollow = s.side() == Site.Side.OPPOSITE, site = s)
+        MapPin(s.lat, s.lon, s.stations.size, color, prettyName(s.name), a.distKm, s.maxKw(), siteDetailHtml(s), site = s)
     }
 }
 
-/** Planli surus/plan haritasi: duraklar disindaki koridor istasyonlari (bos daire: duraklarin dolu yesilinden ayrilsin). */
+/** Planli surus/plan haritasi: duraklar disindaki koridor istasyonlari (yon rengiyle bos daire; duraklar dolu yesil). */
 fun corridorPinsFrom(sites: List<Site>, fromKm: Double, skip: Set<String>): List<MapPin> =
     sites.filter { it.routeKm >= fromKm - 0.3 && it.stations.none { st -> st.id in skip } }.map { s ->
-        MapPin(s.lat, s.lon, s.stations.size, SLATE, prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s), hollow = true, site = s)
+        MapPin(s.lat, s.lon, s.stations.size, sideColor(s), prettyName(s.name), maxOf(0.0, s.routeKm - fromKm), s.maxKw(), siteDetailHtml(s), hollow = true, site = s)
     }
 
 /** Koridor listesindeki satir: rota km'si, ad, konum turu, isletmeci ve soket ayrintisi. */
@@ -201,6 +216,13 @@ fun PinCard(pins: List<MapPin>, modifier: Modifier, onClose: () -> Unit, onPick:
                         Text(L("Ayrıntı için birine dokun"), style = MaterialTheme.typography.labelMedium, color = muted)
                     }
                 }
+                // Yol tarifi simgesi: tek noktada o istasyona; kumede listeden secilir
+                if (one != null && onGo != null) {
+                    androidx.compose.material3.IconButton(onClick = { onGo(one) },
+                        modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).background(Tone.okBg)) {
+                        Ico(R.drawable.ic_navigate, size = 22.dp, desc = L("Yol tarifi al"), tint = Tone.success)
+                    }
+                }
                 androidx.compose.material3.IconButton(onClick = onClose) {
                     Text("✕", style = MaterialTheme.typography.titleMedium, color = muted)
                 }
@@ -218,11 +240,13 @@ fun PinCard(pins: List<MapPin>, modifier: Modifier, onClose: () -> Unit, onPick:
                         }
                     }
                 }
-                if (onGo != null) GradientButton(L("Git"), { onGo(one) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_navigate, height = 44.dp)
+
             } else {
                 pins.sortedBy { it.distKm }.forEach { p ->
                     Row(Modifier.fillMaxWidth().clip(rc(10)).clickable { onPick(p) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        androidx.compose.foundation.layout.Box(Modifier.padding(start = 2.dp).size(12.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(androidx.compose.ui.graphics.Color(p.color)))
                         Text(String.format(TR, L("%.0f km"), p.distKm), style = MaterialTheme.typography.labelLarge, fontFamily = NumFont,
                             modifier = Modifier.width(56.dp))
                         Column(Modifier.weight(1f)) {
@@ -230,9 +254,47 @@ fun PinCard(pins: List<MapPin>, modifier: Modifier, onClose: () -> Unit, onPick:
                             Text(listOfNotNull(L("{0} kW", num(p.kw)), L("{0} ist.", p.count), p.site?.let { sideText(it) }).joinToString(" · "),
                                 style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        if (onGo != null) androidx.compose.material3.IconButton(onClick = { onGo(p) }) {
+                            Ico(R.drawable.ic_navigate, size = 20.dp, desc = L("Yol tarifi al"), tint = Tone.success)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** Renk gostergesi: haritadaki noktalarin anlami (serbest surus listesi ve plan haritasi). */
+@Composable
+fun PinLegend(modifier: Modifier = Modifier, free: Boolean) {
+    val items = buildList {
+        add(PIN_SAME to L("yönünde"))
+        add(PIN_OPPOSITE to L("karşı yön"))
+        add(PIN_OFF to L("yoldan uzak"))
+        if (free) { add(PIN_SAFE to L("son güvenli")); add(PIN_SHORT to L("şarj yetmez")) }
+    }
+    androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        items.forEach { (c, t) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                androidx.compose.foundation.layout.Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(c)))
+                Text(t, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+}
+
+/**
+ * Istasyona yol tarifi. Yolculukta uygulama ici tarif aciksa istasyona sapma; yolculukta tarif kapaliysa telefonun
+ * harita uygulamasinda yol tarifi; yolculuk yoksa uygulamanin "buraya git" akisi (sarj sorusu, rota).
+ */
+fun goToStation(context: android.content.Context, state: AppState, p: MapPin) {
+    when {
+        Journey.active && Nav.enabled -> GoTo.request(state, p.lat, p.lon, p.title)
+        Journey.active -> {
+            val i = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=${p.lat},${p.lon}&mode=d"))
+            if (!runCatching { context.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess)
+                openPoint(context, p.lat, p.lon, p.title)
+        }
+        else -> GoTo.request(state, p.lat, p.lon, p.title)
     }
 }

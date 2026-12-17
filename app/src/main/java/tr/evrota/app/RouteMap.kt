@@ -26,7 +26,7 @@ import tr.evrota.engine.Route
 /** OpenStreetMap haritasi: rota cizgisi ve sarj duraklari. */
 @Composable
 fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, pins: List<MapPin> = emptyList(),
-             focus: DoubleArray? = null, onFocused: () -> Unit = {}) {
+             focus: DoubleArray? = null, onFocused: () -> Unit = {}, onGo: ((MapPin) -> Unit)? = null) {
     var selKeys by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Set<String>?>(null) }
     val onTap: (List<MapPin>) -> Unit = androidx.compose.runtime.remember { { l -> selKeys = l.map { pinKey(it) }.toSet() } }
     androidx.compose.foundation.layout.Box(modifier) {
@@ -35,8 +35,12 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
             val sel = pins.filter { pinKey(it) in keys }
             if (sel.isEmpty()) selKeys = null
             else PinCard(sel, Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp),
-                onClose = { selKeys = null }, onPick = { selKeys = setOf(pinKey(it)) }, onGo = null)
+                onClose = { selKeys = null }, onPick = { selKeys = setOf(pinKey(it)) }, onGo = onGo)
         }
+        if (pins.isNotEmpty() && selKeys == null) PinLegend(
+            Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp)
+                .clip(rc(10)).background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                .padding(horizontal = 8.dp, vertical = 4.dp), free = false)
     }
 }
 
@@ -196,13 +200,14 @@ fun aheadPins(ahead: List<tr.evrota.engine.FreeDrive.Ahead>): List<MapPin> = ahe
  * Isaretler: ekranda ust uste binenler (36 dp'den yakin) tek dairede birlesir,
  * dairede toplam istasyon sayisi yazar (tek istasyonlu tek nokta = duz nokta).
  */
-/** Kumedeki rengin onceligi: son guvenli (turuncu) > durak/ulasilir (yesil) > diger > yetmez (gri) > koridor (bos). */
-private fun pinRank(p: MapPin): Int = when {
-    p.color == 0xFFE08A00.toInt() -> 0
-    p.hollow -> 4
-    p.color == 0xFF9E9E9E.toInt() -> 3
-    p.color == 0xFF2E9E6A.toInt() -> 1
-    else -> 2
+/** Kumedeki rengin onceligi: dolu (durak) once; son guvenli > yonunde > uzak > karsi yon > yetmez. */
+private fun pinRank(p: MapPin): Int = (if (p.hollow) 10 else 0) + when (p.color) {
+    PIN_SAFE -> 0
+    PIN_SAME -> 1
+    PIN_OFF -> 2
+    PIN_OPPOSITE -> 3
+    PIN_SHORT -> 4
+    else -> 5
 }
 
 /** Isaretin kimligi ve cizili simgesi: yeniden cizimde ayni nokta silinmeden guncellenir. */

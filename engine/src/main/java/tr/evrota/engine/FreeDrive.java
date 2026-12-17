@@ -129,6 +129,8 @@ public final class FreeDrive {
         Site best = null;
         for (Site s : sites) {
             if (s.routeKm < from - 0.3) continue;
+            // Karsi yakadaki tesis "son guvenli" sayilmaz (otoyolda ulasilamayabilir)
+            if (s.side() == Site.Side.OPPOSITE) continue;
             if (siteArrive(s) >= p.reserveAtStationPct + SAFETY_MARGIN_PCT) best = s;
         }
         return best;
@@ -272,7 +274,7 @@ public final class FreeDrive {
             Site seen = lastSafeSeen;
             if (seen != null && km > seen.routeKm + PASSED_KM && !stopped.contains(seen.id) && passed.add(seen.id)) {
                 boolean anyAhead = false;
-                for (Site s : sites) if (s.routeKm > km && siteArrive(s) >= p.reserveAtStationPct) { anyAhead = true; break; }
+                for (Site s : sites) if (s.routeKm > km && s.side() != Site.Side.OPPOSITE && siteArrive(s) >= p.reserveAtStationPct) { anyAhead = true; break; }
                 if (!anyAhead) out.add(new Event(Kind.PASSED_LAST_SAFE, seen, km - seen.routeKm, soc, 0));
             }
         }
@@ -291,6 +293,6 @@ public final class FreeDrive {
         return out;
     }
 
-    /** Anons edilmeye deger istasyon: hizli ya da dinlenme tesisi / akaryakit. */
-    static boolean good(Site s) { return s.maxKw() >= FAST_KW || s.isRestArea() || s.isFuelStation(); }
+    /** Anons edilmeye deger istasyon: hizli ya da dinlenme tesisi / akaryakit; karsi yakadaki tesis degil (0.58). */
+    static boolean good(Site s) { return s.side() != Site.Side.OPPOSITE && (s.maxKw() >= FAST_KW || s.isRestArea() || s.isFuelStation()); }
 }

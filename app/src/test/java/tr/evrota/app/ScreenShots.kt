@@ -53,7 +53,7 @@ abstract class ScreenShotsBase(private val size: String) {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @Test fun plan() { val s = prepare(); s.screen = Screen.PLAN; shoot("1-plan", s) }
-    @Test fun result() { val s = prepare(); s.screen = Screen.RESULT; shoot("2-sonuc", s) }
+    @Test fun result() { val s = prepare(); s.screen = Screen.RESULT; s.resultTab = 0; shoot("2-sonuc", s) }
     @Test fun drive() {
         val s = prepare(); Journey.start(ctx, s)
         Journey.carLat = 39.80; Journey.carLon = 32.80; Journey.currentKm = 15.0; Journey.carSpeedKmh = 95.0

@@ -32,6 +32,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
@@ -449,11 +451,11 @@ private fun LookPicker(state: AppState) {
                 FilterChip(selected = state.themeMode == i, onClick = { state.themeMode = i }, label = { Text(label) })
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             opts.forEach { o ->
                 val sel = state.themeMode == o.mode || (o.mode == 4 && state.themeMode == 2)
                 Column(
-                    Modifier.weight(1f).clip(rc(14))
+                    Modifier.weight(1f).fillMaxHeight().clip(rc(14))
                         .border(if (sel) 3.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, rc(14))
                         .clickable { state.themeMode = o.mode }
                         .background(o.bg).padding(10.dp),
@@ -462,7 +464,7 @@ private fun LookPicker(state: AppState) {
                     Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(o.card))
                     Box(Modifier.fillMaxWidth(0.6f).height(10.dp).clip(RoundedCornerShape(50)).background(o.card))
                     Box(Modifier.fillMaxWidth().height(16.dp).clip(RoundedCornerShape(50)).background(o.acc))
-                    Text(o.name, color = o.text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(o.name, color = o.text, style = MaterialTheme.typography.labelLarge, maxLines = 2)
                 }
             }
         }

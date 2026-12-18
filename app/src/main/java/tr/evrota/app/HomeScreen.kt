@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -67,6 +68,19 @@ fun HomeScreen(state: AppState) {
             Text(L("Nereye gidiyoruz?"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.userName.isBlank()) androidx.compose.material3.TextButton(onClick = { state.screen = Screen.PROFILE },
                 contentPadding = PaddingValues(0.dp)) { Text(L("Adını ekle →")) }
+            // Gecerli kampanya varsa kisayol (sayisi)
+            LaunchedEffect(Unit) {
+                if (state.campaigns == null) state.campaigns = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    StationRepository.campaigns(context, allowNetwork = true)
+                }
+            }
+            val nCamp = state.campaigns?.active(tr.evrota.engine.Campaigns.today(java.util.Calendar.getInstance()))?.size ?: 0
+            if (nCamp > 0) {
+                Spacer(Modifier.height(8.dp))
+                InfoChip(R.drawable.ic_bolt, L("{0} şarj kampanyası var →", nCamp), Tone.okBg, MaterialTheme.colorScheme.onSurface) {
+                    state.screen = Screen.CAMPAIGNS
+                }
+            }
             Spacer(Modifier.height(12.dp))
             VehicleHero(state)
             Spacer(Modifier.height(12.dp))

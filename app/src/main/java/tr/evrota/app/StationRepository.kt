@@ -92,6 +92,29 @@ object StationRepository {
         return tr.evrota.engine.Prices.embedded()
     }
 
+    private const val CAMPAIGNS_URL = "https://raw.githubusercontent.com/feritstar/evSarjRota/main/data/campaigns/campaigns.json"
+    private const val CAMPAIGNS_REFRESH_MS = 6L * 60 * 60 * 1000
+    private fun campaignsFile(ctx: Context) = File(ctx.filesDir, "campaigns.json")
+
+    /** Sarj kampanyalari: repodan (6 saatte bir), yoksa onbellek, o da yoksa gomulu kopya. */
+    fun campaigns(ctx: Context, allowNetwork: Boolean): tr.evrota.engine.Campaigns {
+        val f = campaignsFile(ctx)
+        val stale = !f.exists() || System.currentTimeMillis() - f.lastModified() > CAMPAIGNS_REFRESH_MS
+        if (allowNetwork && stale) {
+            try {
+                val text = httpGet(CAMPAIGNS_URL)
+                val c = tr.evrota.engine.Campaigns(text)
+                if (c.updated != null) {
+                    val tmp = File(ctx.filesDir, "campaigns.tmp")
+                    tmp.writeText(text); tmp.renameTo(f)
+                    return c
+                }
+            } catch (e: Exception) { /* onbellek / gomulu */ }
+        }
+        if (f.exists()) try { return tr.evrota.engine.Campaigns(f.readText()) } catch (e: Exception) {}
+        return tr.evrota.engine.Campaigns.embedded()
+    }
+
     private fun parse(text: String, time: Long): Loaded {
         val stations = DataLoader.stations(text)
         val root = MiniJson.obj(MiniJson.parse(text))

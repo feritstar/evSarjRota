@@ -4,6 +4,21 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.61'de yenilenenler
+
+- **Şarj kampanyaları sayfası (menü › Şarj kampanyaları):**
+  - Şarj işletmecilerinin indirimleri; son günü yakın olan önce gelir, süresi geçenler gösterilmez. Her kampanyada kimlerin yararlanabileceği ve kaynak bağlantısı var.
+  - Ana sayfada geçerli kampanya sayısı görünür.
+  - Veri `data/campaigns/campaigns.json` dosyasından gelir; yeni kampanya için uygulama güncellemesi gerekmez.
+  - Android Auto'da gösterilmez (sürüş dikkati).
+- **Plan sonucu kaybolmuyor:**
+  - Geri tuşu artık geldiğin sayfaya döner (örneğin Son plan › Ayarlar › geri = Son plan).
+  - Rota planla sayfasında, mevcut plan için "Planın hazır · Göster →" şeridi var.
+- **İstasyon verisi iki kez indirilmiyor:** Açılışta telefondaki veri yükleniyor. 20 saatten eskiyse arka planda bir kez yenileniyor. Rota planı artık her açılışta ikinci kez indirmiyor.
+- **Hoş geldin:** Yolculuklarım sayfasında "Hoş geldin [ad]" yazısı var. Ad girilmediyse "Adını ekle" kısayolu çıkar.
+- **Pil sürükleme daha akıcı:** Doluluk parmağı kesintisiz izliyor; dokununca yaylanarak oturuyor.
+- **Daha hızlı:** Açılış ekranı 1,2 sn yerine en az 0,6 sn. Rota boyunca istasyon listesi planla birlikte arka planda hazırlanıyor.
+
 ## 0.60'ta yenilenenler
 
 - **Pusula:** Harita döndürüldüğünde sağ altta görünür; kırmızı ucu kuzeyi gösterir.

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -71,6 +72,7 @@ enum class Screen(val title: String, val icon: ImageVector) {
     DRIVE(L("Yolculuk haritası"), Icons.Filled.LocationOn),
     RECOVERY(L("Durak kaçtı"), Icons.Filled.Warning),
     FINDER(L("İstasyon bul"), Icons.Filled.Search),
+    CAMPAIGNS(L("Şarj kampanyaları"), Icons.Filled.Star),
     LOG(L("Sürüş geçmişi"), Icons.Filled.DateRange)
 }
 
@@ -402,6 +404,8 @@ class AppState(context: Context) {
     var mapHeadingUp: Boolean by boolPref("mapHeadingUp", true)
     /** Yatay ekranda sagdaki liste sabit mi (false: gizli, "«" ile gecici acilir). */
     var sidePanelPinned: Boolean by boolPref("sidePanelPinned", true)
+    /** 0.61: sarj kampanyalari (repodan; yoksa gomulu). */
+    var campaigns by mutableStateOf<tr.evrota.engine.Campaigns?>(null)
     /** 0.59: haritada (telefon ve Android Auto) yesiller disindaki istasyonlar da gosterilsin mi. Varsayilan sade. */
     var mapShowAll: Boolean by boolPref("mapShowAll", false)
     /** 0.59: dikey ekranda haritanin altindaki liste gizli mi. */

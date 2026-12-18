@@ -42,6 +42,7 @@ object CorridorCache {
     private var stations: List<Station>? = null
     private var sites: List<Site> = emptyList()
 
+    @Synchronized
     fun of(r: Route, st: List<Station>): List<Site> {
         if (r !== route || st !== stations) {
             sites = Site.corridor(r, st, Site.CORRIDOR_KM)

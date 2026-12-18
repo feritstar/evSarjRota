@@ -1,0 +1,47 @@
+{
+  "updated": "2026-12-18",
+  "note": "Şarj işletmecilerinin indirim kampanyaları. Firmaların ve basının duyurularından derlenir; 'until' geçince uygulama göstermez. Yeni kampanya eklemek için bu dosyaya kayıt eklenir (uygulama güncellemesi gerekmez).",
+  "items": [
+    {
+      "id": "lumicle-tak-baslat",
+      "operator": "Lumicle",
+      "title": "TAK Başlat: %10 indirim",
+      "detail": "\"TAK Başlat\" kampanyasıyla yeni ve mevcut kullanıcılara şarjda %10 indirim.",
+      "who": "Yeni ve mevcut Lumicle kullanıcıları",
+      "until": null,
+      "source": "Para Dergi, 9 Aralık 2026",
+      "url": "https://www.paradergi.com.tr/sektorler/2026/12/09/sarjcilar-kampanya-yarisina-girdi"
+    },
+    {
+      "id": "lumicle-sali",
+      "operator": "Lumicle",
+      "title": "Salı günleri %10 indirim",
+      "detail": "Salı günleri yapılan şarjlarda %10 indirim.",
+      "who": "Lumicle kullanıcıları",
+      "until": null,
+      "weekday": 2,
+      "source": "Para Dergi, 9 Aralık 2026",
+      "url": "https://www.paradergi.com.tr/sektorler/2026/12/09/sarjcilar-kampanya-yarisina-girdi"
+    },
+    {
+      "id": "allianz-esarj-2026",
+      "operator": "Eşarj",
+      "title": "Allianz kaskolulara %10 Eşarj Puan",
+      "detail": "Tek seferde 400 TL ve üzeri her şarjın %10'u Eşarj Puan olarak geri yüklenir. Kod her ay Allianz'dan yeniden alınır; dönem boyunca en fazla 500 Eşarj Puan. Yalnız Eşarj istasyonlarında geçerli.",
+      "who": "Allianz elektrikli araç kasko poliçesi sahipleri",
+      "until": "2026-12-31",
+      "source": "Allianz Türkiye kampanya sayfası",
+      "url": "https://www.allianz.com.tr/tr_TR/faaliyetlerimiz/kampanyalar/elektrikli-arac-sarj-kampanyasi.html"
+    },
+    {
+      "id": "tesla-pasaport-2026",
+      "operator": "Tesla",
+      "title": "2026 Ücretsiz Supercharge Yarışması",
+      "detail": "Tesla uygulamasında 2026 Pasaport bölümünü 1 Ocak 2027'den önce en az bir kez açanlar katılır; öne çıkan dokuz kullanıcı araç sahipliği boyunca ücretsiz Supercharge kazanır.",
+      "who": "Tesla sahipleri",
+      "until": "2026-12-31",
+      "source": "Tesla Türkiye destek sayfası",
+      "url": "https://www.tesla.com/tr_tr/support/tesla-app/charging-badges/contest"
+    }
+  ]
+}

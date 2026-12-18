@@ -229,6 +229,8 @@ suspend fun runPlan(state: AppState, context: Context) {
             chosen.result.totalMin, chosen.route.totalKm(), false,
         ))
         state.planRoute = chosen.route
+        // Rota koridoru (harita/Istasyonlar sekmesi) arka planda hazirlanir; ekran acilirken ana is parcacigi beklemez
+        withContext(Dispatchers.Default) { CorridorCache.of(chosen.route, state.stations) }
         state.planOffsetKm = 0.0
         state.resultRouteSource = state.routeSource
         state.resultTab = 0

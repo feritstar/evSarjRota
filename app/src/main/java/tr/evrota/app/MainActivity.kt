@@ -126,8 +126,8 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                 state.lastTripPoints = pts
             }
         }
-        // Acilis ekrani bir an gorunup kaybolmasin
-        val left = 1200 - (System.currentTimeMillis() - started)
+        // Acilis ekrani bir an gorunup kaybolmasin (0.61: 1,2 sn → 0,6 sn; yukleme uzunsa zaten bekler)
+        val left = 600 - (System.currentTimeMillis() - started)
         if (left > 0) delay(left)
         loading = false
     }
@@ -343,6 +343,7 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                     Screen.DRIVE -> DriveScreen(state)
                     Screen.FINDER -> FinderScreen(state)
                     Screen.LOG -> DriveLogScreen(state)
+                    Screen.CAMPAIGNS -> CampaignsScreen(state)
                 }
                 }
                 }

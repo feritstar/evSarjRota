@@ -1,17 +1,7 @@
 {
   "updated": "2026-12-18",
-  "note": "Şarj işletmecilerinin indirim kampanyaları. Yalnız işletmecinin, ortak firmanın (banka, sigorta, operatör) resmi sayfasında ya da güvenilir haber kaynağında doğrulananlar eklenir. 'until' geçince uygulama göstermez; 'weekday' (1 Pzt … 7 Paz) ve 'monthday' (-1 = ayın son günü) yalnız o gün geçerli olanlar içindir. Uygulama güncellemesi gerekmez.",
+  "note": "Şarj işletmecilerinin indirim kampanyaları. Yalnız işletmecinin, ortak firmanın (banka, sigorta, operatör) resmi sayfasında doğrulananlar eklenir. 'until' geçince uygulama göstermez; 'weekday' (1 Pzt … 7 Paz) ve 'monthday' (-1 = ayın son günü) yalnız o gün geçerli olanlar içindir. Uygulama güncellemesi gerekmez.",
   "items": [
-    {
-      "id": "trugo-togg-aralik-2026",
-      "operator": "Trugo",
-      "title": "Togg sahiplerine %20 indirim",
-      "detail": "Autocharge özelliği açık Trugo DC hızlı şarj cihazlarında %20 indirim. Kupon gerekmez; Autocharge, mobil uygulama, şarj kartı ve filo ödemelerinde otomatik yansır.",
-      "who": "Togg sahipleri",
-      "until": "2026-12-31",
-      "source": "ShiftDelete.Net, 3 Aralık 2026",
-      "url": "https://shiftdelete.net/trugo-togg-yuzde-20-indirim-aralik"
-    },
     {
       "id": "vakifbank-sarj-aralik-2026",
       "operator": "VakıfBank",
@@ -23,12 +13,22 @@
       "url": "https://www.vakifkart.com.tr/kampanyalar/elektrikli-sarj-istasyonlarindan-harcamalariniza-20-indirim-41255"
     },
     {
+      "id": "qnb-parapuan-aralik-2026",
+      "operator": "QNB",
+      "title": "Şarj harcamasına 500 TL'ye varan ParaPuan",
+      "detail": "Elektrikli araç şarj istasyonlarındaki 750 TL ve üzeri her harcamaya 50 TL ParaPuan, toplam en fazla 500 TL. Katılım: QNB Mobil › Kampanyalar ya da SARJ yazıp 2273'e SMS. Aynı gün aynı iş yerinde yalnız ilk işlem sayılır. ParaPuan 31 Ocak 2027'ye kadar kullanılmalı.",
+      "who": "QNB bireysel kredi kartı sahipleri (Miles&Smiles ve ticari kartlar hariç)",
+      "until": "2026-12-31",
+      "source": "QNB kampanya sayfası",
+      "url": "https://www.qnbcard.com.tr/kampanyalar/elektrikli-arac-sarj-istasyonlarinda-500-tlye-varan-parapuan-kazanin-43761"
+    },
+    {
       "id": "zes-vodafone-red-2026",
       "operator": "ZES",
       "title": "Vodafone Red'lilere %15 indirim",
       "detail": "Vodafone Happy uygulamasından alınan kodla ZES'in halka açık AC, DC ve HPC soketlerinde %15 indirim.",
       "who": "Vodafone Red (Red Premium, Red Elite) müşterileri",
-      "until": "2026-12-31",
+      "until": null,
       "source": "Vodafone kampanya sayfası",
       "url": "https://www.vodafone.com.tr/kampanyalar/zes-indirim-firsati"
     },
@@ -41,16 +41,6 @@
       "until": "2026-12-31",
       "source": "ZES kampanya sayfası",
       "url": "https://zes.net/tr/kampanyalar/tavkampanyasi"
-    },
-    {
-      "id": "zes-pirelli-elect-2026",
-      "operator": "ZES",
-      "title": "4 Pirelli ELECT lastiğe 1.250 TL şarj",
-      "detail": "Katılımcı Pirelli/HerLastik bayilerinden tek seferde 4 adet ELECT işaretli Pirelli lastik alana 1.250 TL (KDV dahil) ZES şarj desteği.",
-      "who": "Lastik alan elektrikli/hibrit araç sahipleri",
-      "until": "2026-12-30",
-      "source": "Motor1 Türkiye",
-      "url": "https://tr.motor1.com/news/814934/pirelli-elect-kasim-2026-kampanya/"
     },
     {
       "id": "esarj-allianz-2026",
@@ -77,22 +67,22 @@
       "id": "wat-sali",
       "operator": "WAT Mobilite",
       "title": "Salı günleri %10 indirim",
-      "detail": "\"Salı Mode ON\": her salı %10 indirim. Koşullar WAT Mobilite uygulamasında.",
+      "detail": "\"Salı Mode ON\": kampanya dönemindeki salı günleri tüm AC ve DC tarifelerde %10 indirim. Yalnız uygulamaya kayıtlı bireysel kullanıcılar ve kredi kartıyla ödenen şarjlar; kurumsal/filo hesapları ve roaming istasyonları hariç.",
       "who": "WAT Mobilite kullanıcıları",
-      "until": null,
+      "until": "2026-12-29",
       "weekday": 2,
       "source": "WAT Mobilite kampanyalar sayfası",
-      "url": "https://www.watmobilite.com/kampanyalar.html"
+      "url": "https://www.watmobilite.com/kampanyalar/watla-avantaji-katla-sali-mode-on"
     },
     {
       "id": "wat-ford",
       "operator": "WAT Mobilite",
       "title": "Ford sahiplerine %4 indirim",
-      "detail": "Ford ve WAT Mobilite iş birliğiyle Ford elektrikli araç sahiplerine %4 indirim. Koşullar WAT Mobilite sayfasında.",
+      "detail": "Ford elektrikli araç kullanıcılarına AC ve DC tarifelerin tamamında %4 indirim. Roaming istasyonları, filo ve kurumsal müşteriler hariç.",
       "who": "Ford elektrikli araç sahipleri",
-      "until": null,
+      "until": "2026-12-31",
       "source": "WAT Mobilite kampanyalar sayfası",
-      "url": "https://www.watmobilite.com/kampanyalar.html"
+      "url": "https://www.watmobilite.com/kampanyalar/ford-kullanicilarina-ozel-4-indirim"
     },
     {
       "id": "voltrun-sigortam-net",
@@ -103,27 +93,6 @@
       "until": "2026-12-31",
       "source": "Sigortam.net kampanya sayfası",
       "url": "https://www.sigortam.net/voltrundan-sigortam-net-musterilerine-indirim"
-    },
-    {
-      "id": "lumicle-tak-baslat",
-      "operator": "Lumicle",
-      "title": "TAK Başlat: %10 indirim",
-      "detail": "\"TAK Başlat\" kampanyasıyla yeni ve mevcut kullanıcılara şarjda %10 indirim.",
-      "who": "Yeni ve mevcut Lumicle kullanıcıları",
-      "until": null,
-      "source": "Para Dergi, 9 Aralık 2026",
-      "url": "https://www.paradergi.com.tr/sektorler/2026/12/09/sarjcilar-kampanya-yarisina-girdi"
-    },
-    {
-      "id": "lumicle-sali",
-      "operator": "Lumicle",
-      "title": "Salı günleri %10 indirim",
-      "detail": "Salı günleri yapılan şarjlarda %10 indirim.",
-      "who": "Lumicle kullanıcıları",
-      "until": null,
-      "weekday": 2,
-      "source": "Para Dergi, 9 Aralık 2026",
-      "url": "https://www.paradergi.com.tr/sektorler/2026/12/09/sarjcilar-kampanya-yarisina-girdi"
     },
     {
       "id": "tesla-pasaport-2026",

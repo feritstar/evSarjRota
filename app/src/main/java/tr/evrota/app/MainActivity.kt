@@ -103,6 +103,9 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
 
     // skipSplash: ekran goruntusu testleri (acilis yuklemesi atlanir)
     var loading by remember { mutableStateOf(!skipSplash) }
+    // Gezinme gecmisi (geri tusu icin) ve geri ile yapilan gecisi isaretleyen bayrak
+    val history = remember { ArrayDeque<Screen>() }
+    var backNav by remember { mutableStateOf(false) }
 
     // Acilista onbellekteki istasyonlari ve son yolculugun gercek yol rotasini yukle
     if (loading) LaunchedEffect(Unit) {
@@ -143,7 +146,7 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
         return
     }
 
-    BackHandler(enabled = drawerState.isOpen || state.screen != Screen.HOME) {
+    BackHandler(enabled = drawerState.isOpen || state.screen != Screen.HOME || history.isNotEmpty()) {
         when {
             drawerState.isOpen -> scope.launch { drawerState.close() }
             state.screen == Screen.RESULT && state.resultTab == 1 -> state.resultTab = 0
@@ -152,9 +155,23 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
             state.screen == Screen.FREE_SOC -> state.screen = Screen.FREE
             state.screen == Screen.DRIVE -> state.screen = Screen.HOME
             state.screen == Screen.FREE -> state.screen = Screen.HOME
-            state.screen == Screen.FINDER || state.screen == Screen.LOG -> state.screen = Screen.HOME
-            state.screen == Screen.RESULT -> state.screen = Screen.PLAN
-            else -> state.screen = Screen.HOME
+            else -> {
+                // Gecmisten gecerli son sayfa (kapanmis yolculuk ya da silinmis plan atlanir); yoksa ana sayfa
+                var target: Screen? = null
+                while (history.isNotEmpty() && target == null) {
+                    val s = history.removeLast()
+                    val ok = s != state.screen && when (s) {
+                        Screen.RESULT, Screen.ONROAD -> state.result != null
+                        Screen.FREE, Screen.FREE_SOC -> Journey.freeActive
+                        Screen.DRIVE -> Journey.active && !Journey.freeActive
+                        Screen.RECOVERY -> false
+                        else -> true
+                    }
+                    if (ok) target = s
+                }
+                val t = target ?: if (state.screen == Screen.RESULT) Screen.PLAN else Screen.HOME
+                if (t != state.screen) { backNav = true; state.screen = t }
+            }
         }
     }
 
@@ -174,6 +191,8 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
     // Fiyat listesi: acilista onbellek/gomulu tablo (ag yok); plan sirasinda guncellenir
     val ctxForPrices = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { if (state.prices == null) loadPrices(state, ctxForPrices, allowNetwork = false) }
+    // 0.61: istasyon verisi eskiyse (20 saat) acilistan sonra arka planda yenilenir; plan beklemez, ikinci kez indirilmez
+    LaunchedEffect(Unit) { if (!skipSplash && stationsStale(ctxForPrices)) runCatching { refreshStations(state, ctxForPrices) } }
     // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
     ChargeDialog(state)
     GoToHost(state)
@@ -186,6 +205,9 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
     LaunchedEffect(state.screen) {
         val left = prevScreen
         prevScreen = state.screen
+        // 0.61: geri tusu geldigin sayfaya doner (ornek: Son plan → Ayarlar → geri = Son plan)
+        if (backNav) backNav = false
+        else if (left != state.screen) { history.addLast(left); while (history.size > 20) history.removeFirst() }
         if (left == Screen.SETTINGS && state.screen != Screen.SETTINGS && state.settingsDirty) {
             state.settingsDirty = false
             snackbar.showSnackbar(

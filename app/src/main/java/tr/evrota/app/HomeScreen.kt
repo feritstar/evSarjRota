@@ -59,10 +59,14 @@ fun HomeScreen(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            // 0.61: karsilama; ad girilmediyse profile kisayol
             Text(
-                if (state.userName.isBlank()) L("Nereye gidiyoruz?") else L("Merhaba {0}, nereye gidiyoruz?", state.userName),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold
+                if (state.userName.isBlank()) L("Hoş geldin") else L("Hoş geldin {0}", state.userName.trim()),
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold
             )
+            Text(L("Nereye gidiyoruz?"), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.userName.isBlank()) androidx.compose.material3.TextButton(onClick = { state.screen = Screen.PROFILE },
+                contentPadding = PaddingValues(0.dp)) { Text(L("Adını ekle →")) }
             Spacer(Modifier.height(12.dp))
             VehicleHero(state)
             Spacer(Modifier.height(12.dp))

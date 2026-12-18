@@ -80,6 +80,21 @@ fun PlanScreen(state: AppState) {
     val wideLand = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenHeightDp < 500
     val leftPart: @Composable () -> Unit = {
             ModeSwitch(state)
+            // 0.61: bu girdilerle yapilmis plan duruyorsa (baska sayfaya gidip donunce) ona tek dokunusla don
+            val last = state.result
+            if (last != null && !state.freeMode) Row(
+                Modifier.fillMaxWidth().clip(rc(14)).background(Tone.okBg).clickable { state.resultTab = 0; state.screen = Screen.RESULT }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Ico(R.drawable.ic_route, size = 20.dp, tint = Tone.success)
+                Column(Modifier.weight(1f)) {
+                    Text(L("Planın hazır"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(if (last.feasible) L("{0} durak · {1}", last.stops.size, dur(last.totalMin)) else L("Plan çıkmadı · ayrıntıyı gör"),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(L("Göster →"), style = MaterialTheme.typography.labelLarge, color = Tone.success, fontWeight = FontWeight.Bold)
+            }
             TripCard(state)
 
     }

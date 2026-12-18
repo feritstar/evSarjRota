@@ -1,5 +1,6 @@
 package tr.evrota.app
 
+import kotlinx.coroutines.sync.withLock
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -141,7 +142,8 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.busyText = L("Yol, ücretli kesimler ve rakım alınıyor…")
         ensureRoute(state, context, points)
         state.lastTripPoints = points
-        if (!state.stationTried || stationsStale(context)) {
+        // 0.61: acilista yuklenen onbellek tazeyse (20 saatten yeni) yeniden indirilmez; yalniz veri yoksa ya da eskiyse
+        if (state.stationSource != StationSource.EPDK || stationsStale(context)) {
             state.busyText = L("İstasyon verisi güncelleniyor…")
             refreshStations(state, context)
         } else if (state.poi == null) {
@@ -292,13 +294,18 @@ suspend fun loadPoi(state: AppState, context: Context, allowNetwork: Boolean) {
     withContext(Dispatchers.Default) { idx.annotate(state.stations) }
 }
 
-private fun stationsStale(context: Context): Boolean {
+internal fun stationsStale(context: Context): Boolean {
     val age = StationRepository.cacheAgeMs(context) ?: return true
     return age > StationRepository.REFRESH_AFTER_MS
 }
 
-/** Turkiye geneli istasyon verisini indirir; basarisizsa eldeki veriyle devam eder. */
-suspend fun refreshStations(state: AppState, context: Context) {
+/** Istasyon indirmesi tek seferde bir kez (acilis arka plani, plan, Veri ekrani). */
+private val stationLock = kotlinx.coroutines.sync.Mutex()
+
+/** Turkiye geneli istasyon verisini indirir; basarisizsa eldeki veriyle devam eder. force: Veri ekranindan elle. */
+suspend fun refreshStations(state: AppState, context: Context, force: Boolean = false) = stationLock.withLock {
+    // Arka plan yenilemesi ile plan ayni anda istemesin: kilidi bekleyen, veri bu arada tazelendiyse indirmez
+    if (!force && state.stationSource == StationSource.EPDK && !stationsStale(context)) return@withLock
     state.stationTried = true
     loadPoi(state, context, allowNetwork = true)
     try {

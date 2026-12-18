@@ -258,30 +258,48 @@ fun EnergySlider(value: Float, onValueChange: (Float) -> Unit, range: ClosedFloa
 @Composable
 fun BatteryGauge(p: Double, modifier: Modifier = Modifier, onChange: ((Float) -> Unit)? = null,
                  range: ClosedFloatingPointRange<Float> = 0f..100f) {
-    val c = energyColor(p)
     val frame = MaterialTheme.colorScheme.outline
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val cur = androidx.compose.runtime.rememberUpdatedState(p)
     val change = androidx.compose.runtime.rememberUpdatedState(onChange)
+    // 0.61: surukleme sirasinda doluluk parmagi kesintisiz izler (tam sayiya atlamaz); birakinca/dokununca yaylanarak oturur
+    var dragFrac by remember { mutableStateOf<Float?>(null) }
+    val target = ((p / 100).toFloat()).coerceIn(0f, 1f)
+    val animFrac by androidx.compose.animation.core.animateFloatAsState(
+        target, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = 500f), label = "battery")
+    val frac = dragFrac ?: animFrac
+    val shown = if (dragFrac != null) (dragFrac!! * 100).toDouble() else p
+    val c = energyColor(shown)
+    var lastHaptic by remember { mutableStateOf(-1) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         var inner = Modifier.weight(1f).height(60.dp).clip(rc(16)).border(2.dp, frame, rc(16))
         if (onChange != null) {
-            // x konumu → yuzde (5 dp ic bosluk haric); 5'in katlarinda hafif titresim
-            fun pctAt(x: Float, w: Int): Float {
-                val pad = 5.dp.value * density()
-                val f = ((x - pad) / (w - 2 * pad)).coerceIn(0f, 1f)
-                return Math.round(f * 100f).toFloat().coerceIn(range.start, range.endInclusive)
-            }
-            fun set(v: Float) {
-                if (v != Math.round(cur.value).toFloat()) {
-                    if (v.toInt() % 5 == 0) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    change.value?.invoke(v)
+            val lo = range.start / 100f; val hi = range.endInclusive / 100f
+            fun fracAt(x: Float, w: Int, pad: Float) = ((x - pad) / (w - 2 * pad)).coerceIn(lo, hi)
+            fun emit(f: Float) {
+                val v = Math.round(f * 100f).toFloat().coerceIn(range.start, range.endInclusive)
+                if (v.toInt() % 5 == 0 && v.toInt() != lastHaptic) {
+                    lastHaptic = v.toInt()
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 }
+                change.value?.invoke(v)
             }
             inner = inner
-                .pointerInput(Unit) { detectTapGestures { o -> set(pctAt(o.x, size.width)) } }
                 .pointerInput(Unit) {
-                    detectHorizontalDragGestures { ch, _ -> ch.consume(); set(pctAt(ch.position.x, size.width)) }
+                    val pad = 5.dp.toPx()
+                    detectTapGestures { o -> emit(fracAt(o.x, size.width, pad)) }
+                }
+                .pointerInput(Unit) {
+                    val pad = 5.dp.toPx()
+                    // Yatay surukleme: dikey kaydirma (sayfa) ile cakismaz; parmak esigi gecince baslar
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> dragFrac = fracAt(o.x, size.width, pad); emit(dragFrac!!) },
+                        onDragEnd = { dragFrac = null },
+                        onDragCancel = { dragFrac = null },
+                    ) { ch, _ ->
+                        ch.consume()
+                        val f = fracAt(ch.position.x, size.width, pad)
+                        dragFrac = f; emit(f)
+                    }
                 }
                 .semantics {
                     contentDescription = L("Şarj yüzdesi, sağa sola sürükleyerek ayarla")
@@ -291,14 +309,15 @@ fun BatteryGauge(p: Double, modifier: Modifier = Modifier, onChange: ((Float) ->
         }
         Box(inner.padding(5.dp)) {
             Box(
-                Modifier.fillMaxHeight().fillMaxWidth((p / 100).toFloat().coerceIn(0.03f, 1f)).clip(rc(11))
+                Modifier.fillMaxHeight().fillMaxWidth(frac.coerceIn(0.03f, 1f)).clip(rc(11))
                     .background(Brush.horizontalGradient(listOf(c.copy(alpha = 0.35f), c.copy(alpha = 0.85f))))
             ) {
-                // Surukleme tutamagi: dolulugun ucunda ince dikey cizgi
-                if (onChange != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).width(4.dp).fillMaxHeight(0.55f)
-                    .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.85f)))
+                // Surukleme tutamagi: dolulugun ucunda ince dikey cizgi (surukleyince belirginlesir)
+                if (onChange != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp)
+                    .width(if (dragFrac != null) 6.dp else 4.dp).fillMaxHeight(if (dragFrac != null) 0.75f else 0.55f)
+                    .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.9f)))
             }
-            Text(pct(p), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = NumFont,
+            Text(pct(Math.round(shown).toDouble()), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = NumFont,
                 color = MaterialTheme.colorScheme.onSurface)
         }
         Box(Modifier.padding(start = 3.dp).width(6.dp).height(24.dp)
@@ -425,6 +444,3 @@ fun CapFontScale(max: Float, content: @Composable () -> Unit) {
     else androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, max), content = content)
 }
-
-/** Ekran yogunlugu (px/dp) pointerInput disinda kullanilan yardimci; BatteryGauge icin. */
-private fun density(): Float = android.content.res.Resources.getSystem().displayMetrics.density

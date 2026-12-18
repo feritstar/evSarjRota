@@ -64,7 +64,7 @@ fun DataScreen(state: AppState) {
             Text(L("Anlık doluluk, arıza ve fiyat bilgisi yok."),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(
-                onClick = { scope.launch { state.busy = true; refreshStations(state, context); state.busy = false; state.result = null } },
+                onClick = { scope.launch { state.busy = true; refreshStations(state, context, force = true); state.busy = false; state.result = null } },
                 enabled = !state.busy,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(if (state.busy) L("Alınıyor…") else L("İstasyon verisini güncelle")) }

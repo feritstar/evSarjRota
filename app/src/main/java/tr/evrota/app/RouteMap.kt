@@ -431,6 +431,7 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                     line.outlinePaint.color = 0xFF1565C0.toInt()
                     line.outlinePaint.strokeWidth = 9f
                     line.id = "route"
+                    line.relatedObject = route
                     overlays.add(line)
                 }
                 setOnTouchListener { v, _ -> val t = System.currentTimeMillis(); v.tag = t; movedAt = t; false }
@@ -438,6 +439,10 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
             }
         },
         update = { map ->
+            // 0.67: serbest surus tarifin yoluna tasininca ana cizgi de o yol olur
+            if (route != null) (map.overlays.firstOrNull { it is Polyline && it.id == "route" } as? Polyline)?.let { l ->
+                if (l.relatedObject !== route) { l.setPoints(route.vertices.map { GeoPoint(it.lat, it.lon) }); l.relatedObject = route; map.invalidate() }
+            }
             // Yol tarifi cizgisi (sarj duragina sapmalar dahil gercek yol): degistiyse yenilenir
             val old = map.overlays.firstOrNull { it is Polyline && it.id == "nav" } as Polyline?
             if (navLine == null) { if (old != null) map.overlays.remove(old) }

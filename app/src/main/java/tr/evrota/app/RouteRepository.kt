@@ -18,7 +18,7 @@ object RouteRepository {
     private const val OSRM = "https://router.project-osrm.org/route/v1/driving/"
     /** FOSSGIS Valhalla: ucretli yol bilgisi ve ucretli yoldan kacinma destekler (OSRM demo sunucusu desteklemiyor). */
     internal const val VALHALLA = "https://valhalla1.openstreetmap.de/route"
-    private const val ELEVATION = "https://api.open-meteo.com/v1/elevation?"
+    internal const val ELEVATION = "https://api.open-meteo.com/v1/elevation?"
     private const val KEEP_TRIPS = 6
     private const val MAX_PER_KIND = 2
 
@@ -177,7 +177,7 @@ object RouteRepository {
         }
     }
 
-    private fun httpGet(url: String): String {
+    internal fun httpGet(url: String): String {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 45000

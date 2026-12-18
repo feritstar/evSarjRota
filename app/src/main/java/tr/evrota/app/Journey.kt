@@ -308,7 +308,7 @@ object Journey {
     }
 
     /** Serbest surusun rotasi (yeniden temellendirmede yol tarifinin yolu olur). */
-    internal var freeRoute: Route? = null
+    internal var freeRoute by mutableStateOf<Route?>(null)
 
     /**
      * Surucu yol tarifinin sectigi farkli yola girdi: sarj tahmini, istasyonlar ve uyarilar o yola tasinir.
@@ -329,7 +329,8 @@ object Journey {
         refKm = null; refSoc = null; syncKm = Double.NaN
         NavAlt.reset()
         freeAlong = emptyList()
-        message = L("Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre")
+        message = if (NavAlt.flat) L("Yol tarifinin yolundasın; rakım alınamadı, yokuşlarda şarj tahmini iyimser olabilir")
+            else L("Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre")
     }
 
     /** Serbest surus durum cumlesi ("Soyle" dugmesi). */

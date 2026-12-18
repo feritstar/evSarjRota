@@ -1015,3 +1015,4 @@ izin yok	no permission
 Şarj beklenenden düşük. Plan güncellendi. Sıradaki şarj durağı: {0}.	Charge is lower than expected. Plan updated. Next charging stop: {0}.
 Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre	You are on the directions road: stations and charge estimate now follow it
 {0} · tarifin yolunda	{0} · on the directions road
+Yol tarifinin yolundasın; rakım alınamadı, yokuşlarda şarj tahmini iyimser olabilir	You are on the directions road; elevation unavailable, charge estimate may be optimistic on climbs

@@ -81,19 +81,37 @@ object NavAlt {
         return n > 0 && far.toDouble() / n >= DIVERGE_FRAC
     }
 
+    /** Rakim alinamazsa yol duz sayilir (sarj tahmini yokuslarda iyimser olabilir). */
+    var flat by mutableStateOf(false); private set
+
     private fun toRoute(pts: List<DoubleArray>): Route {
         // Cok sik noktalari seyrelt (~100 m): koridor hesabi hizli kalsin
-        val out = ArrayList<Route.Point>()
+        val keep = ArrayList<DoubleArray>()
         var last: DoubleArray? = null
         var km = 0.0
         for ((idx, p) in pts.withIndex()) {
             val l = last
             val d = if (l == null) 0.0 else Geo.distKm(l[0], l[1], p[0], p[1])
-            if (l == null || d >= 0.1 || idx == pts.size - 1) {
-                out += Route.Point("", p[0], p[1], 0.0)
-                km += d; last = p
-            }
+            if (l == null || d >= 0.1 || idx == pts.size - 1) { keep += p; km += d; last = p }
         }
+        val elev = elevations(keep)
+        main.post { flat = elev == null }
+        val out = keep.mapIndexed { i, p -> Route.Point("", p[0], p[1], elev?.get(i) ?: 0.0) }
         return Route("nav-alt", L("Yol tarifi"), listOf(Route.Section(L("Yol tarifi"), km, "nav", out)))
     }
+
+    /** Ana rotadaki gibi 100 ornek nokta rakim servisinden; aradaki noktalar dogrusal. Hata: null. */
+    private fun elevations(p: List<DoubleArray>): DoubleArray? = try {
+        val n = minOf(tr.evrota.engine.RouteBuilder.ELEVATION_SAMPLES, p.size)
+        val idx = (0 until n).map { if (n == 1) 0 else Math.round(it * (p.size - 1).toDouble() / (n - 1)).toInt() }
+        val samples = idx.map { p[it] }
+        val e = tr.evrota.engine.RouteBuilder.parseOpenMeteoElevation(
+            RouteRepository.httpGet(RouteRepository.ELEVATION + tr.evrota.engine.RouteBuilder.openMeteoQuery(samples)))
+        if (e.size != n) null else DoubleArray(p.size) { i ->
+            var k = 0
+            while (k < n - 2 && idx[k + 1] < i) k++
+            val a = idx[k]; val b = idx[minOf(k + 1, n - 1)]
+            if (b == a) e[k] else e[k] + (e[minOf(k + 1, n - 1)] - e[k]) * (i - a).toDouble() / (b - a)
+        }
+    } catch (e: Exception) { null }
 }

@@ -201,12 +201,13 @@ fun FreeDriveScreen(state: AppState) {
             freeHud()
         }
     }
+    val movableMap = rememberMovableMap(freeMap)
     if (landscape) {
         // Arac ekrani duzeni: harita %70, sagda liste %30 (gizlenebilir)
-        MapWithSidePanel(state, freeMap, panel)
+        MapWithSidePanel(state, movableMap, panel)
     } else {
         // Dikey: ustte harita, altta liste (gizlenebilir)
-        PortraitMapWithList(state, freeMap, panel)
+        PortraitMapWithList(state, movableMap, panel)
     }
     FreeSocDialog(socDialog || FreeUi.socRequest) { socDialog = false; FreeUi.socRequest = false }
 }

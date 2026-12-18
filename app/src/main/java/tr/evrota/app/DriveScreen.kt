@@ -102,7 +102,8 @@ fun DriveScreen(state: AppState) {
             }
         }
     }
-    if (landscape) MapWithSidePanel(state, map, panel) else PortraitMapWithList(state, map, panel)
+    val movableMap = rememberMovableMap(map)
+    if (landscape) MapWithSidePanel(state, movableMap, panel) else PortraitMapWithList(state, movableMap, panel)
 }
 
 @Composable

@@ -81,6 +81,16 @@ fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel
 }
 
 /**
+ * 0.68: harita bir kez yaratilir ve duzenler arasinda tasinir (dikey/yatay, liste sabitle/gizle).
+ * Boylece ekran donunce harita yeniden yuklenmez; yakinlastirma, yon ve karolar korunur.
+ */
+@Composable
+fun rememberMovableMap(map: @Composable (Modifier) -> Unit): @Composable (Modifier) -> Unit {
+    val current = androidx.compose.runtime.rememberUpdatedState(map)
+    return androidx.compose.runtime.remember { androidx.compose.runtime.movableContentOf { m: Modifier -> current.value(m) } }
+}
+
+/**
  * Dikey ekran: ustte harita, altta liste. 0.59: liste "Listeyi gizle" ile kapanir, harita tum ekrani alir;
  * altta ince bir serit kalir ("Listeyi göster"). Secim kalicidir.
  */

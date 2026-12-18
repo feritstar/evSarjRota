@@ -1,5 +1,7 @@
 package tr.evrota.app
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,5 +77,26 @@ fun MapWithSidePanel(state: AppState, map: @Composable (Modifier) -> Unit, panel
                 }
             }
         }
+    }
+}
+
+/**
+ * Dikey ekran: ustte harita, altta liste. 0.59: liste "Listeyi gizle" ile kapanir, harita tum ekrani alir;
+ * altta ince bir serit kalir ("Listeyi göster"). Secim kalicidir.
+ */
+@Composable
+fun PortraitMapWithList(state: AppState, map: @Composable (Modifier) -> Unit, panel: @Composable (Modifier) -> Unit) {
+    val hidden = state.portraitListHidden
+    Column(Modifier.fillMaxSize()) {
+        map(Modifier.weight(1f).fillMaxWidth())
+        Row(Modifier.fillMaxWidth().clickable { state.portraitListHidden = !hidden }
+            .background(MaterialTheme.colorScheme.surfaceContainer).padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.outline))
+            Text("  " + if (hidden) L("Listeyi göster ▴") else L("Listeyi gizle ▾"), style = MaterialTheme.typography.labelMedium,
+                color = Brand.cyan, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        }
+        if (!hidden) panel(Modifier.fillMaxWidth()
+            .heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.45f).dp).padding(horizontal = 12.dp))
     }
 }

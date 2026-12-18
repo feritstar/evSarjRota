@@ -46,6 +46,7 @@ class NavScreen(carContext: CarContext, private val renderer: CarMapRenderer, pr
             // Yol tarifi bittiyse (varis, kapatildi) listeye don
             if (!Nav.enabled || (Nav.banner == null && Nav.status == null)) { finishNav(); screenManager.pop(); return }
             Journey.carLat?.let { la -> Journey.carLon?.let { lo -> renderer.car = doubleArrayOf(la, lo, Journey.carBearing) } }
+            if (Journey.active) renderer.pins = journeyPins(carContext)
             val b = Nav.banner
             val sig = "${b?.type}|${b?.dist}|${b?.text}|${b?.remaining}|${b?.lanes?.size}|${Nav.status}"
             if (sig != lastSig) { lastSig = sig; invalidate(); updateTrip() }

@@ -26,7 +26,8 @@ import tr.evrota.engine.Route
 /** OpenStreetMap haritasi: rota cizgisi ve sarj duraklari. */
 @Composable
 fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, pins: List<MapPin> = emptyList(),
-             focus: DoubleArray? = null, onFocused: () -> Unit = {}, onGo: ((MapPin) -> Unit)? = null) {
+             focus: DoubleArray? = null, onFocused: () -> Unit = {}, onGo: ((MapPin) -> Unit)? = null,
+             showAllState: AppState? = null) {
     var selKeys by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Set<String>?>(null) }
     val onTap: (List<MapPin>) -> Unit = androidx.compose.runtime.remember { { l -> selKeys = l.map { pinKey(it) }.toSet() } }
     androidx.compose.foundation.layout.Box(modifier) {
@@ -37,10 +38,13 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
             else PinCard(sel, Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(12.dp),
                 onClose = { selKeys = null }, onPick = { selKeys = setOf(pinKey(it)) }, onGo = onGo)
         }
-        if (pins.isNotEmpty() && selKeys == null) PinLegend(
+        if (selKeys == null && showAllState != null) androidx.compose.foundation.layout.Column(
             Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp)
-                .then(Modifier.clipToBounds()).background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), rc(10))
-                .padding(horizontal = 8.dp, vertical = 4.dp), free = false)
+                .background(androidx.compose.material3.MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), rc(10))
+                .padding(horizontal = 6.dp, vertical = 2.dp)) {
+            ShowAllToggle(showAllState)
+            if (pins.isNotEmpty()) PinLegend(Modifier.padding(start = 6.dp, bottom = 4.dp), free = false)
+        }
     }
 }
 
@@ -78,7 +82,10 @@ private fun RouteMapView(route: Route, result: PlanResult?, modifier: Modifier, 
         },
         update = { map ->
             // Koridor isaretleri (id "st") korunur: drawPinClusters gunceller; acik balon bos kalmasin
-            map.overlays.removeAll { !(it is Marker && it.id == "st") }
+            map.overlays.removeAll { !(it is Marker && it.id == "st") && it !is org.osmdroid.views.overlay.gestures.RotationGestureOverlay }
+            // Iki parmakla dondurme (Google Haritalar gibi)
+            if (map.overlays.none { it is org.osmdroid.views.overlay.gestures.RotationGestureOverlay })
+                map.overlays.add(org.osmdroid.views.overlay.gestures.RotationGestureOverlay(map).apply { isEnabled = true })
             val points = route.vertices.map { GeoPoint(it.lat, it.lon) }
 
             val line = Polyline(map)
@@ -222,7 +229,7 @@ private val iconCache = object : LinkedHashMap<String, android.graphics.drawable
  * Her cizimde isaretler silinip yeniden kurulmaz; ayni yerdeki isaret korunur, yalniz simgesi guncellenir.
  * Dokunulan isaretin istasyonlari onTap ile bildirilir (kart haritanin ustunde, Compose ile).
  */
-private fun drawPinClusters(map: MapView, pins: List<MapPin>, onTap: ((List<MapPin>) -> Unit)?) {
+internal fun drawPinClusters(map: MapView, pins: List<MapPin>, onTap: ((List<MapPin>) -> Unit)?) {
     val proj = map.projection
     val minPx = 36 * map.context.resources.displayMetrics.density
     val clusters = ArrayList<Pair<android.graphics.Point, MutableList<MapPin>>>()
@@ -380,6 +387,8 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 // Karolar ekran yogunluguna gore: her telefonda harita yazilari ayni boyda (~112 dp karo)
                 tilesScaleFactor = mapTileScale(ctx)
                 setMultiTouchControls(true)
+                // 0.59: iki parmakla dondurme; dokunus "elle hareket" sayilir, 20 sn sonra (ya da Konumum ile) arac yonune doner
+                overlays.add(org.osmdroid.views.overlay.gestures.RotationGestureOverlay(this).apply { isEnabled = true })
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 addMapListener(object : org.osmdroid.events.MapListener {
                     // Kaydirinca yeni gorunen alanin istasyonlari (en fazla saniyede 4 kez)

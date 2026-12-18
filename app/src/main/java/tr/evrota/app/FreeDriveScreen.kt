@@ -144,6 +144,7 @@ fun FreeDriveScreen(state: AppState) {
                 color = if (age > 60) Tone.warn else MaterialTheme.colorScheme.onSurfaceVariant
             )
             PinLegend(Modifier.padding(top = 2.dp), free = true)
+            ShowAllToggle(state)
             if (Journey.offRoute) Text(L("Rotanın dışındasın · mesafeler yaklaşık"),
                 style = MaterialTheme.typography.labelSmall, color = Tone.warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -191,7 +192,8 @@ fun FreeDriveScreen(state: AppState) {
     val freeMap: @Composable (Modifier) -> Unit = { mod ->
         // Tarif seridi haritanin ustune biner (harita kuculmez)
         Box(mod) {
-            LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
+            LiveDriveMap(state.route, Journey.carLat, Journey.carLon,
+                corridorPins(Journey.freeAlong, Journey.freeLastSafe).filter { keepOnMap(it, state.mapShowAll) }, Modifier.fillMaxSize(),
                 Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
                 if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
                 onGo = { p -> goToStation(context, state, p) })
@@ -203,18 +205,8 @@ fun FreeDriveScreen(state: AppState) {
         // Arac ekrani duzeni: harita %70, sagda liste %30 (gizlenebilir)
         MapWithSidePanel(state, freeMap, panel)
     } else {
-        // Dikey: ustte harita, altta sabit liste
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LiveDriveMap(state.route, Journey.carLat, Journey.carLon, corridorPins(Journey.freeAlong, Journey.freeLastSafe), Modifier.fillMaxSize(),
-                    Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
-                    if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
-                onGo = { p -> goToStation(context, state, p) })
-                NavBanner(overlay = true)
-                freeHud()
-            }
-            panel(Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.45f).dp).padding(horizontal = 12.dp))
-        }
+        // Dikey: ustte harita, altta liste (gizlenebilir)
+        PortraitMapWithList(state, freeMap, panel)
     }
     FreeSocDialog(socDialog || FreeUi.socRequest) { socDialog = false; FreeUi.socRequest = false }
 }

@@ -402,6 +402,10 @@ class AppState(context: Context) {
     var mapHeadingUp: Boolean by boolPref("mapHeadingUp", true)
     /** Yatay ekranda sagdaki liste sabit mi (false: gizli, "«" ile gecici acilir). */
     var sidePanelPinned: Boolean by boolPref("sidePanelPinned", true)
+    /** 0.59: haritada (telefon ve Android Auto) yesiller disindaki istasyonlar da gosterilsin mi. Varsayilan sade. */
+    var mapShowAll: Boolean by boolPref("mapShowAll", false)
+    /** 0.59: dikey ekranda haritanin altindaki liste gizli mi. */
+    var portraitListHidden: Boolean by boolPref("portraitListHidden", false)
 
     // ---- fiyatlar ----
     var prices: tr.evrota.engine.Prices? = null

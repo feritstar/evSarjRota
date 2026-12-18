@@ -27,6 +27,7 @@ class MapOnlyScreen(carContext: CarContext, private val renderer: CarMapRenderer
     private val listener = LocationListener { l: Location ->
         if (l.hasBearing() && l.hasSpeed() && l.speed > 2) bearing = l.bearing.toDouble()
         val cl = Journey.carLat; val co = Journey.carLon
+        if (Journey.active) renderer.pins = journeyPins(carContext)
         renderer.car = if (Journey.active && cl != null && co != null) doubleArrayOf(cl, co, Journey.carBearing)
             else doubleArrayOf(l.latitude, l.longitude, bearing)
     }

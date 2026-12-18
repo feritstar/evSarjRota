@@ -4,6 +4,21 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.59'da yenilenenler
+
+- **Android Auto telefonla eşitlendi:**
+  - Araç haritasında da rota boyunca istasyonlar, yöne göre renkler ve kümeler telefondaki kurallarla çiziliyor.
+  - Liste satırlarında gidiş yönü ("yönünde / karşı yön") ve işletmeciler var; karşı yakadaki istasyon mor gösteriliyor.
+  - Araç ekranına "Tüm istasyonlar / Yalnız yeşiller" düğmesi eklendi.
+  - Navigasyon ve "yalnız harita" ekranları da aynı işaretleri gösteriyor.
+- **Sade harita (varsayılan):**
+  - Serbest sürüşte yalnızca yeşil (gittiğin yöndeki, ulaşılabilir) istasyonlar ve turuncu son güvenli istasyon görünüyor.
+  - Planlı yolculukta ve plan haritasında yalnızca duraklar görünüyor.
+  - "Diğer istasyonları göster" kutusu hepsini açar. Ayar kalıcı; telefon ve araç ekranı aynı ayarı kullanıyor.
+  - Yolun tam üstündeki istasyonlar da yeşil sayılıyor.
+- **Dikey ekranda liste gizlenebiliyor:** Haritanın altındaki "Listeyi gizle ▾" şeridiyle; harita tüm ekranı alır. "Listeyi göster ▴" ile geri gelir.
+- **Harita iki parmakla döndürülebiliyor** (Google Haritalar gibi). Yolculuk haritası 20 sn sonra (ya da "Konumum" ile) yeniden aracın yönüne döner.
+
 ## 0.58'de yenilenenler
 
 - **Planlayıcı yolun karşı yakasından kaçınıyor:** Rotaya 600 m'den yakın ve yolun solunda kalan istasyon (otoyolda çoğu zaman geçilemez) yalnızca başka seçenek yoksa durak olur; 60 dk eşdeğeri ceza alır. Karşılıklı tesislerde bizim yakamızdaki seçilir.

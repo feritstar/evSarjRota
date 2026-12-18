@@ -59,7 +59,8 @@ fun DriveScreen(state: AppState) {
     val driveRoute = Journey.ctxRoute ?: state.route
     val corridor = remember(driveRoute, state.stations) { CorridorCache.of(driveRoute, state.stations) }
     val stopIds = remember(r) { r.stops.flatMap { it.site.stations.map { st -> st.id } }.toSet() }
-    val pins = stopPins + corridorPinsFrom(corridor, now ?: Journey.planOffsetKm, stopIds)
+    // Sade harita: yalniz duraklar; "Diğer istasyonları göster" ile koridordaki digerleri de (yon renkleriyle halka)
+    val pins = stopPins + if (state.mapShowAll) corridorPinsFrom(corridor, now ?: Journey.planOffsetKm, stopIds) else emptyList()
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val map: @Composable (Modifier) -> Unit = { mod ->
@@ -86,6 +87,8 @@ fun DriveScreen(state: AppState) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 30.dp))
             Text(if (now == null) L("GPS bekleniyor") else String.format(TR, L("rota km %.0f · varışta %s"), now, pct(r.arriveDestSocPct)),
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            ShowAllToggle(state)
+            if (state.mapShowAll) PinLegend(Modifier.padding(bottom = 2.dp), free = false)
             Spacer(Modifier.size(6.dp))
             // Dikeyde liste icerigi kadar yer kaplar (en fazla ekranin %45i), kalan alan haritanin
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -99,10 +102,7 @@ fun DriveScreen(state: AppState) {
             }
         }
     }
-    if (landscape) MapWithSidePanel(state, map, panel) else Column(Modifier.fillMaxSize()) {
-        map(Modifier.weight(1f).fillMaxWidth())
-        panel(Modifier.fillMaxWidth().heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.45f).dp).padding(horizontal = 12.dp))
-    }
+    if (landscape) MapWithSidePanel(state, map, panel) else PortraitMapWithList(state, map, panel)
 }
 
 @Composable

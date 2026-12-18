@@ -1,5 +1,18 @@
 package tr.evrota.app.car
 
+import tr.evrota.app.AppState
+import tr.evrota.app.opName
+import tr.evrota.app.CorridorCache
+import tr.evrota.app.corridorPinsFrom
+import tr.evrota.app.corridorPins
+import tr.evrota.app.keepOnMap
+import tr.evrota.app.aheadColor
+import tr.evrota.app.MapPin
+import tr.evrota.app.PIN_OFF
+import tr.evrota.app.PIN_OPPOSITE
+import tr.evrota.app.PIN_SHORT
+import tr.evrota.app.PIN_SAFE
+import tr.evrota.app.PIN_SAME
 import tr.evrota.app.L
 import android.Manifest
 import android.annotation.SuppressLint
@@ -65,7 +78,9 @@ class RotaCarAppService : CarAppService() {
 /** Arac ekranindaki bir satir. */
 private data class CarItem(
     val name: String, val lat: Double, val lon: Double, val distKm: Double, val approx: Boolean,
-    val kw: Double, val sockets: Int, val extra: String?, val color: CarColor, val count: Int = 1
+    val kw: Double, val sockets: Int, val extra: String?, val color: CarColor, val count: Int = 1,
+    /** Haritadaki isaret rengi (telefonla ayni anlam) ve istasyon noktasi */
+    val pinColor: Int = PIN_SAME, val site: tr.evrota.engine.Site? = null
 )
 
 class StationsScreen(carContext: CarContext, private val renderer: CarMapRenderer) : Screen(carContext), DefaultLifecycleObserver {
@@ -146,11 +161,14 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
         val cl = Journey.carLat; val co = Journey.carLon
         if (Journey.active && cl != null && co != null) renderer.car = doubleArrayOf(cl, co, Journey.carBearing)
         val n = limit()
+        val showAll = AppState.get(carContext).mapShowAll
+        val safeIds = Journey.freeLastSafe?.stations?.map { it.id }?.toSet() ?: emptySet()
         val (t, list) = when {
             Journey.freeActive -> {
                 val soc = Journey.freeSoc
+                // Sade gorunumde liste de yalniz yesiller ve son guvenli (haritayla ayni)
                 (L("Serbest sürüş") + (soc?.let { String.format(TR, L(" · tahmini %%%.0f"), it) } ?: "")) to
-                    Journey.freeAhead.take(n).map { a -> fromAhead(a) }
+                    Journey.freeAhead.map { a -> fromAhead(a, safeIds) }.filter { showAll || it.pinColor == PIN_SAME || it.pinColor == PIN_SAFE }.take(n)
             }
             Journey.active && Journey.planResult != null -> {
                 val r = Journey.planResult!!
@@ -159,7 +177,8 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
                 L("Planlı duraklar") to rest.take(n).map { s ->
                     val d = if (now != null) Journey.planOffsetKm + s.routeKm - now else s.routeKm
                     CarItem(prettyName(s.site.name), s.site.lat, s.site.lon, maxOf(0.0, d), false, s.site.maxKw(), s.site.dcSockets(),
-                        String.format(TR, L("varış %%%.0f → %%%.0f"), s.arriveSocPct, s.departSocPct), CarColor.GREEN, s.site.stations.size)
+                        String.format(TR, L("varış %%%.0f → %%%.0f"), s.arriveSocPct, s.departSocPct) + opsSide(s.site), CarColor.GREEN,
+                        s.site.stations.size, PIN_SAME, s.site)
                 }
             }
             else -> {
@@ -170,18 +189,39 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
         val sig = t + "|" + list.joinToString(";") { it.name + String.format(TR, "%.1f", it.distKm) }
         if (sig != lastSig) {
             lastSig = sig; title = t; items = list
-            renderer.stations = list.map { CarMapRenderer.CarStation(it.lat, it.lon, it.count, argb(it.color)) }
             invalidate()
         }
+        // Harita isaretleri telefondakiyle ayni (yolculukta koridor, yon renkleri, sade/tam); her yenilemede
+        renderer.pins = carPins(list, showAll)
+        renderer.requestRender()
     }
 
-    private fun fromAhead(a: FreeDrive.Ahead): CarItem {
+    private fun fromAhead(a: FreeDrive.Ahead, safeIds: Set<String>): CarItem {
         val s = a.site
-        val color = when { !a.reachable -> CarColor.DEFAULT; a.lastSafe -> CarColor.YELLOW; else -> CarColor.GREEN }
+        val pc = aheadColor(a, safeIds)
+        val color = when (pc) {
+            PIN_SHORT -> CarColor.DEFAULT
+            PIN_SAFE -> CarColor.YELLOW
+            PIN_OPPOSITE -> CarColor.createCustom(PIN_OPPOSITE, PIN_OPPOSITE)
+            PIN_OFF -> CarColor.BLUE
+            else -> CarColor.GREEN
+        }
         val extra = (if (a.reachable) String.format(TR, L("varış %%%.0f"), a.arriveSocPct) else L("şarj yetmez")) +
-            (if (a.lastSafe) L(" · menzildeki son istasyon") else "")
-        return CarItem(prettyName(s.name), s.lat, s.lon, a.distKm, a.approx, s.maxKw(), s.dcSockets(), extra, color, s.stations.size)
+            (if (pc == PIN_SAFE) L(" · menzildeki son istasyon") else "") + opsSide(s)
+        return CarItem(prettyName(s.name), s.lat, s.lon, a.distKm, a.approx, s.maxKw(), s.dcSockets(), extra, color, s.stations.size, pc, s)
     }
+
+    /** " · yönünde · ZES, Trugo": gidis yonu ve isletmeciler (satirin ikinci yazisi). */
+    private fun opsSide(s: tr.evrota.engine.Site): String {
+        val side = when (s.side()) { tr.evrota.engine.Site.Side.SAME -> L("yönünde"); tr.evrota.engine.Site.Side.OPPOSITE -> L("karşı yön"); else -> null }
+        val ops = s.stations.map { opName(it.operator) }.distinct().take(2).joinToString(", ")
+        return listOfNotNull(side, ops.ifBlank { null }).joinToString(" · ", prefix = " · ")
+    }
+
+    /** Arac haritasi: yolculukta telefondaki isaretler; yolculuk yokken listedeki yakin istasyonlar. */
+    private fun carPins(list: List<CarItem>, showAll: Boolean): List<MapPin> =
+        if (Journey.active) journeyPins(carContext, showAll)
+        else list.map { MapPin(it.lat, it.lon, it.count, PIN_SAME, it.name, it.distKm, it.kw, null) }
 
     /** Aracin konumuna en yakin DC istasyonlar; ayni noktadaki kayitlar birlestirilir. */
     private fun nearby(lat: Double, lon: Double, n: Int): List<CarItem> {
@@ -242,6 +282,10 @@ class StationsScreen(carContext: CarContext, private val renderer: CarMapRendere
             navDismissedMs = 0; screenManager.push(NavScreen(carContext, renderer) { navDismissedMs = System.currentTimeMillis() })
         } else add(L("Listeyi gizle »"), "»") { screenManager.push(MapOnlyScreen(carContext, renderer)) }
         if (Journey.freeActive) add(L("Durum"), "i") { Journey.say(carContext, Journey.freeStatus()) }
+        // Sade / tam harita (telefondaki "Diğer istasyonları göster" ile ayni ayar)
+        if (Journey.active) add(if (AppState.get(carContext).mapShowAll) L("Yalnız yeşiller") else L("Tüm istasyonlar"), "◐") {
+            val st = AppState.get(carContext); st.mapShowAll = !st.mapShowAll; lastSig = ""; refresh(); invalidate()
+        }
         val loading = items.isEmpty() && stations.isEmpty()
         val api = carContext.carAppApiLevel
         if (api >= 7) {
@@ -266,3 +310,24 @@ internal fun mapStrip(ctx: CarContext, r: CarMapRenderer): ActionStrip = ActionS
     .addAction(Action.Builder().setIcon(CarMapRenderer.textIcon(ctx, "−")).setOnClickListener { r.zoomBy(-1.0) }.build())
     .addAction(Action.Builder().setIcon(CarMapRenderer.textIcon(ctx, "◎")).setOnClickListener { r.recenter() }.build())
     .build()
+
+/**
+ * Yolculukta arac haritasinin isaretleri; telefondaki LiveDriveMap ile ayni kural (0.59): serbest surus koridor
+ * istasyonlari yon renkleriyle, planli surus kalan duraklar (+ "tum istasyonlar" seciliyse koridor halkalari).
+ * Istasyon listesi, navigasyon ve yalniz harita ekranlari ayni fonksiyonu kullanir.
+ */
+internal fun journeyPins(ctx: CarContext, showAll: Boolean = AppState.get(ctx).mapShowAll): List<MapPin> {
+    if (Journey.freeActive) return corridorPins(Journey.freeAlong, Journey.freeLastSafe).filter { keepOnMap(it, showAll) }
+    val r = Journey.planResult ?: return emptyList()
+    val st = AppState.get(ctx)
+    val now = Journey.currentKm
+    val off = Journey.planOffsetKm
+    val rest = r.stops.filter { now == null || off + it.routeKm > now - 0.3 }
+    val stops = rest.map { s ->
+        val d = if (now != null) off + s.routeKm - now else s.routeKm
+        MapPin(s.site.lat, s.site.lon, s.site.stations.size, PIN_SAME, tr.evrota.app.prettyName(s.site.name), maxOf(0.0, d), s.site.maxKw(), null, site = s.site)
+    }
+    if (!showAll) return stops
+    val stopIds = r.stops.flatMap { it.site.stations.map { x -> x.id } }.toSet()
+    return stops + corridorPinsFrom(CorridorCache.of(Journey.ctxRoute ?: st.route, st.stations), now ?: off, stopIds)
+}

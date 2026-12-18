@@ -109,7 +109,18 @@ const val PIN_SHORT = 0xFF9E9E9E.toInt()
 fun sideColor(s: Site): Int = when (s.side()) {
     Site.Side.SAME -> PIN_SAME
     Site.Side.OPPOSITE -> PIN_OPPOSITE
-    else -> PIN_OFF
+    // Yolun tam ustundeki (20 m icinde) istasyon iki yonden de ulasilir: yesil
+    else -> if (s.sideSign == 0 && s.lateralKm <= Site.SIDE_KM) PIN_SAME else PIN_OFF
+}
+
+/** Sade harita: yalniz yesiller (gittigin yonde / duraklar) ve son guvenli istasyon; showAll ile hepsi. */
+fun keepOnMap(p: MapPin, showAll: Boolean): Boolean = showAll || p.color == PIN_SAME || p.color == PIN_SAFE
+
+/** Serbest surus isareti rengi (telefon ve arac ayni kurali kullanir). */
+fun aheadColor(a: FreeDrive.Ahead, safeIds: Set<String>): Int = when {
+    !a.reachable -> PIN_SHORT
+    a.site.stations.any { it.id in safeIds } -> PIN_SAFE
+    else -> sideColor(a.site)
 }
 
 /** Serbest surus: koridordaki istasyonlar, varisa gore renkli (yesil ulasilir, gri yetmez, turuncu son guvenli). */
@@ -117,11 +128,7 @@ fun corridorPins(along: List<FreeDrive.Ahead>, lastSafe: Site?): List<MapPin> {
     val safeIds = lastSafe?.stations?.map { it.id }?.toSet() ?: emptySet()
     return along.map { a ->
         val s = a.site
-        val color = when {
-            !a.reachable -> PIN_SHORT
-            s.stations.any { it.id in safeIds } -> PIN_SAFE
-            else -> sideColor(s)
-        }
+        val color = aheadColor(a, safeIds)
         MapPin(s.lat, s.lon, s.stations.size, color, prettyName(s.name), a.distKm, s.maxKw(), siteDetailHtml(s), site = s)
     }
 }
@@ -296,5 +303,16 @@ fun goToStation(context: android.content.Context, state: AppState, p: MapPin) {
                 openPoint(context, p.lat, p.lon, p.title)
         }
         else -> GoTo.request(state, p.lat, p.lon, p.title)
+    }
+}
+
+/** "Diğer istasyonları göster" kutusu (harita sade/tam). */
+@Composable
+fun ShowAllToggle(state: AppState, modifier: Modifier = Modifier) {
+    Row(modifier.clip(rc(8)).clickable { state.mapShowAll = !state.mapShowAll }.padding(end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(checked = state.mapShowAll, onCheckedChange = { state.mapShowAll = it },
+            modifier = Modifier.size(36.dp))
+        Text(L("Diğer istasyonları göster"), style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }

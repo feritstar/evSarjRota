@@ -46,6 +46,8 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
 
     /** Haritada gosterilecek istasyonlar (ekran listesiyle ayni). */
     var stations: List<CarStation> = emptyList()
+    /** 0.59: telefonla ayni isaretler (yon renkleri, kumeleme, sade/tam secimi). Bos degilse stations yerine cizilir. */
+    var pins: List<tr.evrota.app.MapPin> = emptyList()
         set(v) { field = v; requestRender() }
     /** Aracin konumu ve yonu. */
     var car: DoubleArray? = null
@@ -171,17 +173,16 @@ class CarMapRenderer(private val ctx: CarContext) : SurfaceCallback {
                 m.overlays.add(0, pl)
             }
         }
-        m.overlays.removeAll { it is Marker }
-        for (st in stations) {
-            val mk = Marker(m)
-            mk.position = GeoPoint(st.lat, st.lon)
-            mk.icon = icon(st.color, if (st.count > 1) "${st.count}" else null, if (st.count > 1) 28 else 18)
-            mk.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            m.overlays.add(mk)
+        m.overlays.removeAll { it is Marker && it.id == "car" }
+        // Istasyonlar telefondaki kurallarla (kumeleme, renk, gorunen alan); stations eski yol (yedek)
+        val pinList = if (pins.isNotEmpty()) pins else stations.map {
+            tr.evrota.app.MapPin(it.lat, it.lon, it.count, it.color, "", 0.0, 0.0)
         }
+        tr.evrota.app.drawPinClusters(m, pinList, null)
         val c = car
         if (c != null) {
             val mk = Marker(m)
+            mk.id = "car"
             mk.position = GeoPoint(c[0], c[1])
             // Secilen arac simgesi, gidis yonune dondurulmus (yon 5 derecelik adimlarla onbellekte)
             val st = tr.evrota.app.AppState.get(ctx)

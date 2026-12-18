@@ -1016,3 +1016,14 @@ izin yok	no permission
 Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre	You are on the directions road: stations and charge estimate now follow it
 {0} · tarifin yolunda	{0} · on the directions road
 Yol tarifinin yolundasın; rakım alınamadı, yokuşlarda şarj tahmini iyimser olabilir	You are on the directions road; elevation unavailable, charge estimate may be optimistic on climbs
+Hatanın kaydı telefonunda duruyor. Konum, ad ya da araç bilgisi içermez. Telefona kaydedip istediğin yere ekleyebilir ya da paylaşabilirsin. Kayıt Ayarlar › Çökme kayıtları'nda da durur.	A record of the error is on your phone. It contains no location, name or vehicle details. You can save it to your phone and attach it anywhere, or share it. It also stays in Settings › Crash reports.
+Hepsini sil	Delete all
+Kapat	Close
+Kaydedildi	Saved
+Kaydedilemedi	Could not save
+Kayıt yok.	No reports.
+Paylaşılamadı; Telefona kaydet'i dene.	Couldn't share; try Save to phone.
+Telefona kaydet	Save to phone
+{0} kayıt · son: {1}	{0} reports · latest: {1}
+Çökme kayıtları	Crash reports
+İndirilenler klasörüne kaydedildi: {0}	Saved to Downloads: {0}

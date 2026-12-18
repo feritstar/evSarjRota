@@ -400,6 +400,9 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
         onRelease = { it.onDetach() },
         factory = { ctx ->
             MapView(ctx).apply {
+                // 0.69: harita dikey/yatay duzen arasinda tasinirken pencereden bir an ayrilir; osmdroid varsayilan olarak
+                // o anda kendini yok eder (sonra isaret eklerken cokuyordu). Yok etme yalniz onRelease'te.
+                setDestroyMode(false)
                 setTileSource(TileSourceFactory.MAPNIK)
                 // Karolar ekran yogunluguna gore: her telefonda harita yazilari ayni boyda (~112 dp karo)
                 tilesScaleFactor = mapTileScale(ctx)

@@ -59,6 +59,7 @@ fun SettingsScreen(state: AppState) {
             help = L("Açık: gidiş yönü hep yukarıda, araç ekranın alt kısmında. Kapalı: kuzey yukarıda."))
         LanguagePicker()
         CarDataSettings(state)
+        CrashSettings()
         SectionTitle(L("Sesli uyarılar"))
         SwitchSetting(L("Sesli yol tarifi komutları"), state.voiceGuidance, { state.voiceGuidance = it; Nav.setVoice(it) },
             help = L("Yol tarifi her yolculukta uygulamanın içinde: ekranın üstünde manevra şeridi, harita ve araç ekranında navigasyon. Bu ayar yalnızca \"300 metre sonra sağa dönün\" gibi sesli komutları açıp kapatır. Yolculuk sırasında GPS saniyede bir okunur (pil)."))

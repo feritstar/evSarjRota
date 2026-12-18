@@ -61,6 +61,13 @@ android.testOptions.unitTests {
     all {
         it.systemProperty("roborazzi.test.record", "true")
         it.maxHeapSize = "3g"
+        // Hata yigini CI gunlugunde tam gorunsun (artefakt indirmeden)
+        it.testLogging {
+            events("failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            showCauses = true
+            showStackTraces = true
+        }
     }
 }
 

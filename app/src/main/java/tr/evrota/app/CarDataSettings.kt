@@ -23,7 +23,7 @@ fun CarDataSettings(state: AppState) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
     SectionTitle(L("Araç verisi (Android Auto)"))
     SwitchSetting(L("Pil yüzdesi ve kalan menzil"), state.carEnergy, { state.carEnergy = it },
-        help = L("Android Auto bağlıyken aracın paylaştığı pil yüzdesi yola çıkış şarjına yazılır; serbest sürüşte tahmin buna göre düzelir. Elle değiştirebilirsin. Her araç paylaşmaz. Veri telefonda kalır."))
+        help = L("Android Auto bağlıyken aracın paylaştığı pil yüzdesi yola çıkış şarjına yazılır. Yolda tahminler buna göre düzelir; planlı yolculukta sıradaki durağa yetmeyecekse plan kendiliğinden yenilenir ve sesle söylenir. Duraktan çıkışta şarj sorulmaz. Her araç paylaşmaz. Veri telefonda kalır."))
     SwitchSetting(L("Hız ve kilometre sayacı"), state.carSpeed, { state.carSpeed = it },
         help = L("Tünelde GPS kesilince yol tarifindeki konum aracın hızıyla en fazla 3 km ilerletilir. Kilometre ve pil birlikte gelirse gerçek tüketim (kWh/100 km) ölçülür. Veri telefonda kalır."))
     @Suppress("UNUSED_EXPRESSION") refresh
@@ -36,6 +36,13 @@ fun CarDataSettings(state: AppState) {
             missing.isNotEmpty() -> Text(L("İzin verilmedi. Android Auto bağlanınca araç ekranında da sorulur."), style = st, color = Tone.warn)
             CarData.connected -> Text(L("Android Auto bağlı, veri okunuyor."), style = st, color = Tone.success)
             else -> Text(L("İzin var. Android Auto bağlanınca okunmaya başlar."), style = st, color = muted)
+        }
+        // 0.65: her veri icin gercek durum (gelmiyorsa nedeni)
+        if (state.carEnergy) Text(L("Pil: {0}", CarData.statusText(if (missing.contains(CarData.PERM_FUEL)) CarData.NO_PERM else CarData.energyStatus, CarData.energyAtMs)), style = st,
+            color = if (CarData.energyStatus == androidx.car.app.hardware.common.CarValue.STATUS_SUCCESS) Tone.success else muted)
+        if (state.carSpeed) {
+            Text(L("Hız: {0}", CarData.statusText(if (missing.contains(CarData.PERM_SPEED)) CarData.NO_PERM else CarData.speedStatus, CarData.speedAtMs)), style = st, color = muted)
+            Text(L("Kilometre: {0}", CarData.statusText(if (missing.contains(CarData.PERM_MILEAGE)) CarData.NO_PERM else CarData.mileageStatus, CarData.mileageAtMs)), style = st, color = muted)
         }
         if (CarData.socFresh()) Text(L("Son okunan pil: {0}", pct(CarData.socPct)) +
             (CarData.rangeKm.takeIf { !it.isNaN() }?.let { String.format(TR, L(" · menzil %.0f km"), it) } ?: ""), style = st)

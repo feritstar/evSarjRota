@@ -989,3 +989,27 @@ Tünelde GPS kesilince yol tarifindeki konum aracın hızıyla en fazla 3 km ile
 İzni araç dururken telefonundan verirsin. Araç paylaşmıyorsa elle giriş aynen kalır.	You grant it on your phone while parked. If the car doesn't share it, manual entry stays as is.
 Şarjı elle girmen gerekmez; plan yolda gerçek pile göre kendini düzeltir.	No need to enter your charge; the plan corrects itself with the real battery on the road.
 Şimdi değil	Not now
+Android Auto bağlandı: araç verisi izni eksik	Android Auto connected: car data permission missing
+Android Auto bağlı değil	Android Auto not connected
+Android Auto bağlıyken aracın paylaştığı pil yüzdesi yola çıkış şarjına yazılır. Yolda tahminler buna göre düzelir; planlı yolculukta sıradaki durağa yetmeyecekse plan kendiliğinden yenilenir ve sesle söylenir. Duraktan çıkışta şarj sorulmaz. Her araç paylaşmaz. Veri telefonda kalır.	While Android Auto is connected, the battery level your car shares is used as your departure charge. On the road, estimates are corrected with it; on a planned trip, if it won't reach the next stop the plan is rebuilt automatically and announced. You won't be asked your charge when leaving a stop. Not every car shares it. The data stays on your phone.
+Araç pil yüzdesini Android Auto'ya vermiyor. Şarjı plan ekranında pil simgesinden gir.	Your car doesn't give its battery level to Android Auto. Enter your charge with the battery icon on the plan screen.
+Araç verisi	Car data
+Araçtan okunan şarjla otomatik güncellendi	Updated automatically with the charge read from the car
+Araçtan pil verisi gelmedi. Aracın ayarlarında Android Auto ya da telefonla veri paylaşımı seçeneği varsa açık olsun; telefonda Android Auto ve Rota2Go izinlerini kontrol et.	No battery data came from the car. If your car's settings have an Android Auto or phone data sharing option, turn it on; check the Android Auto and Rota2Go permissions on your phone.
+Araçtan pil verisi gelmiyor	No battery data from the car
+Dikkat. Araçtaki şarj plana yetmiyor ve yeni plan bulunamadı. Hızını düşür, uygulamayı aç.	Warning. The charge in your car isn't enough for the plan and no new plan was found. Slow down and open the app.
+Hız: {0}	Speed: {0}
+Kilometre: {0}	Mileage: {0}
+Pil araçtan okunuyor: {0}	Battery read from car: {0}
+Pil planı karşılamıyor: uygulamayı aç	Battery won't cover the plan: open the app
+Pil yüzdesini araçtan okuyabilmek için izin gerekiyor. Araç dururken araç ekranındaki soruyu onayla ve telefonda açılan izin penceresinde İzin ver'e dokun. Dokunursan ayarlar açılır.	Permission is needed to read the battery level from your car. While parked, confirm the question on the car screen and tap Allow in the prompt on your phone. Tap to open settings.
+Pil: {0}	Battery: {0}
+Plan araçtan okunan şarjla güncellendi	Plan updated with the charge read from the car
+araç bu veriyi Android Auto'ya vermiyor	the car doesn't give this to Android Auto
+araç şu an vermiyor	the car isn't sending it right now
+araçtan bilinmeyen yanıt	unknown response from the car
+bağlandı, araçtan yanıt bekleniyor	connected, waiting for the car
+geliyor ✓ ({0} sn önce)	arriving ✓ ({0} s ago)
+izin yok	no permission
+Şarj beklenenden düşük. Plan güncellendi.	Charge is lower than expected. Plan updated.
+Şarj beklenenden düşük. Plan güncellendi. Sıradaki şarj durağı: {0}.	Charge is lower than expected. Plan updated. Next charging stop: {0}.

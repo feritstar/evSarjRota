@@ -4,6 +4,13 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.65'te yenilenenler
+
+- **Planlı yolculukta pil kendiliğinden düzelir:** Araçtan okunan şarjla durak tahminleri kaydırılır. Sıradaki durağa (yoksa varışa) güvenli payın altında varılacaksa kalan yol kendiliğinden yeniden planlanır ve sesle söylenir (en fazla 10 dakikada bir). Fazla şarj durak silmez; plan yalnız güvenlik için değişir.
+- **Daha az soru:** Araç pil verisi veriyorsa duraktan çıkışta ve varışta "şarjın kaç?" sorulmaz; değer araçtan kaydedilir, tüketim ölçümü de buna göre yapılır.
+- **Veri gerçekten geliyor mu:** Ayarlar › Araç verisi'nde pil, hız ve kilometre için ayrı durum: geliyor (kaç saniye önce), izin yok, araç vermiyor, yanıt bekleniyor. İlk başarılı okumada araç ekranında "Pil araçtan okunuyor: %X" görünür.
+- **Bağlantı anında uyarı:** Android Auto bağlanınca izin eksikse araç ekranındaki soruya ek olarak telefona bildirim gelir. İzin olduğu halde 60 saniyede pil verisi gelmezse hem araç ekranında hem telefonda nedeniyle birlikte uyarılır.
+
 ## 0.64'te yenilenenler
 
 - **Araç verisi (Android Auto, izinle):** Android Auto bağlıyken aracın paylaştığı pil yüzdesi ve kalan menzil okunur. Pil yüzdesi yola çıkış şarjına yazılır ("Araçtan alındı" etiketiyle) ve serbest sürüşte tahmin buna göre sessizce düzelir. Yolda yeniden plan ekranı da tahmin yerine gerçek pille açılır.

@@ -33,6 +33,53 @@ object CarData {
     /** Bu yolculukta (sarj edilmeden) olculen tuketim, kWh/100 km. */
     var measuredKwh100 by mutableStateOf(Double.NaN); private set
 
+    // ---- 0.65: tani — veri gercekten geliyor mu? ----
+    /** Akis durumu: OFF kapali/baglanti yok, NO_PERM izin yok, WAITING dinleniyor ama yanit yok; digerleri CarValue durumu. */
+    const val OFF = -3
+    const val NO_PERM = -2
+    const val WAITING = -1
+    var energyStatus by mutableStateOf(OFF)
+    var speedStatus by mutableStateOf(OFF)
+    var mileageStatus by mutableStateOf(OFF)
+    var energyAtMs by mutableStateOf(0L)
+    var mileageAtMs by mutableStateOf(0L)
+
+    /** Kullaniciya durum: "geliyor", "arac vermiyor"... */
+    fun statusText(code: Int, atMs: Long): String = when (code) {
+        OFF -> L("Android Auto bağlı değil")
+        NO_PERM -> L("izin yok")
+        WAITING -> L("bağlandı, araçtan yanıt bekleniyor")
+        androidx.car.app.hardware.common.CarValue.STATUS_SUCCESS ->
+            L("geliyor ✓ ({0} sn önce)", ((System.currentTimeMillis() - atMs) / 1000).coerceAtLeast(0))
+        androidx.car.app.hardware.common.CarValue.STATUS_UNIMPLEMENTED -> L("araç bu veriyi Android Auto'ya vermiyor")
+        androidx.car.app.hardware.common.CarValue.STATUS_UNAVAILABLE -> L("araç şu an vermiyor")
+        else -> L("araçtan bilinmeyen yanıt")
+    }
+
+    private const val CH = "car_data"
+    const val EXTRA_OPEN_SETTINGS = "open_car_settings"
+
+    /** Telefona bildirim (Android Auto baglaninca izin/veri uyarisi). Dokununca Ayarlar acilir. */
+    fun notifyPhone(ctx: Context, id: Int, title: String, text: String) {
+        try {
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            nm.createNotificationChannel(android.app.NotificationChannel(CH, L("Araç verisi"), android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            val i = android.content.Intent(ctx, MainActivity::class.java).putExtra(EXTRA_OPEN_SETTINGS, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pi = android.app.PendingIntent.getActivity(ctx, 30 + id, i,
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, CH)
+                .setSmallIcon(R.drawable.ic_battery)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .build()
+            nm.notify(7100 + id, n)
+        } catch (_: Exception) { }
+    }
+
     private var baseOdo = Double.NaN
     private var baseSoc = Double.NaN
     private var lastSyncMs = 0L
@@ -57,7 +104,11 @@ object CarData {
             socPct = soc.coerceIn(0.0, 100.0); socAtMs = now
             val state = AppState.get(ctx)
             if (!Journey.active) state.startSoc = Math.round(socPct).toFloat().coerceIn(5f, 100f)
-            else if (Journey.free != null && now - lastSyncMs > 30_000) { lastSyncMs = now; Journey.syncSoc(socPct) }
+            else if (now - lastSyncMs > 30_000) {
+                lastSyncMs = now
+                if (Journey.free != null) Journey.syncSoc(socPct)
+                else if (Journey.monitor != null) Journey.syncPlanned(ctx, state, socPct)
+            }
             measure(state)
         }
         if (!rangeM.isNaN()) rangeKm = rangeM / 1000.0

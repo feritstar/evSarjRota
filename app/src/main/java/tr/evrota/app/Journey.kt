@@ -225,6 +225,7 @@ object Journey {
         nextName = targets.firstOrNull()?.name
         nextDistKm = null
         nextExpectedSoc = r.stops.firstOrNull()?.arriveSocPct
+        liveShift = 0.0; liveObsKm = Double.NaN; arriveCarSoc = null
         message = if (cruiseKmh < 110) L("Önerilen azami hız: {0} km/h", num(cruiseKmh)) else null
     }
 
@@ -356,6 +357,82 @@ object Journey {
     /** Kacan duraga geri donuluyor: alarm tekrarlanmaz, varis yine algilanir. */
     fun rearm(index: Int) { if (index >= 0) monitor?.rearm(index); missed = null }
 
+    // ---- 0.65: aractan okunan sarjla planli yolculuk ----
+    /** Gercek sarj − plan tahmini (aractan okunan son degerde). Tahminler bu kadar kaydirilir. */
+    @Volatile private var liveShift = 0.0
+    private var liveObsKm = Double.NaN
+    private var autoReplanMs = 0L
+    @Volatile private var replanning = false
+    private val replanExec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val mainH = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Duraga varista aractan okunan sarj (cikista sorulmadan kaydedilir). */
+    internal var arriveCarSoc: Double? = null
+
+    /** Plan tahmini + aractan olculen sapma. */
+    fun predictedAt(fullKm: Double): Double? = expectedAt(fullKm)?.plus(liveShift)
+
+    /**
+     * Aractan okunan sarj planli yolculukta: tahminler kaydirilir, tuketim olcumune girer.
+     * Siradaki duraga (yoksa varisa) guvenli payin altinda varilacaksa kalan yol kendiliginden yeniden planlanir
+     * ve sesle bildirilir (en fazla 10 dk'da bir). Plan yalniz guvenlik icin degisir; fazla sarj durak silmez.
+     */
+    fun syncPlanned(context: Context, state: AppState, soc: Double) {
+        val m = monitor ?: return
+        val k = m.km().takeIf { !it.isNaN() } ?: return
+        val exp = expectedAt(k) ?: return
+        liveShift = soc - exp
+        if (liveObsKm.isNaN() || k - liveObsKm >= 10) { observe(k, soc); refKm = k; refSoc = soc; liveObsKm = k }
+        val r = result ?: return
+        val n = m.nextStop()
+        val targetKm = if (n >= 0) m.stops()[n].km else planOffset + r.totalKm
+        val arrive = predictedAt(targetKm) ?: return
+        if (n >= 0) nextExpectedSoc = arrive
+        val p = ctxParams ?: return
+        val reserve = if (n >= 0) p.reserveAtStationPct else p.reserveAtDestinationPct
+        if (arrive >= reserve) return
+        val now = System.currentTimeMillis()
+        if (replanning || now - autoReplanMs < 10 * 60_000) return
+        val route = ctxRoute ?: return
+        val v = ctxVehicle ?: return
+        autoReplanMs = now; replanning = true
+        val stations = ctxStations; val excluded = ctxExcluded; val filter = ctxFilter; val params = p.copy()
+        val app = context.applicationContext
+        replanExec.execute {
+            val rp = runCatching { Replanner.planFrom(route, stations, excluded, v, params, k, soc, filter) }.getOrNull()
+            mainH.post {
+                replanning = false
+                if (!active || monitor == null) return@post
+                if (rp == null || !rp.result.feasible) {
+                    message = L("Pil planı karşılamıyor: uygulamayı aç")
+                    say(app, L("Dikkat. Araçtaki şarj plana yetmiyor ve yeni plan bulunamadı. Hızını düşür, uygulamayı aç."))
+                    return@post
+                }
+                state.checkIns.add(CheckIn(k, exp, soc, null, now, L("Araçtan okunan şarjla otomatik güncellendi")))
+                state.result = rp.result
+                state.planRoute = rp.route
+                state.planOffsetKm = k
+                state.resultRouteSource = state.routeSource
+                configure(state)
+                message = L("Plan araçtan okunan şarjla güncellendi")
+                val first = rp.result.stops.firstOrNull()
+                say(app, if (first != null) L("Şarj beklenenden düşük. Plan güncellendi. Sıradaki şarj durağı: {0}.", prettyName(first.site.name))
+                    else L("Şarj beklenenden düşük. Plan güncellendi."))
+            }
+        }
+    }
+
+    /** Duraktan cikis / varis: arac sarji okunuyorsa soru sorulmadan kaydedilir. true: kaydedildi. */
+    internal fun autoRecordCharge(): Boolean {
+        val a = askCharge ?: return false
+        if (!CarData.socFresh()) return false
+        val now = CarData.socPct
+        if (a.expDepart.isNaN()) recordCharge(now, null)
+        else recordCharge(arriveCarSoc ?: a.expArrive, now)
+        arriveCarSoc = null
+        if (message == L("Plandan düşük şarjla çıktın: ‘Yoldayım’dan planı güncelle")) message = null
+        return true
+    }
+
     /** Planin tam rota km'sindeki tahmini sarji. */
     fun expectedAt(fullKm: Double): Double? {
         val r = result ?: return null
@@ -373,23 +450,25 @@ object Journey {
             val t = m.stops()[n]
             nextName = t.name
             nextDistKm = currentKm?.let { t.km - it }
-            nextExpectedSoc = expectedAt(t.km)
+            nextExpectedSoc = predictedAt(t.km)
         } else { nextName = null; nextDistKm = null }
         for (e in events) {
             val t = if (e.stop >= 0) m.stops()[e.stop] else null
-            val soc = t?.let { expectedAt(it.km) }?.let { L(", tahmini şarj yüzde {0}", num(it)) } ?: ""
+            val soc = t?.let { predictedAt(it.km) }?.let { L(", tahmini şarj yüzde {0}", num(it)) } ?: ""
             when (e.kind) {
                 TripMonitor.Kind.APPROACH_FAR -> say += L("{0} kilometre sonra şarj durağı: {1}{2}.", num(e.distKm), t!!.name, soc)
                 TripMonitor.Kind.APPROACH_NEAR -> say += L("{0} kilometre sonra şarj durağı: {1}. Sağ şeride geç.", num(e.distKm), t!!.name)
                 TripMonitor.Kind.APPROACH_EXIT -> say += L("Şimdi şarj durağı için çık: {0}.", t!!.name)
                 TripMonitor.Kind.ARRIVED -> {
                     message = L("{0}: durağa varıldı", t!!.name)
+                    arriveCarSoc = if (CarData.socFresh()) CarData.socPct else null
                     say += L("Şarj durağına vardın. Soket durumunu uygulamadan bildirebilirsin.")
                     targetSites.getOrNull(e.stop)?.let { askSocket = AskSocket(it, System.currentTimeMillis(), targetChargeMin.getOrElse(e.stop) { 0.0 }) }
                 }
                 TripMonitor.Kind.MISSED -> {
                     val km = currentKm ?: t!!.km
-                    missed = Missed(e.stop, t!!.name, t.km, t.lat, t.lon, lateral.getOrElse(e.stop) { 0.0 }, km, expectedAt(km))
+                    missed = Missed(e.stop, t!!.name, t.km, t.lat, t.lon, lateral.getOrElse(e.stop) { 0.0 }, km,
+                        if (CarData.socFresh()) CarData.socPct else predictedAt(km))
                     say += L("Dikkat! {0} şarj durağını geçtin. Uygulamayı aç, seçenekleri gösteriyorum.", t.name)
                 }
                 TripMonitor.Kind.OFF_ROUTE -> message = L("Rotanın dışındasın")
@@ -403,10 +482,11 @@ object Journey {
                     }
                     askSocket = null
                     askCharge = AskCharge(t!!.name, t.km, expectedAt(t.km - 0.05) ?: Double.NaN, expectedAt(t.km + 0.05) ?: Double.NaN)
+                    autoRecordCharge()
                 }
                 TripMonitor.Kind.DESTINATION -> {
                     say += L("Varış noktasına ulaştın. Yolculuk modu kapanıyor.")
-                    m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge(L("Varış"), it, expectedAt(it) ?: Double.NaN, Double.NaN) }
+                    m.km().takeIf { !it.isNaN() }?.let { askCharge = AskCharge(L("Varış"), it, expectedAt(it) ?: Double.NaN, Double.NaN); autoRecordCharge() }
                 }
             }
         }
@@ -516,7 +596,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         lines.forEach { speak(it) }
         if (events.any { it.kind == TripMonitor.Kind.APPROACH_NEAR || it.kind == TripMonitor.Kind.APPROACH_EXIT }) vibrate(longArrayOf(0, 300))
         events.firstOrNull { it.kind == TripMonitor.Kind.MISSED }?.let { missedAlert() }
-        events.firstOrNull { it.kind == TripMonitor.Kind.LEFT_STOP }?.let { e -> askSocAlert(m.stops()[e.stop].name) }
+        events.firstOrNull { it.kind == TripMonitor.Kind.LEFT_STOP }?.let { e -> if (Journey.askCharge != null) askSocAlert(m.stops()[e.stop].name) }
         if (events.any { it.kind == TripMonitor.Kind.DESTINATION }) { finishTrip(); return }
         checkOffer(m)
         val d = Journey.nextDistKm
@@ -565,15 +645,19 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
                     missedAlert()
                 }
                 FreeDrive.Kind.PERIODIC -> speak(L("En yakın istasyon {0} kilometre sonra: {1}.", num(e.distKm), name))
-                FreeDrive.Kind.STOPPED_AT_STATION -> Journey.message = L("{0}: durdun", name)
+                FreeDrive.Kind.STOPPED_AT_STATION -> {
+                    Journey.message = L("{0}: durdun", name)
+                    Journey.arriveCarSoc = if (CarData.socFresh()) CarData.socPct else null
+                }
                 FreeDrive.Kind.LEFT_STATION -> {
                     Journey.askCharge = Journey.AskCharge(name, e.site!!.routeKm, e.socAtSite, Journey.ctxParams?.maxChargePct ?: 80.0)
-                    askSocAlert(name)
+                    if (!Journey.autoRecordCharge()) askSocAlert(name)
                 }
                 FreeDrive.Kind.OFF_ROUTE -> Journey.message = L("Rotanın dışındasın")
                 FreeDrive.Kind.BACK_ON_ROUTE -> Journey.message = null
                 FreeDrive.Kind.DESTINATION -> {
                     Journey.askCharge = Journey.AskCharge(L("Varış"), f.km(), f.socNow(), Double.NaN)
+                    Journey.autoRecordCharge()
                     speak(L("Varış noktasına ulaştın. Yolculuk modu kapanıyor.")); finishTrip(); return
                 }
             }

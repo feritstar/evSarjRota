@@ -42,7 +42,6 @@ fun CampaignsScreen(state: AppState) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text(L("Şarj kampanyaları"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(L("Firmaların ve basının duyurularından derlenir. Şarjdan önce koşulları işletmecinin uygulamasından kontrol et."),
                 style = MaterialTheme.typography.bodySmall, color = muted)
             c?.updated?.let { Text(L("Son güncelleme: {0}", prettyDate(it)), style = MaterialTheme.typography.labelSmall, color = muted) }

@@ -4,6 +4,15 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.60'ta yenilenenler
+
+- **Pusula:** Harita döndürüldüğünde sağ altta görünür; kırmızı ucu kuzeyi gösterir.
+  - Elle döndürülen yön artık pusulaya dokunana kadar korunur. Takip 20 sn sonra yine araca döner.
+  - Pusulaya dokununca harita otomatik yöne döner.
+  - Navigasyonda pusula hep görünür ve "gidiş yönü yukarı / kuzey yukarı" arasında geçiş yapar.
+  - Plan haritasında pusula haritayı kuzeye çevirir.
+- **Şarj ayarı pilin kendisinde:** Kaydırma çubuğu kalktı. Pili parmakla sağa sola sürükleyince ya da bir yerine dokununca yüzde değişir; 5'in katlarında hafif titreşim olur. Doluluğun ucundaki ince çizgi tutamak işaretidir. Plan, serbest sürüş şarj sorusu, yolda yeniden planlama ve "buraya git" ekranlarında aynı. TalkBack ile de ayarlanabilir.
+
 ## 0.59'da yenilenenler
 
 - **Android Auto telefonla eşitlendi:**

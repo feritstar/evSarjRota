@@ -1,5 +1,12 @@
 package tr.evrota.app
 
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.core.animateFloat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -243,20 +250,54 @@ fun EnergySlider(value: Float, onValueChange: (Float) -> Unit, range: ClosedFloa
     )
 }
 
-/** Batarya gorseli: doluluk enerji rengiyle, yuzde ortada. */
+/**
+ * Batarya gorseli: doluluk enerji rengiyle, yuzde ortada.
+ * 0.60: onChange verilirse pilin kendisi ayardir: parmakla saga sola surukleyince ya da dokununca yuzde degisir
+ * (ayri kaydirma cubugu yok). Doluluk ucundaki ince tutamak surukleme ipucudur; TalkBack ile de ayarlanabilir.
+ */
 @Composable
-fun BatteryGauge(p: Double, modifier: Modifier = Modifier) {
+fun BatteryGauge(p: Double, modifier: Modifier = Modifier, onChange: ((Float) -> Unit)? = null,
+                 range: ClosedFloatingPointRange<Float> = 0f..100f) {
     val c = energyColor(p)
     val frame = MaterialTheme.colorScheme.outline
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val cur = androidx.compose.runtime.rememberUpdatedState(p)
+    val change = androidx.compose.runtime.rememberUpdatedState(onChange)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.weight(1f).height(60.dp).clip(rc(16))
-                .border(2.dp, frame, rc(16)).padding(5.dp)
-        ) {
+        var inner = Modifier.weight(1f).height(60.dp).clip(rc(16)).border(2.dp, frame, rc(16))
+        if (onChange != null) {
+            // x konumu → yuzde (5 dp ic bosluk haric); 5'in katlarinda hafif titresim
+            fun pctAt(x: Float, w: Int): Float {
+                val pad = 5.dp.value * density()
+                val f = ((x - pad) / (w - 2 * pad)).coerceIn(0f, 1f)
+                return Math.round(f * 100f).toFloat().coerceIn(range.start, range.endInclusive)
+            }
+            fun set(v: Float) {
+                if (v != Math.round(cur.value).toFloat()) {
+                    if (v.toInt() % 5 == 0) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    change.value?.invoke(v)
+                }
+            }
+            inner = inner
+                .pointerInput(Unit) { detectTapGestures { o -> set(pctAt(o.x, size.width)) } }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures { ch, _ -> ch.consume(); set(pctAt(ch.position.x, size.width)) }
+                }
+                .semantics {
+                    contentDescription = L("Şarj yüzdesi, sağa sola sürükleyerek ayarla")
+                    progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(p.toFloat(), range)
+                    setProgress { v -> change.value?.invoke(Math.round(v).toFloat().coerceIn(range.start, range.endInclusive)); true }
+                }
+        }
+        Box(inner.padding(5.dp)) {
             Box(
                 Modifier.fillMaxHeight().fillMaxWidth((p / 100).toFloat().coerceIn(0.03f, 1f)).clip(rc(11))
                     .background(Brush.horizontalGradient(listOf(c.copy(alpha = 0.35f), c.copy(alpha = 0.85f))))
-            )
+            ) {
+                // Surukleme tutamagi: dolulugun ucunda ince dikey cizgi
+                if (onChange != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).width(4.dp).fillMaxHeight(0.55f)
+                    .clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.85f)))
+            }
             Text(pct(p), modifier = Modifier.align(Alignment.Center), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = NumFont,
                 color = MaterialTheme.colorScheme.onSurface)
         }
@@ -384,3 +425,6 @@ fun CapFontScale(max: Float, content: @Composable () -> Unit) {
     else androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, max), content = content)
 }
+
+/** Ekran yogunlugu (px/dp) pointerInput disinda kullanilan yardimci; BatteryGauge icin. */
+private fun density(): Float = android.content.res.Resources.getSystem().displayMetrics.density

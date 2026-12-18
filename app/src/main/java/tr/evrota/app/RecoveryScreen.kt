@@ -128,8 +128,7 @@ fun RecoveryScreen(state: AppState) {
                     Text(L("Araç ekranındaki şarj"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                     expected?.let { Text(L("tahmin {0}", pct(it)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                BatteryGauge(soc.toDouble())
-                EnergySlider(soc, { soc = Math.round(it).toFloat() }, 3f..100f)
+                BatteryGauge(soc.toDouble(), onChange = { soc = it }, range = 3f..100f)
                 if (usedSoc != null && usedSoc != soc && !busy)
                     GradientButton(L("Bu şarjla yeniden hesapla"), { compute() }, Modifier.fillMaxWidth(), height = 46.dp)
             }

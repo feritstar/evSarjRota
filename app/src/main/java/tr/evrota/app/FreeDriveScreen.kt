@@ -86,8 +86,7 @@ fun FreeSocDialog(open: Boolean, onClose: () -> Unit) {
         title = { Text(Journey.askSoc?.let { L("{0}: şarjın şimdi kaç?", it) } ?: L("Şarjın şimdi kaç?")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BatteryGauge(v.toDouble())
-                EnergySlider(v, { v = Math.round(it).toFloat() }, 3f..100f)
+                BatteryGauge(v.toDouble(), onChange = { v = it }, range = 3f..100f)
             }
         },
         confirmButton = { TextButton(onClick = { Journey.confirmSoc(v.toDouble()); onClose() }) { Text(L("Kaydet")) } },

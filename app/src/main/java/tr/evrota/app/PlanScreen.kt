@@ -119,8 +119,7 @@ fun PlanScreen(state: AppState) {
                         if (wh > 0) Text(String.format(TR, L("≈ %.0f km"), pv.usableKwh * state.startSoc / 100 * 1000 / wh),
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    BatteryGauge(state.startSoc.toDouble())
-                    EnergySlider(state.startSoc, { state.startSoc = Math.round(it).toFloat() }, 20f..100f)
+                    BatteryGauge(state.startSoc.toDouble(), onChange = { state.startSoc = it }, range = 20f..100f)
                 }
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -80,11 +80,8 @@ fun GoToHost(state: AppState) {
                 } else {
                     Text(L("Şu anki şarj (araç ekranındaki değer); serbest sürüş bu noktaya başlar."),
                         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(L("Şarj"), modifier = Modifier.weight(1f))
-                        ValuePill(pct(soc.toDouble()))
-                    }
-                    EnergySlider(soc, { soc = Math.round(it).toFloat() }, 5f..100f)
+                    Text(L("Şarj"))
+                    BatteryGauge(soc.toDouble(), onChange = { soc = it }, range = 5f..100f)
                 }
                 error?.let { Text(it, color = Tone.danger, style = MaterialTheme.typography.bodySmall) }
             }

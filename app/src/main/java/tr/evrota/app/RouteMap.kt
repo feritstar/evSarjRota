@@ -1,5 +1,8 @@
 package tr.evrota.app
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -30,8 +33,13 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
              showAllState: AppState? = null) {
     var selKeys by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Set<String>?>(null) }
     val onTap: (List<MapPin>) -> Unit = androidx.compose.runtime.remember { { l -> selKeys = l.map { pinKey(it) }.toSet() } }
+    var planDeg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+    val planMap = androidx.compose.runtime.remember { arrayOfNulls<MapView>(1) }
     androidx.compose.foundation.layout.Box(modifier) {
-        RouteMapView(route, result, Modifier.fillMaxSize(), pins, focus, onFocused, onTap)
+        RouteMapView(route, result, Modifier.fillMaxSize(), pins, focus, onFocused, onTap, { planDeg = it }, planMap)
+        if (kotlin.math.abs(normDeg(planDeg)) > 1f) CompassButton(planDeg, Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(12.dp)) {
+            planMap[0]?.let { it.mapOrientation = 0f; it.invalidate() }; planDeg = 0f
+        }
         selKeys?.let { keys ->
             val sel = pins.filter { pinKey(it) in keys }
             if (sel.isEmpty()) selKeys = null
@@ -50,7 +58,8 @@ fun RouteMap(route: Route, result: PlanResult?, modifier: Modifier = Modifier, p
 
 @Composable
 private fun RouteMapView(route: Route, result: PlanResult?, modifier: Modifier, pins: List<MapPin>,
-                         focus: DoubleArray?, onFocused: () -> Unit, onTap: (List<MapPin>) -> Unit) {
+                         focus: DoubleArray?, onFocused: () -> Unit, onTap: (List<MapPin>) -> Unit,
+                         onRotated: (Float) -> Unit, mapOut: Array<MapView?>) {
     val dark = LocalDark.current
     val holder = androidx.compose.runtime.remember { arrayOf<List<MapPin>>(emptyList()) }
     val lastDraw = androidx.compose.runtime.remember { longArrayOf(0L) }
@@ -81,11 +90,14 @@ private fun RouteMapView(route: Route, result: PlanResult?, modifier: Modifier, 
             }
         },
         update = { map ->
+            mapOut[0] = map
             // Koridor isaretleri (id "st") korunur: drawPinClusters gunceller; acik balon bos kalmasin
             map.overlays.removeAll { !(it is Marker && it.id == "st") && it !is org.osmdroid.views.overlay.gestures.RotationGestureOverlay }
             // Iki parmakla dondurme (Google Haritalar gibi)
             if (map.overlays.none { it is org.osmdroid.views.overlay.gestures.RotationGestureOverlay })
-                map.overlays.add(org.osmdroid.views.overlay.gestures.RotationGestureOverlay(map).apply { isEnabled = true })
+                map.overlays.add(object : org.osmdroid.views.overlay.gestures.RotationGestureOverlay(map) {
+                    override fun onRotate(deltaAngle: Float) { super.onRotate(deltaAngle); onRotated(map.mapOrientation) }
+                }.apply { isEnabled = true })
             val points = route.vertices.map { GeoPoint(it.lat, it.lon) }
 
             val line = Polyline(map)
@@ -374,6 +386,11 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
     // Elle gezinince takip 20 sn durur; "konumum" dugmesi hemen araca doner
     var movedAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0L) }
     val mapRef = androidx.compose.runtime.remember { arrayOfNulls<MapView>(1) }
+    // 0.60: elle dondurulen yon pusulaya dokunana kadar korunur; pusula haritanin kuzeyini gosterir
+    val rotated = androidx.compose.runtime.remember { booleanArrayOf(false) }
+    var compassDeg by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+    var userRotated by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val appState = AppState.get(androidx.compose.ui.platform.LocalContext.current)
     androidx.compose.runtime.LaunchedEffect(movedAt) {
         if (movedAt > 0) { kotlinx.coroutines.delay(20_500); if (System.currentTimeMillis() - movedAt >= 20_000) movedAt = 0 }
     }
@@ -387,8 +404,13 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
                 // Karolar ekran yogunluguna gore: her telefonda harita yazilari ayni boyda (~112 dp karo)
                 tilesScaleFactor = mapTileScale(ctx)
                 setMultiTouchControls(true)
-                // 0.59: iki parmakla dondurme; dokunus "elle hareket" sayilir, 20 sn sonra (ya da Konumum ile) arac yonune doner
-                overlays.add(org.osmdroid.views.overlay.gestures.RotationGestureOverlay(this).apply { isEnabled = true })
+                // Iki parmakla dondurme: verilen yon pusulaya dokunana kadar korunur (takip 20 sn sonra yine araca doner)
+                overlays.add(object : org.osmdroid.views.overlay.gestures.RotationGestureOverlay(this) {
+                    override fun onRotate(deltaAngle: Float) {
+                        super.onRotate(deltaAngle)
+                        rotated[0] = true; userRotated = true; compassDeg = mapOrientation
+                    }
+                }.apply { isEnabled = true })
                 zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
                 addMapListener(object : org.osmdroid.events.MapListener {
                     // Kaydirinca yeni gorunen alanin istasyonlari (en fazla saniyede 4 kez)
@@ -436,13 +458,14 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
             if (follow) {
                 map.setMapCenterOffset(0, if (navMode && map.height > 0) (map.height * 0.25).toInt() else 0)
                 val target = if (navMode && headingUp && !bearing.isNaN()) (-bearing).toFloat() else if (navMode && headingUp) map.mapOrientation else 0f
-                if (kotlin.math.abs(target - map.mapOrientation) > 0.5f) map.mapOrientation = target
+                if (!rotated[0] && kotlin.math.abs(target - map.mapOrientation) > 0.5f) map.mapOrientation = target
                 // Hiza gore olcek: otoyolda uzak, sehirde yakin (yalniz yol tarifinde; 0,4 adim esigi titremeyi onler)
                 if (navMode) speedZoom(speedKmh)?.let { z ->
                     if (kotlin.math.abs(map.zoomLevelDouble - z) >= 0.4) map.controller.zoomTo(z, 900L)
                 }
             }
             holder[0] = pins
+            compassDeg = map.mapOrientation
             drawPinClusters(map, holder[0], onTap)
             map.overlays.removeAll { it is Marker && it.id == "car" }
             if (carLat != null && carLon != null) {
@@ -467,6 +490,22 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
         else PinCard(sel, Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 64.dp),
             onClose = { selKeys = null }, onPick = { selKeys = setOf(pinKey(it)) }, onGo = onGo?.let { g -> { p: MapPin -> selKeys = null; g(p) } })
     }
+    // Pusula: harita donukse gorunur. Elle dondurulduyse otomatik yone doner; navigasyonda "yon yukari / kuzey yukari" degisir
+    if (navMode || userRotated || kotlin.math.abs(normDeg(compassDeg)) > 1f) {
+        CompassButton(compassDeg, Modifier.align(androidx.compose.ui.Alignment.BottomEnd).padding(end = 10.dp, bottom = 66.dp)) {
+            val m = mapRef[0]
+            if (userRotated) {
+                rotated[0] = false; userRotated = false
+                if (m != null) {
+                    val target = if (navMode && headingUp && !bearing.isNaN()) (-bearing).toFloat() else 0f
+                    m.mapOrientation = target; compassDeg = target; m.invalidate()
+                }
+            } else if (navMode) {
+                appState.mapHeadingUp = !appState.mapHeadingUp
+                if (!appState.mapHeadingUp && m != null) { m.mapOrientation = 0f; compassDeg = 0f; m.invalidate() }
+            } else if (m != null) { m.mapOrientation = 0f; compassDeg = 0f; m.invalidate() }
+        }
+    }
     if (movedAt > 0 && carLat != null && carLon != null) {
         val shape = androidx.compose.foundation.shape.CircleShape
         androidx.compose.foundation.layout.Box(
@@ -480,5 +519,31 @@ fun LiveDriveMap(route: Route?, carLat: Double?, carLon: Double?, pins: List<Map
             contentAlignment = androidx.compose.ui.Alignment.Center
         ) { Ico(R.drawable.ic_my_location, size = 24.dp, tint = Brand.cyan) }
     }
+    }
+}
+
+/** -180..180 araligina indirgenmis aci. */
+internal fun normDeg(d: Float): Float { var x = d % 360f; if (x > 180f) x -= 360f; if (x < -180f) x += 360f; return x }
+
+/** Pusula dugmesi: kirmizi uc haritanin kuzeyini gosterir (harita ne kadar donukse o kadar doner). */
+@Composable
+internal fun CompassButton(mapOrientation: Float, modifier: Modifier, onClick: () -> Unit) {
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val bg = androidx.compose.material3.MaterialTheme.colorScheme.surface
+    val ink = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.Box(
+        modifier.size(46.dp).shadow(4.dp, shape).background(bg, shape)
+            .border(1.5.dp, androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClickLabel = L("Haritayı kuzeye ya da gidiş yönüne çevir"), onClick = onClick)
+            .semantics { contentDescription = L("Pusula") },
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(30.dp).rotate(mapOrientation)) {
+            val w = size.width; val h = size.height; val cx = w / 2
+            val north = androidx.compose.ui.graphics.Path().apply { moveTo(cx, 0f); lineTo(cx + w * 0.18f, h / 2); lineTo(cx - w * 0.18f, h / 2); close() }
+            val south = androidx.compose.ui.graphics.Path().apply { moveTo(cx, h); lineTo(cx + w * 0.18f, h / 2); lineTo(cx - w * 0.18f, h / 2); close() }
+            drawPath(north, androidx.compose.ui.graphics.Color(0xFFE53935))
+            drawPath(south, ink.copy(alpha = 0.55f))
+        }
     }
 }

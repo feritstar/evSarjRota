@@ -94,7 +94,8 @@ fun OnRoadScreen(state: AppState) {
     val planKm = km?.let { it - state.planOffsetKm }
     val predicted = if (active != null && active.feasible && planKm != null && planKm >= 0 && planKm <= active.totalKm)
         Replanner.predictedSocAt(active, planKm) else null
-    var soc by remember(km) { mutableFloatStateOf(predicted?.toFloat()?.coerceIn(5f, 100f) ?: 50f) }
+    // 0.63: Android Auto'dan pil okunuyorsa tahmin yerine gercek deger
+    var soc by remember(km) { mutableFloatStateOf((if (CarData.socFresh()) CarData.socPct else predicted)?.toFloat()?.coerceIn(5f, 100f) ?: 50f) }
     val cal = if (predicted != null && active != null && planKm != null)
         Replanner.calibrate(active, planKm, soc.toDouble(), state.bufferPct.toDouble()) else null
 

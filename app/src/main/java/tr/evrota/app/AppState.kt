@@ -259,6 +259,9 @@ class AppState(context: Context) {
     var disclaimerSeen: Boolean by boolPref("disclaimerSeen", false)
     /** 0.63: ilk acilis tanitimi goruldu mu (yalniz profili olmayan yeni kullaniciya gosterilir). */
     var introSeen: Boolean by boolPref("introSeen", false)
+    /** 0.63: Android Auto'dan arac verisi (kullanici izniyle). Pil/menzil varsayilan acik (izin yine sorulur), hiz/km kapali. */
+    var carEnergy: Boolean by boolPref("carEnergy", true)
+    var carSpeed: Boolean by boolPref("carSpeed", false)
     /** 0.62: son plan sonucunun zamani (ms). Android sureci kapatirsa acilista plan sessizce yeniden kurulur. */
     var planAt: String by stringPref("planAt", "")
     /** 0 = sistem, 1 = acik, 2 = koyu */

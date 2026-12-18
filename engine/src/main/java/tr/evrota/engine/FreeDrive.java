@@ -113,6 +113,19 @@ public final class FreeDrive {
         lastFar.clear(); lastNear.clear(); passed.clear(); lastSafeSeen = null; saidDestReach = false;
     }
 
+    /**
+     * Aractan okunan sarj (Android Auto, 0.63): referans sessizce guncellenir. confirmSoc'tan farki:
+     * anons durumu sifirlanmaz, ayni uyari tekrar tekrar soylenmez. Sarj belirgin artmissa (istasyondan cikis) sifirlanir.
+     */
+    public void syncSoc(double soc) {
+        if (Double.isNaN(soc)) return;
+        if (soc > socNow() + 5) { confirmSoc(soc); return; }
+        socRef = soc;
+        offKm = 0;
+        if (!Double.isNaN(km)) kmRef = km;
+        refSet = true;
+    }
+
     private double siteArrive(Site s) { return socAt(s.routeKm) - pctBetween(0, s.detourKm / 2); }
 
     public boolean destinationReachable() { return socAt(route.totalKm()) >= p.reserveAtDestinationPct; }

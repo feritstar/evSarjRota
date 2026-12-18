@@ -68,6 +68,19 @@ public class FreeDriveTest {
         if (ls != null) assertTrue(ls.routeKm > 150);
     }
 
+    @Test public void carSocSyncIsSilentAndMovesEstimate() {
+        FreeDrive f = new FreeDrive(r, sites, v, new PlanParams(), 90);
+        long[] t = {0};
+        drive(f, 0, 100, t, 0);
+        double est = f.socNow();
+        f.syncSoc(est - 3);                 // arac biraz daha dusuk diyor
+        assertEquals(est - 3, f.socNow(), 1e-6);
+        f.syncSoc(Double.NaN);              // gecersiz deger yok sayilir
+        assertEquals(est - 3, f.socNow(), 1e-6);
+        f.syncSoc(est + 20);                // belirgin artis: sarj edilmis, confirmSoc gibi
+        assertEquals(est + 20, f.socNow(), 1e-6);
+    }
+
     @Test public void reachableDestinationStaysQuiet() {
         Vehicle big = EngineTest.find("tesla-model-3-lr-awd");
         Route shortRoute = r.subRoute(r.totalKm() - 120, "test");

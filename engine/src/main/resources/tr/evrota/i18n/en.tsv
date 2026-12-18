@@ -957,3 +957,35 @@ Yolculuk günü hava	Weather on the day
 Durağı kaçırırsan	If you miss a stop
 Şimdi değil, adresi elle yazarım	Not now, I'll type the address
 Ulaşmak için dönüş gerekir; plana alınmaz	Needs a U-turn to reach; not used in plans
+ · araç menzili %.0f km	 · car range %.0f km
+ · menzil %.0f km	 · range %.0f km
+Android Auto bağlı, veri okunuyor.	Android Auto connected, reading data.
+Android Auto bağlıyken aracın paylaştığı pil yüzdesi yola çıkış şarjına yazılır; serbest sürüşte tahmin buna göre düzelir. Elle değiştirebilirsin. Her araç paylaşmaz. Veri telefonda kalır.	While Android Auto is connected, the battery level your car shares is used as your departure charge; in free drive the estimate is corrected with it. You can still change it by hand. Not every car shares it. The data stays on your phone.
+Android Auto kullanmıyorum	I don't use Android Auto
+Araç hızı: %.0f km/h	Car speed: %.0f km/h
+Araç verisi (Android Auto)	Car data (Android Auto)
+Araçtan alındı · {0}	From your car · {0}
+Bu yolculukta ölçülen tüketim: %.1f kWh/100 km	Consumption measured on this trip: %.1f kWh/100 km
+Her araç bu veriyi paylaşmaz; paylaşmazsa uygulama bugünkü gibi elle girişle çalışır. Veri yalnız Android Auto bağlıyken okunur, telefonda kalır. Ayarlar › Araç verisi'nden istediğin an kapatırsın.	Not every car shares this; if yours doesn't, the app works as today with manual entry. Data is read only while Android Auto is connected and stays on your phone. Turn it off any time in Settings › Car data.
+Hız ve kilometre araçtan okunsun mu?	Read speed and mileage from your car?
+Hız ve kilometre sayacı	Speed and odometer
+Hız ve kilometre, tünelde konumu tahmin etmek ve gerçek tüketimi ölçmek için. İzni araç dururken telefonundan verirsin.	Speed and mileage are used to estimate your position in tunnels and measure real consumption. You grant it on your phone while parked.
+Kapalı: araçtan veri okunmuyor.	Off: no data is read from the car.
+Kilometre sayacı: %.0f km	Odometer: %.0f km
+Pil yüzdesi araçtan okunsun mu?	Read battery level from your car?
+Pil yüzdesi ve kalan menzil	Battery level and remaining range
+Pili araçtan okuyalım mı?	Shall we read the battery from your car?
+Seçtiklerime izin ver	Allow selected
+Son okunan pil: {0}	Last battery reading: {0}
+Telefonda izin ver	Allow on phone
+Tünelde GPS kesilince konumu tahmin eder, gerçek tüketimi (kWh/100 km) ölçer.	Estimates your position when GPS drops in tunnels and measures real consumption (kWh/100 km).
+Tünelde GPS kesilince yol tarifindeki konum aracın hızıyla en fazla 3 km ilerletilir. Kilometre ve pil birlikte gelirse gerçek tüketim (kWh/100 km) ölçülür. Veri telefonda kalır.	When GPS drops in a tunnel, your position on the directions is moved forward with the car's speed for up to 3 km. If mileage and battery both arrive, real consumption (kWh/100 km) is measured. The data stays on your phone.
+Önerilen · Araç enerji verisi izni	Recommended · Car energy data permission
+İki izin: araç hızı, kilometre	Two permissions: car speed, mileage
+İzin penceresi telefonunda açıldı	The permission prompt opened on your phone
+İzin var. Android Auto bağlanınca okunmaya başlar.	Allowed. Reading starts when Android Auto connects.
+İzin ver	Allow
+İzin verilmedi. Android Auto bağlanınca araç ekranında da sorulur.	Not allowed. You'll also be asked on the car screen when Android Auto connects.
+İzni araç dururken telefonundan verirsin. Araç paylaşmıyorsa elle giriş aynen kalır.	You grant it on your phone while parked. If the car doesn't share it, manual entry stays as is.
+Şarjı elle girmen gerekmez; plan yolda gerçek pile göre kendini düzeltir.	No need to enter your charge; the plan corrects itself with the real battery on the road.
+Şimdi değil	Not now

@@ -16,7 +16,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.63." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionName = "0.64." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
     signingConfigs {
@@ -78,6 +78,8 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     // Android Auto (Car App Library): arac ekrani sablonlari
     implementation("androidx.car.app:app:1.4.0")
+    // 0.63: arac verisi (pil, menzil, hiz, kilometre) Android Auto uzerinden
+    implementation("androidx.car.app:app-projected:1.4.0")
 
     // Ekran goruntusu testleri (Robolectric + Roborazzi): farkli ekran boyutlarinda ana ekranlar
     testImplementation("junit:junit:4.13.2")

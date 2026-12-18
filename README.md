@@ -4,6 +4,12 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.64'te yenilenenler
+
+- **Araç verisi (Android Auto, izinle):** Android Auto bağlıyken aracın paylaştığı pil yüzdesi ve kalan menzil okunur. Pil yüzdesi yola çıkış şarjına yazılır ("Araçtan alındı" etiketiyle) ve serbest sürüşte tahmin buna göre sessizce düzelir. Yolda yeniden plan ekranı da tahmin yerine gerçek pille açılır.
+- **Hız ve kilometre (isteğe bağlı):** Tünelde GPS kesilince yol tarifindeki konum aracın hızıyla en fazla 3 km ilerletilir. Kilometre ve pil birlikte gelirse gerçek tüketim (kWh/100 km) ölçülür.
+- İzin tanıtımın 6. sayfasında, Ayarlar › Araç verisi'nde ve ilk Android Auto bağlantısında araç ekranında sorulur. Android'in izin penceresi araç dururken telefonda açılır. Her araç bu veriyi paylaşmaz; paylaşmazsa elle giriş aynen kalır. Veri telefonda kalır.
+
 ## 0.63'te yenilenenler
 
 - **İlk açılış tanıtımı:** Yeni kullanıcı profil ekranından önce beş sayfalık bir tanıtım görür: ne yaptığı, planı neye göre kurduğu, harita renklerinin anlamı, yolda (Android Auto, sesli yönlendirme, durak kaçırma) ve konum izninin nedeni. Her sayfada "Geç" var. Mevcut kullanıcılar görmez.

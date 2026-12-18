@@ -252,6 +252,7 @@ object Journey {
         freeActive = true
         Nav.start(state)
         freeSoc = state.startSoc.toDouble()
+        syncKm = Double.NaN
         freeAhead = free!!.ahead(12)
         freeDestOk = free!!.destinationReachable()
         freeRangeKm = free!!.rangeKm()
@@ -269,6 +270,20 @@ object Journey {
         askSoc = null
         refreshFree(f)
     }
+
+    private var syncKm = Double.NaN
+
+    /** Aractan okunan sarj (0.63): serbest surus tahmini sessizce duzeltilir; 10 km'de bir tuketim olcumune de girer. */
+    fun syncSoc(soc: Double) {
+        val f = free ?: return
+        val k = f.km()
+        if (!k.isNaN() && (syncKm.isNaN() || k - syncKm >= 10)) { observe(k, soc); refKm = k; refSoc = soc; syncKm = k }
+        f.syncSoc(soc)
+        refreshFree(f)
+    }
+
+    /** Son gercek GPS konumu (ms); tunelde arac hiziyla tahmin icin. */
+    @Volatile var lastGpsFixMs = 0L
 
     internal fun refreshFree(f: FreeDrive) {
         freeSoc = f.socNow()
@@ -482,6 +497,7 @@ class TripService : Service(), LocationListener, TextToSpeech.OnInitListener {
         val speed = if (loc.hasSpeed()) loc.speed * 3.6 else Double.NaN
         if (loc.provider == LocationManager.GPS_PROVIDER) {
             Journey.carLat = loc.latitude; Journey.carLon = loc.longitude; Journey.lastFixMs = System.currentTimeMillis()
+            Journey.lastGpsFixMs = System.currentTimeMillis()
             if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 2) Journey.carBearing = loc.bearing.toDouble()
             Journey.carSpeedKmh = speed
         }

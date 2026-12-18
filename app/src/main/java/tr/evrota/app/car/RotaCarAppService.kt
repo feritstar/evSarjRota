@@ -70,7 +70,19 @@ class RotaCarAppService : CarAppService() {
         override fun onCreateScreen(intent: Intent): Screen {
             val renderer = CarMapRenderer(carContext)
             try { carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer) } catch (e: Exception) { }
-            return StationsScreen(carContext, renderer)
+            val root = StationsScreen(carContext, renderer)
+            // 0.63: arac verisi (izin verilmisse hemen; eksik izin varsa bir kez sorulur)
+            val hw = CarHardware(carContext)
+            lifecycle.addObserver(object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) { hw.stop() }
+            })
+            hw.start()
+            val missing = if (carContext.carAppApiLevel >= 3) tr.evrota.app.CarData.missing(carContext, AppState.get(carContext)) else emptyList()
+            if (missing.isNotEmpty() && !CarHardware.declinedThisSession) {
+                carContext.getCarService(androidx.car.app.ScreenManager::class.java).push(root)
+                return CarPermissionScreen(carContext, missing) { hw.start() }
+            }
+            return root
         }
     }
 }

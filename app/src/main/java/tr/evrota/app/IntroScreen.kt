@@ -45,17 +45,21 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * Ilk acilis tanitimi (0.63): bes sayfa, sonra mevcut profil ekrani.
+ * Ilk acilis tanitimi (0.63): alti sayfa (son sayfa istege bagli arac verisi), sonra mevcut profil ekrani.
  * "Gec" her sayfadan profile atlar. Son sayfa Android'in konum penceresinden once nedenini anlatir.
  * Android Auto'da tanitim yok: ilk kurulum telefonda yapilir.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun IntroScreen(state: AppState, onDone: () -> Unit) {
-    val pages = 5
+    val pages = 6
     val pager = rememberPagerState { pages }
     val scope = rememberCoroutineScope()
-    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
+    // Konum izninden sonra arac verisi sayfasi; arac izinlerinden sonra profil
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        scope.launch { pager.animateScrollToPage(pages - 1) }
+    }
+    val carPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onDone() }
     val cs = MaterialTheme.colorScheme
     val page = pager.currentPage
     // Plan uyarisi 4. sayfada okundu: ayrica acilir pencere gosterilmez
@@ -80,7 +84,8 @@ fun IntroScreen(state: AppState, onDone: () -> Unit) {
                     1 -> PagePlan()
                     2 -> PageMap()
                     3 -> PageRoad()
-                    else -> PageLocation()
+                    4 -> PageLocation()
+                    else -> PageCarData(state)
                 }
             }
         }
@@ -91,14 +96,25 @@ fun IntroScreen(state: AppState, onDone: () -> Unit) {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
                 Text("←", style = MaterialTheme.typography.titleLarge)
             }
-            val label = when (page) { 0 -> L("Başlayalım"); pages - 1 -> L("İzin ver, devam et"); else -> L("Devam") }
+            val label = when (page) { 0 -> L("Başlayalım"); 4 -> L("İzin ver, devam et"); pages - 1 -> L("Seçtiklerime izin ver"); else -> L("Devam") }
             GradientButton(label, onClick = {
-                if (page < pages - 1) scope.launch { pager.animateScrollToPage(page + 1) }
-                else perm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                when (page) {
+                    4 -> perm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    pages - 1 -> {
+                        val want = CarData.wanted(state)
+                        if (want.isEmpty()) onDone() else carPerm.launch(want.toTypedArray())
+                    }
+                    else -> scope.launch { pager.animateScrollToPage(page + 1) }
+                }
             }, modifier = Modifier.weight(1f), height = 56.dp)
         }
-        if (page == pages - 1) TextButton(onClick = onDone, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+        if (page == 4) TextButton(onClick = { scope.launch { pager.animateScrollToPage(pages - 1) } },
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
             Text(L("Şimdi değil, adresi elle yazarım"), color = cs.onSurfaceVariant)
+        }
+        if (page == pages - 1) TextButton(onClick = { state.carEnergy = false; state.carSpeed = false; onDone() },
+            modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+            Text(L("Android Auto kullanmıyorum"), color = cs.onSurfaceVariant)
         }
     }
 }
@@ -245,5 +261,43 @@ private fun PageLocation() {
                 Text(it, style = MaterialTheme.typography.bodyLarge)
             }
         }
+    }
+}
+
+@Composable
+private fun PageCarData(state: AppState) {
+    val cs = MaterialTheme.colorScheme
+    Panel(Modifier.height(110.dp)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            Ico(R.drawable.ic_share, tint = cs.onSurface, size = 40.dp)
+            Text("→", color = cs.primary, style = MaterialTheme.typography.headlineMedium)
+            Ico(R.drawable.ic_car, tint = cs.onSurface, size = 52.dp)
+        }
+    }
+    Title(L("Pili araçtan okuyalım mı?"))
+    Panel {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            CarToggle(state.carEnergy, { state.carEnergy = it }, L("Pil yüzdesi ve kalan menzil"),
+                L("Şarjı elle girmen gerekmez; plan yolda gerçek pile göre kendini düzeltir."), L("Önerilen · Araç enerji verisi izni"))
+            androidx.compose.material3.HorizontalDivider(color = cs.outlineVariant)
+            CarToggle(state.carSpeed, { state.carSpeed = it }, L("Hız ve kilometre sayacı"),
+                L("Tünelde GPS kesilince konumu tahmin eder, gerçek tüketimi (kWh/100 km) ölçer."), L("İki izin: araç hızı, kilometre"))
+        }
+    }
+    Text(L("Her araç bu veriyi paylaşmaz; paylaşmazsa uygulama bugünkü gibi elle girişle çalışır. Veri yalnız Android Auto bağlıyken okunur, telefonda kalır. Ayarlar › Araç verisi'nden istediğin an kapatırsın."),
+        style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+}
+
+@Composable
+private fun CarToggle(on: Boolean, set: (Boolean) -> Unit, title: String, sub: String, tag: String) {
+    val cs = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            Text(tag, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        }
+        androidx.compose.material3.Switch(checked = on, onCheckedChange = set)
     }
 }

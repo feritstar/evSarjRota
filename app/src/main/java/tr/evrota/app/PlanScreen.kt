@@ -135,6 +135,10 @@ fun PlanScreen(state: AppState) {
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     BatteryGauge(state.startSoc.toDouble(), onChange = { state.startSoc = it }, range = 20f..100f)
+                    // 0.63: Android Auto'dan pil okunuyorsa kaynak gosterilir (elle degistirilebilir)
+                    if (CarData.socFresh()) Text(L("Araçtan alındı · {0}", pct(CarData.socPct)) +
+                        (CarData.rangeKm.takeIf { !it.isNaN() }?.let { String.format(TR, L(" · araç menzili %.0f km"), it) } ?: ""),
+                        style = MaterialTheme.typography.labelMedium, color = Tone.success)
                 }
             }
             state.routeMessage?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }

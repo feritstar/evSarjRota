@@ -142,6 +142,10 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
         SplashScreen()
         return
     }
+    if (!state.onboarded && !state.introSeen) {
+        Box(Modifier.fillMaxSize().systemBarsPadding()) { IntroScreen(state) { state.introSeen = true } }
+        return
+    }
     if (!state.onboarded) {
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             ProfileScreen(state, onboarding = true) {

@@ -917,3 +917,43 @@ Uygulama geçen sefer kapandı	The app closed unexpectedly last time
 Hatanın kaydı telefonunda duruyor. Konum, ad ya da araç bilgisi içermez. Geliştiriciye göndermek ister misin? Paylaşım menüsünden e-posta ya da mesajla sen gönderirsin.	A record of the error is on your phone. It contains no location, name or vehicle details. Would you like to send it to the developer? You send it yourself by e-mail or message from the share menu.
 Gönder	Send
 Silme, geç	Delete, skip
+Soğuk ve sıcak menzili değiştirir; tahmin varsa geçiş saatlerine göre kullanılır.	Cold and heat change your range; if a forecast exists it is used for the hours you pass each section.
+Aracın ve pilin	Your car and battery
+Halka	Ring
+Varışta güvenli pay	Safe margin on arrival
+Karşı yönde	Opposite direction
+Yoldan çıkmadan girebileceğin istasyon	A station you can reach without leaving your road
+Yoldan uzakta	Off the road
+Başlangıç noktanı ve yolda nerede olduğunu bulmak için	To find your starting point and where you are on the road
+Dönüşler ve yaklaşan şarj durağı sesle bildirilir.	Turns and the next charging stop are announced by voice.
+Rota2Go aracına, pil durumuna ve yola göre nerede, ne kadar şarj edeceğini önceden planlar. Lisanslı tüm işletmecilerin istasyonları EPDK verisiyle haritada.	Rota2Go plans in advance where and how much to charge, based on your car, battery and road. Stations of all licensed operators are on the map, from EPDK data.
+Yokuşlar, otoyol hızı ve köprü-otoyol geçişleri hesaba katılır.	Climbs, motorway speed and toll bridges and roads are taken into account.
+Android Auto	Android Auto
+Geç	Skip
+Model, batarya ve soket tipine göre tüketim. Şarj oranını pil simgesini kaydırarak girersin.	Consumption by model, battery and connector. You set your charge by dragging the battery icon.
+İzin ver, devam et	Allow and continue
+Yol, rakım ve ücretli kesimler	Road, elevation and tolls
+Devam	Continue
+Her durağa ve varışa senin seçtiğin yedek şarjla ulaşacak şekilde planlanır.	Planned so you reach every stop and your destination with the reserve you chose.
+Hangi istasyon senin tarafında?	Which station is on your side?
+Planlı rotada durak olmayan koridor istasyonu	A corridor station that is not a stop on your planned route
+Yolda da yanında	With you on the road too
+Telefonu bağla; duraklar, istasyon listesi ve yol tarifi araç ekranında.	Connect your phone; stops, the station list and directions appear on the car screen.
+Örnek: %20 → %80 · 24 dk	Example: 20% → 80% · 24 min
+Planı dört şeye bakarak yapar	It plans by looking at four things
+İki şarj duraklı örnek rota	Example route with two charging stops
+Plan bir tahmindir	A plan is an estimate
+Konumunu kullanmamız gerekiyor	We need your location
+Adım {0} / {1}	Step {0} of {1}
+Şarjı düşünme, yola odaklan	Forget charging, focus on the road
+Plan bulunduğun yerden yeniden kurulur; menzilinde kalan istasyonlar gösterilir.	The plan is rebuilt from where you are; stations within range are shown.
+Yol tarifi sırasında, ekran kapalıyken de (bildirimde görünür)	During directions, also with the screen off (shown in a notification)
+5 km içinde ama otoyol dışında	Within 5 km but off the motorway
+İstasyonun o an çalışıp çalışmadığı bilinmez. Yola çıkmadan ve her durakta operatör uygulamasından kontrol et.	Whether a station is working right now is unknown. Check the operator's app before you leave and at every stop.
+Sesli yönlendirme	Voice guidance
+Hesap açman gerekmez; konum yalnız rota ve yol tarifi için kullanılır	No account needed; location is used only for routes and directions
+Başlayalım	Let's start
+Yolculuk günü hava	Weather on the day
+Durağı kaçırırsan	If you miss a stop
+Şimdi değil, adresi elle yazarım	Not now, I'll type the address
+Ulaşmak için dönüş gerekir; plana alınmaz	Needs a U-turn to reach; not used in plans

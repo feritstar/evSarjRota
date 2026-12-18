@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.63'te yenilenenler
+
+- **İlk açılış tanıtımı:** Yeni kullanıcı profil ekranından önce beş sayfalık bir tanıtım görür: ne yaptığı, planı neye göre kurduğu, harita renklerinin anlamı, yolda (Android Auto, sesli yönlendirme, durak kaçırma) ve konum izninin nedeni. Her sayfada "Geç" var. Mevcut kullanıcılar görmez.
+- "Planlar tahmindir" uyarısı tanıtımın içinde okunduğu için ayrıca açılır pencere olarak çıkmaz.
+
 ## 0.62'de yenilenenler
 
 - **Kampanyalar yenilendi:** 13 kampanya; her biri işletmecinin, bankanın ya da sigortanın kendi sayfasından doğrulandı, kaynak bağlantısı kartta. Yeni: Trugo'da Togg sahiplerine %20, VakıfBank kartlarıyla Trugo/ZES/CTG/En Yakıt/MyCharge/Voltrun'da %20 (ayda en çok 300 TL, Aralık), ZES'te Vodafone Red ve TAV Passport %15, Pirelli ELECT lastiğe 1.250 TL ZES şarjı, Otopriz'de ayın son günü DC'de %30, WAT Mobilite salı %10 ve Ford sahiplerine %4, Voltrun'da Sigortam.net poliçelilere 6 ay %10.

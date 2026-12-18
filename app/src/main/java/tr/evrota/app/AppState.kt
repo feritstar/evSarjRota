@@ -257,6 +257,8 @@ class AppState(context: Context) {
     var homeHintSeen: Boolean by boolPref("homeHintSeen", false)
     /** Ilk acilista "plan bir tahmindir" bilgisi gosterildi mi. */
     var disclaimerSeen: Boolean by boolPref("disclaimerSeen", false)
+    /** 0.63: ilk acilis tanitimi goruldu mu (yalniz profili olmayan yeni kullaniciya gosterilir). */
+    var introSeen: Boolean by boolPref("introSeen", false)
     /** 0.62: son plan sonucunun zamani (ms). Android sureci kapatirsa acilista plan sessizce yeniden kurulur. */
     var planAt: String by stringPref("planAt", "")
     /** 0 = sistem, 1 = acik, 2 = koyu */

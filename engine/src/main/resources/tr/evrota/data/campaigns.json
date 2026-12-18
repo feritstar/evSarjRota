@@ -98,9 +98,9 @@
       "id": "voltrun-sigortam-net",
       "operator": "Voltrun",
       "title": "Sigortam.net'ten poliçe alanlara 6 ay %10",
-      "detail": "Sigortam.net'ten poliçe alanlara verilen kod Voltrun uygulamasında İndirimlerim & Kuponlarım'a girilir; 180 gün boyunca AC ve DC şarjlarda %10 indirim. Kod 1 Ocak 2027'ye kadar tanımlanabilir.",
-      "who": "Sigortam.net'ten poliçe alan elektrikli araç sahipleri",
-      "until": "2027-01-01",
+      "detail": "Sigortam.net'ten kasko, trafik, yeşil kart ya da İMM poliçesi alanlara verilen tek kullanımlık kod, Voltrun uygulamasında İndirimlerim & Kuponlarım'a girilir; 180 gün boyunca Voltrun'un AC ve DC şarjlarında %10 indirim. Poliçe alımı ve kod tanımlama 31 Aralık 2026'ya kadar.",
+      "who": "Sigortam.net'ten poliçe alanlar",
+      "until": "2026-12-31",
       "source": "Sigortam.net kampanya sayfası",
       "url": "https://www.sigortam.net/voltrundan-sigortam-net-musterilerine-indirim"
     },

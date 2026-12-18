@@ -4,6 +4,11 @@ Elektrikli araçlar için şarj duraklı yolculuk planlayıcı (Android). Hobi/p
 
 **Şu anki kapsam:** Türkiye içinde istenen başlangıç, varış ve en fazla 3 ara nokta, yalnızca Türkiye'de resmi satılan 148 araç versiyonu (yıla göre, makyajlı / makyaj öncesi ayrımıyla), EPDK'dan günlük güncellenen ~8.100 DC istasyon.
 
+## 0.66'da yenilenenler
+
+- **Yol tarifinin farklı yolundaki istasyonlar:** Serbest sürüşte yol tarifi (açık mavi çizgi) planlanan rotadan başka bir yol seçerse, o yolun 5 km koridorundaki istasyonlar da haritada görünür. Renk kuralı aynı: yeşil gittiğin yönde ve menzilde, mor karşı yönde, mavi yoldan uzak, gri menzil yetmez. Sade haritada yalnız yeşiller kalır. Kartta "tarifin yolunda" yazar. Android Auto haritasında da aynı.
+- **Tarifin yoluna geçince:** O yola girdiğinde şarj tahmini, son güvenli istasyon uyarıları ve istasyon listesi bu yola taşınır; şarj korunur.
+
 ## 0.65'te yenilenenler
 
 - **Planlı yolculukta pil kendiliğinden düzelir:** Araçtan okunan şarjla durak tahminleri kaydırılır. Sıradaki durağa (yoksa varışa) güvenli payın altında varılacaksa kalan yol kendiliğinden yeniden planlanır ve sesle söylenir (en fazla 10 dakikada bir). Fazla şarj durak silmez; plan yalnız güvenlik için değişir.

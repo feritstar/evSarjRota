@@ -1013,3 +1013,5 @@ geliyor ✓ ({0} sn önce)	arriving ✓ ({0} s ago)
 izin yok	no permission
 Şarj beklenenden düşük. Plan güncellendi.	Charge is lower than expected. Plan updated.
 Şarj beklenenden düşük. Plan güncellendi. Sıradaki şarj durağı: {0}.	Charge is lower than expected. Plan updated. Next charging stop: {0}.
+Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre	You are on the directions road: stations and charge estimate now follow it
+{0} · tarifin yolunda	{0} · on the directions road

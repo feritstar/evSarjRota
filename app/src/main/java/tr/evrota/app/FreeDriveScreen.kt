@@ -192,7 +192,7 @@ fun FreeDriveScreen(state: AppState) {
         // Tarif seridi haritanin ustune biner (harita kuculmez)
         Box(mod) {
             LiveDriveMap(state.route, Journey.carLat, Journey.carLon,
-                corridorPins(Journey.freeAlong, Journey.freeLastSafe).filter { keepOnMap(it, state.mapShowAll) }, Modifier.fillMaxSize(),
+                (corridorPins(Journey.freeAlong, Journey.freeLastSafe) + NavAlt.pins).filter { keepOnMap(it, state.mapShowAll) }, Modifier.fillMaxSize(),
                 Journey.carBearing, state.carIconStyle, CAR_COLORS[state.carIconColor.coerceIn(0, CAR_COLORS.size - 1)].first,
                 if (Nav.enabled) Nav.polyline() else null, Nav.enabled, state.mapHeadingUp, Journey.carSpeedKmh,
                 onGo = { p -> goToStation(context, state, p) })

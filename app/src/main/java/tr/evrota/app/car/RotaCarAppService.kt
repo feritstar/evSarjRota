@@ -329,7 +329,7 @@ internal fun mapStrip(ctx: CarContext, r: CarMapRenderer): ActionStrip = ActionS
  * Istasyon listesi, navigasyon ve yalniz harita ekranlari ayni fonksiyonu kullanir.
  */
 internal fun journeyPins(ctx: CarContext, showAll: Boolean = AppState.get(ctx).mapShowAll): List<MapPin> {
-    if (Journey.freeActive) return corridorPins(Journey.freeAlong, Journey.freeLastSafe).filter { keepOnMap(it, showAll) }
+    if (Journey.freeActive) return (corridorPins(Journey.freeAlong, Journey.freeLastSafe) + tr.evrota.app.NavAlt.pins).filter { keepOnMap(it, showAll) }
     val r = Journey.planResult ?: return emptyList()
     val st = AppState.get(ctx)
     val now = Journey.currentKm

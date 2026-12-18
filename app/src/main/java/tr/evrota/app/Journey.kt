@@ -246,6 +246,8 @@ object Journey {
         val sites = Site.build(state.route, state.stations, state.siteFilter())
         allSites = sites
         free = FreeDrive(state.route, sites, ctxVehicle!!, p, state.startSoc.toDouble())
+        freeRoute = state.route
+        NavAlt.reset()
         freeCorridor = CorridorCache.of(state.route, state.stations)
         freeAlong = free!!.along(freeCorridor)
         freeLastSafe = free!!.lastSafe()
@@ -296,6 +298,38 @@ object Journey {
         currentKm = f.km().takeIf { !it.isNaN() }
         offRoute = f.isOffRoute()
         if (!f.carLat().isNaN()) { carLat = f.carLat(); carLon = f.carLon(); lastFixMs = System.currentTimeMillis() }
+        // 0.66: yol tarifi baska yoldan gidiyorsa o yolun istasyonlari; surucu o yola gectiyse serbest surus o yola tasinir
+        freeRoute?.let { fr ->
+            NavAlt.update(f, fr, ctxStations, freeCorridor)
+            val alt = NavAlt.route
+            val la = carLat; val lo = carLon
+            if (alt != null && f.isOffRoute() && la != null && lo != null && alt.project(la, lo).lateralKm < 0.3) rebaseFree(f, alt)
+        }
+    }
+
+    /** Serbest surusun rotasi (yeniden temellendirmede yol tarifinin yolu olur). */
+    internal var freeRoute: Route? = null
+
+    /**
+     * Surucu yol tarifinin sectigi farkli yola girdi: sarj tahmini, istasyonlar ve uyarilar o yola tasinir.
+     * Sarj korunur; tuketim olcumu bu noktadan yeniden baslar (eski rotanin km'si gecersiz).
+     */
+    private fun rebaseFree(old: FreeDrive, r: Route) {
+        val v = ctxVehicle ?: return
+        val p = ctxParams ?: return
+        val soc = old.socNow().takeIf { !it.isNaN() } ?: return
+        val sites = Site.build(r, ctxStations, ctxFilter)
+        allSites = sites
+        val nf = FreeDrive(r, sites, v, p, soc)
+        val corridor = NavAlt.corridorSites()
+        free = nf
+        freeRoute = r
+        ctxRoute = r
+        freeCorridor = corridor
+        refKm = null; refSoc = null; syncKm = Double.NaN
+        NavAlt.reset()
+        freeAlong = emptyList()
+        message = L("Yol tarifinin yolundasın: istasyonlar ve şarj tahmini bu yola göre")
     }
 
     /** Serbest surus durum cumlesi ("Soyle" dugmesi). */
@@ -344,6 +378,7 @@ object Journey {
 
     internal fun clear() {
         active = false; monitor = null; missed = null; currentKm = null; nextName = null; nextDistKm = null; message = null
+        NavAlt.reset(); freeRoute = null
         free = null; freeActive = false; offer = null; askSoc = null; freeAhead = emptyList(); carLat = null; carLon = null; carBearing = Double.NaN; carSpeedKmh = Double.NaN
         Nav.stop()
         // askCharge ve olcum kesimleri bilerek korunur: varis sorusu servis kapandiktan sonra yanitlanabilir

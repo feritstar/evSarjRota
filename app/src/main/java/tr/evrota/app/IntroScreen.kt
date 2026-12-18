@@ -110,7 +110,7 @@ private fun Title(text: String) = Text(text, style = MaterialTheme.typography.he
 private fun Body(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Panel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Panel(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     Box(modifier.fillMaxWidth().background(cs.surfaceContainer, RoundedCornerShape(20.dp))
         .border(1.dp, cs.outlineVariant, RoundedCornerShape(20.dp))) { content() }

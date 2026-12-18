@@ -133,8 +133,12 @@ private class Evaluated(val loaded: RouteRepository.Loaded?, val route: tr.evrot
                         val mountains: List<Terrain.Segment>, val timeline: NightRisk.Timeline, val night: NightRisk.Report)
 
 /** Plani hesaplar: yolculuk noktalari → aday rotalar → hava → istasyon verisi → duraklar → rota secimi. */
-suspend fun runPlan(state: AppState, context: Context) {
-    state.busy = true
+/**
+ * quiet (0.62): Android uygulamayi arka planda kapattiysa son plan acilista sessizce yeniden kurulur —
+ * ekran degismez, bekleme perdesi ve yolculuk gecmisi kaydi yoktur, istasyon verisi indirilmez.
+ */
+suspend fun runPlan(state: AppState, context: Context, quiet: Boolean = false) {
+    if (!quiet) state.busy = true
     state.planError = null
     try {
         state.busyText = L("Yolculuk hazırlanıyor…")
@@ -143,13 +147,13 @@ suspend fun runPlan(state: AppState, context: Context) {
         ensureRoute(state, context, points)
         state.lastTripPoints = points
         // 0.61: acilista yuklenen onbellek tazeyse (20 saatten yeni) yeniden indirilmez; yalniz veri yoksa ya da eskiyse
-        if (state.stationSource != StationSource.EPDK || stationsStale(context)) {
+        if (!quiet && (state.stationSource != StationSource.EPDK || stationsStale(context))) {
             state.busyText = L("İstasyon verisi güncelleniyor…")
             refreshStations(state, context)
         } else if (state.poi == null) {
-            loadPoi(state, context, allowNetwork = true)
+            loadPoi(state, context, allowNetwork = !quiet)
         }
-        loadPrices(state, context, allowNetwork = true)
+        loadPrices(state, context, allowNetwork = !quiet)
         val departMs = state.departureMs ?: System.currentTimeMillis()
         val firstRoute = state.route
         if (state.weatherMode == 0) state.busyText = L("Yolculuk günü hava tahmini alınıyor…")
@@ -223,7 +227,7 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.tripInfo = TripInfo(chosen.loaded, alternativeText(state, cands, chosen), chosen.mountains, chosen.night,
             departMs, suggestion, pick.second, evaluated.size, darkAll)
         state.result = chosen.result
-        state.recordTrip(TripRecord(
+        if (!quiet) state.recordTrip(TripRecord(
             RouteRepository.key(points), state.originGps, points, state.vehicleId, state.vehicle.name,
             state.departureMs, System.currentTimeMillis(), chosen.result.feasible, chosen.result.stops.size,
             chosen.result.totalMin, chosen.route.totalKm(), false,
@@ -234,11 +238,14 @@ suspend fun runPlan(state: AppState, context: Context) {
         state.planOffsetKm = 0.0
         state.resultRouteSource = state.routeSource
         state.resultTab = 0
-        state.screen = Screen.RESULT
+        if (!quiet) {
+            state.planAt = System.currentTimeMillis().toString()
+            state.screen = Screen.RESULT
+        }
     } catch (e: PlanException) {
-        state.planError = e.message
+        if (!quiet) state.planError = e.message
     } finally {
-        state.busy = false
+        if (!quiet) state.busy = false
         state.busyText = ""
     }
 }

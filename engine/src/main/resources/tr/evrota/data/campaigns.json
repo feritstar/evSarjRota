@@ -1,7 +1,109 @@
 {
   "updated": "2026-12-18",
-  "note": "Şarj işletmecilerinin indirim kampanyaları. Firmaların ve basının duyurularından derlenir; 'until' geçince uygulama göstermez. Yeni kampanya eklemek için bu dosyaya kayıt eklenir (uygulama güncellemesi gerekmez).",
+  "note": "Şarj işletmecilerinin indirim kampanyaları. Yalnız işletmecinin, ortak firmanın (banka, sigorta, operatör) resmi sayfasında ya da güvenilir haber kaynağında doğrulananlar eklenir. 'until' geçince uygulama göstermez; 'weekday' (1 Pzt … 7 Paz) ve 'monthday' (-1 = ayın son günü) yalnız o gün geçerli olanlar içindir. Uygulama güncellemesi gerekmez.",
   "items": [
+    {
+      "id": "trugo-togg-aralik-2026",
+      "operator": "Trugo",
+      "title": "Togg sahiplerine %20 indirim",
+      "detail": "Autocharge özelliği açık Trugo DC hızlı şarj cihazlarında %20 indirim. Kupon gerekmez; Autocharge, mobil uygulama, şarj kartı ve filo ödemelerinde otomatik yansır.",
+      "who": "Togg sahipleri",
+      "until": "2026-12-31",
+      "source": "ShiftDelete.Net, 3 Aralık 2026",
+      "url": "https://shiftdelete.net/trugo-togg-yuzde-20-indirim-aralik"
+    },
+    {
+      "id": "vakifbank-sarj-aralik-2026",
+      "operator": "VakıfBank",
+      "title": "Kredi kartıyla %20 ekstre indirimi",
+      "detail": "Trugo, ZES, CTG Elektrik, En Yakıt, MyCharge ve Voltrun istasyonlarında harcamanın %20'si, ayda en fazla 300 TL. Katılım VakıfBank Mobil › Kartınla Kazan › Hemen Katıl. 5.000 TL ve üzeri, temassız mobil ve yurt dışı işlemler hariç.",
+      "who": "VakıfBank bireysel kredi kartı sahipleri (Recycle Card ve ticari kartlar hariç)",
+      "until": "2026-12-31",
+      "source": "VakıfBank kampanya sayfası",
+      "url": "https://www.vakifkart.com.tr/kampanyalar/elektrikli-sarj-istasyonlarindan-harcamalariniza-20-indirim-41255"
+    },
+    {
+      "id": "zes-vodafone-red-2026",
+      "operator": "ZES",
+      "title": "Vodafone Red'lilere %15 indirim",
+      "detail": "Vodafone Happy uygulamasından alınan kodla ZES'in halka açık AC, DC ve HPC soketlerinde %15 indirim.",
+      "who": "Vodafone Red (Red Premium, Red Elite) müşterileri",
+      "until": "2026-12-31",
+      "source": "Vodafone kampanya sayfası",
+      "url": "https://www.vodafone.com.tr/kampanyalar/zes-indirim-firsati"
+    },
+    {
+      "id": "zes-tav-2026",
+      "operator": "ZES",
+      "title": "TAV Passport üyelerine %15 indirim",
+      "detail": "TAV Passport'un ilettiği kod ZES uygulamasında Profil › Kampanyalar'a girilir; ayda bir şarjda %15 indirim. Solarşarj istasyonları ve kurumsal hesaplar hariç.",
+      "who": "TAV Passport üyeleri (bireysel ZES hesabı)",
+      "until": "2026-12-31",
+      "source": "ZES kampanya sayfası",
+      "url": "https://zes.net/tr/kampanyalar/tavkampanyasi"
+    },
+    {
+      "id": "zes-pirelli-elect-2026",
+      "operator": "ZES",
+      "title": "4 Pirelli ELECT lastiğe 1.250 TL şarj",
+      "detail": "Katılımcı Pirelli/HerLastik bayilerinden tek seferde 4 adet ELECT işaretli Pirelli lastik alana 1.250 TL (KDV dahil) ZES şarj desteği.",
+      "who": "Lastik alan elektrikli/hibrit araç sahipleri",
+      "until": "2026-12-30",
+      "source": "Motor1 Türkiye",
+      "url": "https://tr.motor1.com/news/814934/pirelli-elect-kasim-2026-kampanya/"
+    },
+    {
+      "id": "esarj-allianz-2026",
+      "operator": "Eşarj",
+      "title": "Allianz kaskolulara %10 Eşarj Puan",
+      "detail": "Tek seferde 400 TL ve üzeri her şarjın %10'u Eşarj Puan olarak geri yüklenir. Kod her ay Allianz'dan yeniden alınır; dönem boyunca en fazla 500 Eşarj Puan. Yalnız Eşarj istasyonlarında.",
+      "who": "Allianz elektrikli araç kasko poliçesi sahipleri",
+      "until": "2026-12-31",
+      "source": "Allianz Türkiye kampanya sayfası",
+      "url": "https://www.allianz.com.tr/tr_TR/faaliyetlerimiz/kampanyalar/elektrikli-arac-sarj-kampanyasi.html"
+    },
+    {
+      "id": "otopriz-ay-sonu",
+      "operator": "Otopriz",
+      "title": "Ayın son günü DC şarjda %30 indirim",
+      "detail": "Her ayın son günü (00:00–23:59) Otopriz DC hızlı şarj cihazlarında %30 indirim; tüm kullanıcılara otomatik. AC cihazlar hariç.",
+      "who": "Tüm Otopriz kullanıcıları",
+      "until": null,
+      "monthday": -1,
+      "source": "Otopriz kampanya sayfası",
+      "url": "https://otopriz.com.tr/kampanyalar/otopriz-gunu-kampanyasi/kampanya-detaylari"
+    },
+    {
+      "id": "wat-sali",
+      "operator": "WAT Mobilite",
+      "title": "Salı günleri %10 indirim",
+      "detail": "\"Salı Mode ON\": her salı %10 indirim. Koşullar WAT Mobilite uygulamasında.",
+      "who": "WAT Mobilite kullanıcıları",
+      "until": null,
+      "weekday": 2,
+      "source": "WAT Mobilite kampanyalar sayfası",
+      "url": "https://www.watmobilite.com/kampanyalar.html"
+    },
+    {
+      "id": "wat-ford",
+      "operator": "WAT Mobilite",
+      "title": "Ford sahiplerine %4 indirim",
+      "detail": "Ford ve WAT Mobilite iş birliğiyle Ford elektrikli araç sahiplerine %4 indirim. Koşullar WAT Mobilite sayfasında.",
+      "who": "Ford elektrikli araç sahipleri",
+      "until": null,
+      "source": "WAT Mobilite kampanyalar sayfası",
+      "url": "https://www.watmobilite.com/kampanyalar.html"
+    },
+    {
+      "id": "voltrun-sigortam-net",
+      "operator": "Voltrun",
+      "title": "Sigortam.net'ten poliçe alanlara 6 ay %10",
+      "detail": "Sigortam.net'ten poliçe alanlara verilen kod Voltrun uygulamasında İndirimlerim & Kuponlarım'a girilir; 180 gün boyunca AC ve DC şarjlarda %10 indirim. Kod 1 Ocak 2027'ye kadar tanımlanabilir.",
+      "who": "Sigortam.net'ten poliçe alan elektrikli araç sahipleri",
+      "until": "2027-01-01",
+      "source": "Sigortam.net kampanya sayfası",
+      "url": "https://www.sigortam.net/voltrundan-sigortam-net-musterilerine-indirim"
+    },
     {
       "id": "lumicle-tak-baslat",
       "operator": "Lumicle",
@@ -22,16 +124,6 @@
       "weekday": 2,
       "source": "Para Dergi, 9 Aralık 2026",
       "url": "https://www.paradergi.com.tr/sektorler/2026/12/09/sarjcilar-kampanya-yarisina-girdi"
-    },
-    {
-      "id": "allianz-esarj-2026",
-      "operator": "Eşarj",
-      "title": "Allianz kaskolulara %10 Eşarj Puan",
-      "detail": "Tek seferde 400 TL ve üzeri her şarjın %10'u Eşarj Puan olarak geri yüklenir. Kod her ay Allianz'dan yeniden alınır; dönem boyunca en fazla 500 Eşarj Puan. Yalnız Eşarj istasyonlarında geçerli.",
-      "who": "Allianz elektrikli araç kasko poliçesi sahipleri",
-      "until": "2026-12-31",
-      "source": "Allianz Türkiye kampanya sayfası",
-      "url": "https://www.allianz.com.tr/tr_TR/faaliyetlerimiz/kampanyalar/elektrikli-arac-sarj-kampanyasi.html"
     },
     {
       "id": "tesla-pasaport-2026",

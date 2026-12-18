@@ -17,17 +17,28 @@ public final class Campaigns {
         public final String until;
         /** Yalniz haftanin bu gunu (1 Pazartesi … 7 Pazar); 0: her gun. */
         public final int weekday;
+        /** Yalniz ayin bu gunu; -1: ayin son gunu; 0: her gun. */
+        public final int monthday;
 
-        Item(String id, String operator, String title, String detail, String who, String until, int weekday, String source, String url) {
+        Item(String id, String operator, String title, String detail, String who, String until, int weekday, int monthday, String source, String url) {
             this.id = id; this.operator = operator; this.title = title; this.detail = detail; this.who = who;
-            this.until = until; this.weekday = weekday; this.source = source; this.url = url;
+            this.until = until; this.weekday = weekday; this.monthday = monthday; this.source = source; this.url = url;
         }
+
+        /** Belli gunlere bagli kampanya mi (haftanin/ayin gunu). */
+        public boolean dayBound() { return weekday != 0 || monthday != 0; }
 
         /** today: yyyy-MM-dd. Son gunu gecmemisse gecerli. */
         public boolean activeOn(String today) { return until == null || until.compareTo(today) >= 0; }
 
-        /** Bugun (haftanin gunu kosuluyla) kullanilabilir mi. dow: 1 Pazartesi … 7 Pazar. */
-        public boolean usableToday(String today, int dow) { return activeOn(today) && (weekday == 0 || weekday == dow); }
+        /** Bugun kullanilabilir mi. dow: 1 Pazartesi … 7 Pazar; dom: ayin gunu; lastDom: ayin son gunu mu. */
+        public boolean usableToday(String today, int dow, int dom, boolean lastDom) {
+            if (!activeOn(today)) return false;
+            if (weekday != 0 && weekday != dow) return false;
+            if (monthday == -1 && !lastDom) return false;
+            if (monthday > 0 && monthday != dom) return false;
+            return true;
+        }
     }
 
     public final String updated;
@@ -44,6 +55,7 @@ public final class Campaigns {
             if (title == null || op == null) continue;
             l.add(new Item(MiniJson.str(m, "id", op + "/" + title), op, title, MiniJson.str(m, "detail", ""),
                     MiniJson.str(m, "who", null), MiniJson.str(m, "until", null), (int) MiniJson.num(m, "weekday", 0),
+                    (int) MiniJson.num(m, "monthday", 0),
                     MiniJson.str(m, "source", null), MiniJson.str(m, "url", null)));
         }
         items = Collections.unmodifiableList(l);

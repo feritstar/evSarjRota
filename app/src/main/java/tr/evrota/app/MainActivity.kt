@@ -126,6 +126,12 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
                 state.lastTripPoints = pts
             }
         }
+        // 0.62: Android sureci kapattiysa son 12 saatteki plan sessizce yeniden kurulur (Planin hazir seridi geri gelir)
+        val planAt = state.planAt.toLongOrNull() ?: 0L
+        if (state.result == null && !state.originGps && o != null && d != null && st != null && state.candidates != null
+            && System.currentTimeMillis() - planAt in 0..12 * 3_600_000L) {
+            runCatching { runPlan(state, context, quiet = true) }
+        }
         // Acilis ekrani bir an gorunup kaybolmasin (0.61: 1,2 sn → 0,6 sn; yukleme uzunsa zaten bekler)
         val left = 600 - (System.currentTimeMillis() - started)
         if (left > 0) delay(left)
@@ -195,6 +201,7 @@ fun AppRoot(state: AppState, skipSplash: Boolean = false) {
     LaunchedEffect(Unit) { if (!skipSplash && stationsStale(ctxForPrices)) runCatching { refreshStations(state, ctxForPrices) } }
     // Serbest surus: istasyonda durunca sarj sorusu panoda acilir
     ChargeDialog(state)
+    if (!skipSplash) CrashPrompt()
     GoToHost(state)
     SocketReportDialog(state)
     TtsProblemHost(state)

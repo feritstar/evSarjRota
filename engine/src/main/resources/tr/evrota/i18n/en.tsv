@@ -909,3 +909,11 @@ Kimler: {0}	Who: {0}
 Kaynak: {0} →	Source: {0} →
 {0} şarj kampanyası var →	{0} charging offers →
 Yükleniyor…	Loading…
+bugün geçerli	valid today
+yalnız ayın son günü	last day of month only
+yalnız salı günleri	Tuesdays only
+Çökme kaydını paylaş	Share crash report
+Uygulama geçen sefer kapandı	The app closed unexpectedly last time
+Hatanın kaydı telefonunda duruyor. Konum, ad ya da araç bilgisi içermez. Geliştiriciye göndermek ister misin? Paylaşım menüsünden e-posta ya da mesajla sen gönderirsin.	A record of the error is on your phone. It contains no location, name or vehicle details. Would you like to send it to the developer? You send it yourself by e-mail or message from the share menu.
+Gönder	Send
+Silme, geç	Delete, skip

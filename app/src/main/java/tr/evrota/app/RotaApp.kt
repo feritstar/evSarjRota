@@ -11,6 +11,7 @@ import java.util.Locale
 class RotaApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         applyLanguage(this)
         NavTrace.init(this)
     }

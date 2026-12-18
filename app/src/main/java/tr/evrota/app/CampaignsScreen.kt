@@ -38,6 +38,8 @@ fun CampaignsScreen(state: AppState) {
     val cal = java.util.Calendar.getInstance()
     val today = Campaigns.today(cal)
     val dow = Campaigns.dow(cal)
+    val dom = cal.get(java.util.Calendar.DAY_OF_MONTH)
+    val lastDom = dom == cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
     val list = c?.active(today).orEmpty()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -49,18 +51,21 @@ fun CampaignsScreen(state: AppState) {
         if (c == null) item { Text(L("Yükleniyor…"), color = muted) }
         else if (list.isEmpty()) item { Text(L("Şu an geçerli bir kampanya bilinmiyor."), color = muted) }
         items(list, key = { it.id }) { k ->
-            val todayOk = k.usableToday(today, dow)
+            val todayOk = k.usableToday(today, dow, dom, lastDom)
             SoftCard {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(opName(k.operator), style = MaterialTheme.typography.labelLarge, color = Brand.cyan,
                             fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text(when {
-                            k.weekday != 0 && !todayOk -> L("bugün geçerli değil")
+                            k.dayBound() && todayOk -> L("bugün geçerli")
+                            k.monthday == -1 -> L("yalnız ayın son günü")
+                            k.weekday == 2 -> L("yalnız salı günleri")
+                            k.dayBound() -> L("bugün geçerli değil")
                             k.until == null -> L("süre belirtilmemiş")
                             else -> L("son gün {0}", prettyDate(k.until))
                         }, style = MaterialTheme.typography.labelMedium,
-                            color = if (k.weekday != 0 && !todayOk) muted else if (k.until != null) Tone.warn else muted)
+                            color = if (k.dayBound() && todayOk) Tone.success else if (k.dayBound()) muted else if (k.until != null) Tone.warn else muted)
                     }
                     Text(k.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     if (k.detail.isNotBlank()) Text(k.detail, style = MaterialTheme.typography.bodyMedium)
